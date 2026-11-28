@@ -2596,3 +2596,26 @@ Für Eingänge aus jedem Werkzeug (Pinsel, Karten-Editor, Stempel): Eingangs-Til
 Löcher am Eingang	Trous de l'entrée
 Eingangs-Tiles im Berg wieder Berg	tuiles d'entrée dans la montagne redevenues montagne
 Berg-Felder bündig gesetzt	cases de montagne mises à niveau
+# Werkstatt 54
+Welcher Eingang beim Werkzeug Höhleneingang in die CGI-Karte kommt (Höhlen-Stempel oder ein Eingangs-Muster)	Quelle entrée l'outil entrée de grotte met dans la carte CGI (tampon de grotte ou modèle d'entrée)
+nur Farben (Dragon-Regeln)	couleurs seulement (règles Dragon)
+Karten-Editor, Höhleneingang	Éditeur de carte, entrée de grotte
+Klick neben den Berg setzt Farben + Markierung; in der CGI-Karte kommt genau dieser Eingang hin.	Un clic à côté de la montagne pose couleurs + marque ; cette entrée exacte va dans la carte CGI.
+Höhlen-Stempel (wie ein Klick in der CGI-Ansicht)	Tampon de grotte (comme un clic dans la vue CGI)
+Der Standard-Eingang: Höhlen-Stempel mit den Einstellungen der Höhlen-Werkstatt, am Bergfuß	L'entrée standard : tampon de grotte avec les réglages de l'atelier, au pied de la montagne
+Gespeichertes Eingangs-Muster, am Bergfuß	Modèle d'entrée enregistré, au pied de la montagne
+nur Farben (Dragon-Regeln wie bisher)	couleurs seulement (règles Dragon comme avant)
+Keine Markierung – die Dragon-Regeln bauen den Eingang aus den Farben	Pas de marque – les règles Dragon construisent l'entrée à partir des couleurs
+Mund, Rahmen und obere Reihe höher / tiefer (wie Umschalt + Mausrad in der CGI-Ansicht)	Bouche, cadre et rangée du haut plus haut / bas (comme Maj + molette dans la vue CGI)
+Markierte Eingänge jetzt in die CGI-Karte setzen	Placer maintenant les entrées marquées dans la carte CGI
+Für alle Markierungen: den Eingang der Regeln in der CGI-Karte durch den gewählten ersetzen (sonst passiert das beim Bauen / Abgleichen)	Pour toutes les marques : remplacer l'entrée des règles dans la carte CGI par celle choisie (sinon lors de la construction / synchronisation)
+Alle Eingangs-Markierungen entfernen	Supprimer toutes les marques d'entrée
+Keine Eingangs-Markierungen im Karten-Editor.	Aucune marque d'entrée dans l'éditeur de carte.
+Erst die CGI-Karte aus der Farbkarte bauen (gleiche Größe).	Construisez d'abord la carte CGI depuis la carte de couleurs (même taille).
+Eingänge aus dem Karten-Editor in der CGI-Karte gesetzt	entrées de l'éditeur placées dans la carte CGI
+Markierungen ohne Eingang in der CGI-Karte (Farben dort entfernt?)	marques sans entrée dans la carte CGI (couleurs supprimées ?)
+Eingangs-Markierungen nicht lesbar	Marques d'entrée illisibles
+Eingangs-Markierungen nicht gespeichert	Marques d'entrée non enregistrées
+Karten-Editor-Eingang ersetzen	Remplacer l'entrée de l'éditeur
+CGI	CGI
+Sofort (auch Rückgängig) – die CGI-Ansicht zieht gleich nach	Immédiatement (aussi annuler) – la vue CGI suit tout de suite

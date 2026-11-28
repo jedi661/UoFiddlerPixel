@@ -2604,3 +2604,26 @@ Für Eingänge aus jedem Werkzeug (Pinsel, Karten-Editor, Stempel): Eingangs-Til
 Löcher am Eingang	Holes at the entrance
 Eingangs-Tiles im Berg wieder Berg	entrance tiles in the mountain made mountain again
 Berg-Felder bündig gesetzt	mountain fields set flush
+# Werkstatt 54
+Welcher Eingang beim Werkzeug Höhleneingang in die CGI-Karte kommt (Höhlen-Stempel oder ein Eingangs-Muster)	Which entrance the tool cave entrance puts into the CGI map (cave stamp or an entrance pattern)
+nur Farben (Dragon-Regeln)	colours only (Dragon rules)
+Karten-Editor, Höhleneingang	Map editor, cave entrance
+Klick neben den Berg setzt Farben + Markierung; in der CGI-Karte kommt genau dieser Eingang hin.	Click beside the mountain sets colours + a mark; exactly this entrance goes into the CGI map.
+Höhlen-Stempel (wie ein Klick in der CGI-Ansicht)	Cave stamp (like one click in the CGI view)
+Der Standard-Eingang: Höhlen-Stempel mit den Einstellungen der Höhlen-Werkstatt, am Bergfuß	The standard entrance: cave stamp with the settings of the cave workshop, at the foot of the mountain
+Gespeichertes Eingangs-Muster, am Bergfuß	Saved entrance pattern, at the foot of the mountain
+nur Farben (Dragon-Regeln wie bisher)	colours only (Dragon rules as before)
+Keine Markierung – die Dragon-Regeln bauen den Eingang aus den Farben	No mark – the Dragon rules build the entrance from the colours
+Mund, Rahmen und obere Reihe höher / tiefer (wie Umschalt + Mausrad in der CGI-Ansicht)	Mouth, frame and top row higher / lower (like Shift + wheel in the CGI view)
+Markierte Eingänge jetzt in die CGI-Karte setzen	Put the marked entrances into the CGI map now
+Für alle Markierungen: den Eingang der Regeln in der CGI-Karte durch den gewählten ersetzen (sonst passiert das beim Bauen / Abgleichen)	For all marks: replace the entrance of the rules in the CGI map by the chosen one (otherwise this happens when building / syncing)
+Alle Eingangs-Markierungen entfernen	Remove all entrance marks
+Keine Eingangs-Markierungen im Karten-Editor.	No entrance marks in the map editor.
+Erst die CGI-Karte aus der Farbkarte bauen (gleiche Größe).	First build the CGI map from the colour map (same size).
+Eingänge aus dem Karten-Editor in der CGI-Karte gesetzt	entrances from the map editor placed in the CGI map
+Markierungen ohne Eingang in der CGI-Karte (Farben dort entfernt?)	marks without an entrance in the CGI map (colours removed there?)
+Eingangs-Markierungen nicht lesbar	Entrance marks not readable
+Eingangs-Markierungen nicht gespeichert	Entrance marks not saved
+Karten-Editor-Eingang ersetzen	Replace map editor entrance
+CGI	CGI
+Sofort (auch Rückgängig) – die CGI-Ansicht zieht gleich nach	At once (also undo) – the CGI view follows right away

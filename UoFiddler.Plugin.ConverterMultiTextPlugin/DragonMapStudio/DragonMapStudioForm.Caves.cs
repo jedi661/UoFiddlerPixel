@@ -1,4 +1,4 @@
-/***************************************************************************
+﻿/***************************************************************************
  *
  *  * Dragon Map Studio – cave entrances in the 2D map editor (colours)
  *
@@ -79,7 +79,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 mapCanvas.EditAround(e.X, e.Y, radius, "Höhleneingang", m => CaveColorStamp.Stamp(m, _rules, e.X, e.Y, o, group, out message));
             }
-            SetStatus(message);
+            NoteEditorEntrance(e.X, e.Y, e.Button == MouseButtons.Right);
+            SetStatus(message + (e.Button != MouseButtons.Right && (_settings.EditorEntrancePattern ?? string.Empty) != EntranceColoursOnly
+                ? " · " + L.T("CGI") + ": " + EditorEntranceText(_settings.EditorEntrancePattern ?? string.Empty) : string.Empty));
         }
     }
 }

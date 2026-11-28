@@ -152,6 +152,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Browsable(false)]
         public bool CaveLogging { get; set; } = true;
 
+        /// <summary>Map editor, tool "Höhleneingang": entrance put into the CGI map ("" = cave stamp, "-" = colours only, else a pattern name).</summary>
+        [Browsable(false)]
+        public string EditorEntrancePattern { get; set; } = string.Empty;
+
+        /// <summary>Map editor entrance: lift of mouth / frame / top row.</summary>
+        [Browsable(false)]
+        public int EditorEntranceHeight { get; set; }
+
         /// <summary>Start level of the cellar levels (levels are start ± 20 · n).</summary>
         [Browsable(false)]
         public int ViewLayerStart { get; set; } = -40;

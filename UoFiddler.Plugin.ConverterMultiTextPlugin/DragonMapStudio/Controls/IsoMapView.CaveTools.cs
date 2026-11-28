@@ -166,21 +166,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             int gz = _map.LandZ(tile.X, tile.Y);
             int h = CaveEntranceHeight;
             _map.BeginLand();
-            if (t.HasLand)
-            {
-                for (int y = 0; y < t.LandHeight; y++)
-                {
-                    for (int x = 0; x < t.LandWidth; x++)
-                    {
-                        int k = y * t.LandWidth + x;
-                        int rel = t.LandZ != null && k < t.LandZ.Length ? t.LandZ[k] : 0;
-                        _map.SetLand(tile.X + t.LandX + x, tile.Y + t.LandY + y, t.LandTiles[k], gz + rel + (rel > 0 ? h : 0));
-                    }
-                }
-            }
-            var statics = t.Statics.Select(s => new StaticItem { Id = s.Id, Hue = s.Hue, X = tile.X + s.X, Y = tile.Y + s.Y, Z = Math.Clamp(gz + s.Z + (s.Z > 0 ? h : 0), -128, 127) })
-                           .Where(s => _map.InBounds(s.X, s.Y)).Select(MapData.Add).ToList();
-            _map.ApplyStatics(statics);
+            PlacePresetCore(t, tile, h);
             int n = _map.EndLand();
             Refresh(true);
             if (n > 0)
@@ -189,6 +175,86 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             }
             LogCave("Eingangs-Muster '" + t.Name + "'", tile, $"Muster-Datei: {t.File}\r\nAnker auf ({tile.X}, {tile.Y}), Boden z {gz}, Höhe {h:+0;-0;0}, {t.LandWidth}×{t.LandHeight} Land ab ({t.LandX}, {t.LandY}), {t.Statics.Count} Statics", n);
             Message?.Invoke(this, L.T("Eingang gesetzt") + $": '{t.Name}' " + L.T("bei") + $" ({tile.X}, {tile.Y}), " + L.T("Höhe") + $" {h:+0;-0;0} – Strg+Z " + L.T("nimmt ihn zurück") + ".");
+        }
+
+        /// <summary>Land (heights relative to the anchor, raised parts + <paramref name="h"/>) and statics of a saved entrance – inside BeginLand / EndLand.</summary>
+        private void PlacePresetCore(MapTemplate t, Point tile, int h)
+        {
+            int gz = _map.LandZ(tile.X, tile.Y);
+            if (t.HasLand)
+            {
+                for (int y = 0; y < t.LandHeight; y++)
+                {
+                    for (int x = 0; x < t.LandWidth; x++)
+                    {
+                        int k = y * t.LandWidth + x;
+                        int rel = t.LandZ != null && k < t.LandZ.Length ? t.LandZ[k] : 0;
+                        if (_map.InBounds(tile.X + t.LandX + x, tile.Y + t.LandY + y))
+                        {
+                            _map.SetLand(tile.X + t.LandX + x, tile.Y + t.LandY + y, t.LandTiles[k], Math.Clamp(gz + rel + (rel > 0 ? h : 0), -128, 127));
+                        }
+                    }
+                }
+            }
+            var statics = t.Statics.Select(s => new StaticItem { Id = s.Id, Hue = s.Hue, X = tile.X + s.X, Y = tile.Y + s.Y, Z = Math.Clamp(gz + s.Z + (s.Z > 0 ? h : 0), -128, 127) })
+                           .Where(s => _map.InBounds(s.X, s.Y)).Select(MapData.Add).ToList();
+            _map.ApplyStatics(statics);
+        }
+
+        /// <summary>
+        /// Karten-Editor → CGI: the entrance the Dragon rules built from the colours near <paramref name="p"/> is taken out and
+        /// replaced by the chosen one – the cave stamp at the foot (<paramref name="preset"/> = null) or a saved entrance –
+        /// exactly as with one click in the CGI view; the transitions are guarded. One undo step, with protocol.
+        /// Returns false when there is no entrance near <paramref name="p"/>.
+        /// </summary>
+        public bool ReplaceEntrance(Point p, MapTemplate preset, int height, out string message)
+        {
+            message = string.Empty;
+            if (_map == null || !_map.InBounds(p.X, p.Y))
+            {
+                return false;
+            }
+            CaveEntranceOptions o = EntranceOptions(0x0002);
+            _map.BeginLand();
+            Rectangle removed = CaveEntranceBuilder.Remove(_map, p.X, p.Y, MountainTiles(), o.IsMountain, _rnd, out string rm);
+            if (removed.IsEmpty)
+            {
+                _map.EndLand();
+                message = rm;
+                return false;
+            }
+            var at = new Point(removed.X + removed.Width / 2, removed.Y + removed.Height / 2);
+            Rectangle region = removed;
+            string what;
+            if (preset == null)
+            {
+                CaveStampSettings s = JsonSerializer.Deserialize<CaveStampSettings>(JsonSerializer.Serialize(CaveStamp ?? new CaveStampSettings()));
+                s.MouthHeight += height;
+                s.FrameHeight += height;
+                s.ArchHeight += height;
+                CaveStampResult res = CaveEntranceBuilder.Stamp(_map, at.X, at.Y, s, o, _rnd);
+                if (res.Ok)
+                {
+                    region = Rectangle.Union(region, res.Region);
+                }
+                what = L.T("Höhlen-Stempel") + ": " + res.Message;
+                if (res.Ok && s.Transitions && LandTransitions != null)
+                {
+                    Rectangle r = region;
+                    CaveEntranceBuilder.GuardTransitions(_map, r, () => LandTransitions.Apply(_map, r, _rnd), o.IsMountain);
+                }
+            }
+            else
+            {
+                Point tile = PresetAnchor(preset, at);
+                PlacePresetCore(preset, tile, height);
+                what = L.T("Muster") + $" '{preset.Name}' " + L.T("bei") + $" ({tile.X}, {tile.Y})";
+            }
+            int n = _map.EndLand();
+            LogCave(L.T("Karten-Editor-Eingang ersetzen"), p, $"Markierung ({p.X}, {p.Y}) → {what}\r\nVon den Regeln gebauter Eingang entfernt: {rm}", n);
+            Refresh(true);
+            message = what;
+            return true;
         }
 
         /// <summary>

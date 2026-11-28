@@ -840,6 +840,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 Log("Statics-Ebene nicht lesbar: " + ex.Message);
             }
             mapCanvas.SetStaticMarkers(_staticsLayer.Items);
+            LoadEditorEntrances();
             _placingStamp = null;
             if (!_pasteHooked)
             {
