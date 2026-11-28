@@ -920,6 +920,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
 
         private void ShowPreviewWindow(MapData data, Rectangle source, Rectangle inner, bool activate = true)
         {
+            ApplyEntrancesToPreview(data, source);
             if (_previewWindow == null || _previewWindow.IsDisposed)
             {
                 _previewWindow = new Form

@@ -2627,3 +2627,6 @@ Eingangs-Markierungen nicht gespeichert	Entrance marks not saved
 Karten-Editor-Eingang ersetzen	Replace map editor entrance
 CGI	CGI
 Sofort (auch Rückgängig) – die CGI-Ansicht zieht gleich nach	At once (also undo) – the CGI view follows right away
+# Werkstatt 55
+Muster: nur den Eingang setzen (Berg und Höhen der Karte bleiben)	Pattern: put only the entrance (mountain and heights of the map stay)
+An: vom Muster nur die Eingangs-Reihen (Mund, Rahmen, oben, vorn) auf Boden-Höhe + Muster-Höhe, der Berg der Karte bleibt. Aus: das ganze Muster mit seinem eigenen Berg.	On: only the entrance rows of the pattern (mouth, frame, top, front) on ground height + pattern height, the mountain of the map stays. Off: the whole pattern with its own mountain.

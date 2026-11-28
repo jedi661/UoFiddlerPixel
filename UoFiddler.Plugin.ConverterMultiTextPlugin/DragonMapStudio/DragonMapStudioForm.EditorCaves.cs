@@ -1,4 +1,4 @@
-/***************************************************************************
+﻿/***************************************************************************
  *
  *  * Dragon Map Studio – cave entrances of the map editor with the CGI entrances: the tool "Höhleneingang" still paints
  *  *  the colours (so the colour map knows there is an entrance) and remembers which entrance belongs there – the cave
@@ -92,6 +92,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             _editorEntranceButton.DropDownOpening += (s, e) => FillEditorEntranceMenu();
             int at = toolStripEditor.Items.IndexOf(tsbCaveStamp2D);
             toolStripEditor.Items.Insert(at < 0 ? toolStripEditor.Items.Count : at + 1, _editorEntranceButton);
+            isoView.PresetKeepMountain = _settings.PresetKeepMountain;
             FillEditorEntranceMenu();
             mapCanvas.OverlayPaint += DrawEditorEntrances;
         }
@@ -138,6 +139,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 height.DropDownItems.Add(hi);
             }
             _editorEntranceButton.DropDownItems.Add(height);
+            var keep = new ToolStripMenuItem(L.T("Muster: nur den Eingang setzen (Berg und Höhen der Karte bleiben)")) { Checked = _settings.PresetKeepMountain, CheckOnClick = true,
+                ToolTipText = L.T("An: vom Muster nur die Eingangs-Reihen (Mund, Rahmen, oben, vorn) auf Boden-Höhe + Muster-Höhe, der Berg der Karte bleibt. Aus: das ganze Muster mit seinem eigenen Berg.") };
+            keep.CheckedChanged += (s, e) =>
+            {
+                _settings.PresetKeepMountain = keep.Checked;
+                isoView.PresetKeepMountain = keep.Checked;
+                SaveLayoutSoon();
+            };
+            _editorEntranceButton.DropDownItems.Add(keep);
             var apply = new ToolStripMenuItem("⟳ " + L.T("Markierte Eingänge jetzt in die CGI-Karte setzen")) { ToolTipText = L.T("Für alle Markierungen: den Eingang der Regeln in der CGI-Karte durch den gewählten ersetzen (sonst passiert das beim Bauen / Abgleichen)") };
             apply.Click += (s, e) => ApplyEditorEntrances(Rectangle.Empty, true);
             var clear = new ToolStripMenuItem(L.T("Alle Eingangs-Markierungen entfernen") + $" ({_editorEntrances.Count})");
@@ -193,6 +203,39 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                     g.DrawString(text, font, fore, p.X + r + 2, p.Y - sz.Height / 2);
                 }
             }
+        }
+
+        /// <summary>
+        /// Live CGI / preview (V): the map built from <paramref name="source"/> of the colour map gets the marked entrances
+        /// as well – the preview shows the entrance as it will be in the CGI map, not the one of the Dragon rules.
+        /// </summary>
+        private void ApplyEntrancesToPreview(MapData data, Rectangle source)
+        {
+            if (data == null || _editorEntrances.Count == 0)
+            {
+                return;
+            }
+            List<EditorEntrance> here = _editorEntrances.Where(m => (m.Pattern ?? string.Empty) != EntranceColoursOnly && source.Contains(m.X, m.Y)).ToList();
+            if (here.Count == 0)
+            {
+                return;
+            }
+            if (isoView.CaveIsMountain == null)
+            {
+                ApplyCaveEntranceRules();
+            }
+            CaveEntranceOptions o = isoView.CaveOptions;
+            List<MapTemplate> presets = CaveEntrancePresets.All;
+            var rnd = new Random(1);
+            LandTransitionEngine trans = isoView.LandTransitions;
+            data.BeginLand();
+            foreach (EditorEntrance m in here)
+            {
+                MapTemplate preset = string.IsNullOrEmpty(m.Pattern) ? null : presets.FirstOrDefault(t => t.Name == m.Pattern);
+                CaveEntranceBuilder.ReplaceAt(data, new Point(m.X - source.X, m.Y - source.Y), preset, m.Height, isoView.CaveStamp, o, isoView.CaveMountainTiles,
+                    _settings.PresetKeepMountain, trans == null ? null : r => trans.Apply(data, r, rnd), rnd, out _, out _);
+            }
+            data.EndLand();
         }
 
         /// <summary>

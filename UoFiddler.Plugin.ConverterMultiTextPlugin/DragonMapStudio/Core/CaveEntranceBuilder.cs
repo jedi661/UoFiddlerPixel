@@ -511,6 +511,168 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         }
 
         /// <summary>
+        /// Where a saved entrance goes. The pattern is lined up on its mouth, not on its anchor (the anchor of a saved area can
+        /// be anywhere on the path): the field in front of the middle mouth tile (south / east of it) is put on the foot of the
+        /// mountain near <paramref name="tile"/> – the mouth sits right at the mountain face. <paramref name="groundZ"/> = the
+        /// height the pattern's 0 gets (the ground at the foot, minus the pattern's own height of that front field).
+        /// Without a foot nearby: the anchor on <paramref name="tile"/>, its land height.
+        /// </summary>
+        public static Point PresetAnchor(MapData map, MapTemplate t, Point tile, CaveEntranceOptions o, out int groundZ)
+        {
+            groundZ = map.InBounds(tile.X, tile.Y) ? map.LandZ(tile.X, tile.Y) : 0;
+            if (t == null || !t.HasLand)
+            {
+                return tile;
+            }
+            var mouth = new List<Point>();
+            var parts = new List<Point>();
+            for (int y = 0; y < t.LandHeight; y++)
+            {
+                for (int x = 0; x < t.LandWidth; x++)
+                {
+                    ushort id = t.LandTiles[y * t.LandWidth + x];
+                    if (id >= 0x01D3 && id <= 0x01DB)
+                    {
+                        parts.Add(new Point(t.LandX + x, t.LandY + y));
+                    }
+                    if (id == 0x01DB)
+                    {
+                        mouth.Add(new Point(t.LandX + x, t.LandY + y));
+                    }
+                }
+            }
+            if (parts.Count == 0)
+            {
+                return tile;
+            }
+            // facing from the pattern: the entrance lies north of the front (south facing) or west of it (east facing)
+            double cx = parts.Average(p => p.X), cy = parts.Average(p => p.Y);
+            List<Point> pool = mouth.Count > 0 ? mouth : parts;
+            double mx = pool.Average(p => p.X), my = pool.Average(p => p.Y);
+            Point mid = pool.OrderBy(p => Math.Abs(p.X - mx) + Math.Abs(p.Y - my)).First();
+            // the front: the first field beside the middle mouth that is not an entrance texture any more
+            bool south = Math.Abs(cy) >= Math.Abs(cx) || (pool.Max(p => p.X) - pool.Min(p => p.X)) > (pool.Max(p => p.Y) - pool.Min(p => p.Y));
+            if (mouth.Count > 1)
+            {
+                south = (mouth.Max(p => p.X) - mouth.Min(p => p.X)) >= (mouth.Max(p => p.Y) - mouth.Min(p => p.Y));
+            }
+            Point front = south ? new Point(mid.X, mid.Y + 1) : new Point(mid.X + 1, mid.Y);
+            var s = new CaveStampSettings { Facing = south ? CaveFacing.South : CaveFacing.East, Width = 1 };
+            if (!FindFoot(map, tile.X, tile.Y, s, o, out Point foot, out _, 4))
+            {
+                return tile;
+            }
+            int fx = front.X - t.LandX, fy = front.Y - t.LandY;
+            int relFront = t.LandZ != null && fx >= 0 && fy >= 0 && fx < t.LandWidth && fy < t.LandHeight ? t.LandZ[fy * t.LandWidth + fx] : 0;
+            groundZ = map.LandZ(foot.X, foot.Y) - relFront;
+            return new Point(foot.X - front.X, foot.Y - front.Y);
+        }
+
+        /// <summary>Old form without the height (the height of the returned field).</summary>
+        public static Point PresetAnchor(MapData map, MapTemplate t, Point tile, CaveEntranceOptions o) => PresetAnchor(map, t, tile, o, out _);
+
+        /// <summary>
+        /// Puts a saved entrance with its anchor on <paramref name="tile"/>; heights relative to the ground there, raised parts
+        /// + <paramref name="h"/>. <paramref name="keepMountain"/>: only the entrance itself (entrance tiles 01D3–01E7 /
+        /// 0000–0002 with their heights, path / grass tiles on the height of the map) – the mountain fields of the pattern are
+        /// left out, the mountain of the map stays as it is. Else the whole pattern with its own mountain heights.
+        /// Call inside BeginLand / EndLand.
+        /// </summary>
+        public static void PlacePreset(MapData map, MapTemplate t, Point tile, int h, bool keepMountain, Func<ushort, bool> isMountain, int? groundZ = null)
+        {
+            int gz = groundZ ?? (map.InBounds(tile.X, tile.Y) ? map.LandZ(tile.X, tile.Y) : 0);
+            if (t.HasLand)
+            {
+                for (int y = 0; y < t.LandHeight; y++)
+                {
+                    for (int x = 0; x < t.LandWidth; x++)
+                    {
+                        int mx = tile.X + t.LandX + x, my = tile.Y + t.LandY + y;
+                        if (!map.InBounds(mx, my))
+                        {
+                            continue;
+                        }
+                        int k = y * t.LandWidth + x;
+                        ushort id = t.LandTiles[k];
+                        int rel = t.LandZ != null && k < t.LandZ.Length ? t.LandZ[k] : 0;
+                        int z = Math.Clamp(gz + rel + (rel > 0 ? h : 0), -128, 127);
+                        if (keepMountain)
+                        {
+                            if (IsEntrancePart(id))
+                            {
+                                map.SetLand(mx, my, id, z);
+                            }
+                            else if (isMountain == null || !isMountain(id))
+                            {
+                                // path / grass of the pattern: the tile, on the height of the map (not a mountain field of the map)
+                                if (isMountain == null || !isMountain(map.LandId(mx, my)))
+                                {
+                                    map.SetLand(mx, my, id, map.LandZ(mx, my));
+                                }
+                            }
+                        }
+                        else
+                        {
+                            map.SetLand(mx, my, id, z);
+                        }
+                    }
+                }
+            }
+            var statics = t.Statics.Select(s => new StaticItem { Id = s.Id, Hue = s.Hue, X = tile.X + s.X, Y = tile.Y + s.Y, Z = Math.Clamp(gz + s.Z + (s.Z > 0 ? h : 0), -128, 127) })
+                           .Where(s => map.InBounds(s.X, s.Y)).Select(MapData.Add).ToList();
+            map.ApplyStatics(statics);
+            if (keepMountain)
+            {
+                // the mountain beside the placed entrance flush with it (no pulled-up frame textures)
+                Rectangle r = new Rectangle(tile.X + t.LandX - 1, tile.Y + t.LandY - 1, t.LandWidth + 2, t.LandHeight + 2);
+                CloseHoles(map, r, isMountain);
+            }
+        }
+
+        /// <summary>
+        /// The entrance near <paramref name="p"/> (e.g. made by the Dragon rules from the colour map) is taken out and replaced:
+        /// <paramref name="preset"/> = null → the cave stamp at the foot of the mountain, else the saved entrance at the foot.
+        /// <paramref name="transitions"/> (may be null) runs the map transitions on an area – guarded. Call inside
+        /// BeginLand / EndLand. False = no entrance near <paramref name="p"/>.
+        /// </summary>
+        public static bool ReplaceAt(MapData map, Point p, MapTemplate preset, int height, CaveStampSettings stamp, CaveEntranceOptions o,
+            ushort[] mountainTiles, bool keepMountain, Action<Rectangle> transitions, Random rnd, out string what, out string removedText)
+        {
+            what = string.Empty;
+            Rectangle removed = Remove(map, p.X, p.Y, mountainTiles, o.IsMountain, rnd, out removedText);
+            if (removed.IsEmpty)
+            {
+                return false;
+            }
+            var at = new Point(removed.X + removed.Width / 2, removed.Y + removed.Height / 2);
+            Rectangle region = removed;
+            if (preset == null)
+            {
+                CaveStampSettings s = System.Text.Json.JsonSerializer.Deserialize<CaveStampSettings>(System.Text.Json.JsonSerializer.Serialize(stamp ?? new CaveStampSettings()));
+                s.MouthHeight += height;
+                s.FrameHeight += height;
+                s.ArchHeight += height;
+                CaveStampResult res = Stamp(map, at.X, at.Y, s, o, rnd);
+                if (res.Ok)
+                {
+                    region = Rectangle.Union(region, res.Region);
+                }
+                what = "Höhlen-Stempel: " + res.Message;
+                if (res.Ok && s.Transitions && transitions != null)
+                {
+                    GuardTransitions(map, region, () => transitions(region), o.IsMountain);
+                }
+            }
+            else
+            {
+                Point tile = PresetAnchor(map, preset, at, o, out int gz);
+                PlacePreset(map, preset, tile, height, keepMountain, o.IsMountain, gz);
+                what = $"Muster '{preset.Name}' bei ({tile.X}, {tile.Y})" + (keepMountain ? " – nur Eingang, Berg bleibt" : " – ganzes Muster mit Berg");
+            }
+            return true;
+        }
+
+        /// <summary>
         /// Runs <paramref name="apply"/> (the Dragon map transitions after a cave edit) but takes back every change it made to a
         /// mountain or entrance field, and every entrance tile it made: the transitions are for the path / grass around the
         /// entrance. Rules that turn mountain beside an entrance into entrance tiles (e.g. learned from a cave area) put

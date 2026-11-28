@@ -2619,3 +2619,6 @@ Eingangs-Markierungen nicht gespeichert	Marques d'entrée non enregistrées
 Karten-Editor-Eingang ersetzen	Remplacer l'entrée de l'éditeur
 CGI	CGI
 Sofort (auch Rückgängig) – die CGI-Ansicht zieht gleich nach	Immédiatement (aussi annuler) – la vue CGI suit tout de suite
+# Werkstatt 55
+Muster: nur den Eingang setzen (Berg und Höhen der Karte bleiben)	Modèle : poser seulement l'entrée (montagne et hauteurs de la carte restent)
+An: vom Muster nur die Eingangs-Reihen (Mund, Rahmen, oben, vorn) auf Boden-Höhe + Muster-Höhe, der Berg der Karte bleibt. Aus: das ganze Muster mit seinem eigenen Berg.	Activé : seulement les rangées d'entrée du modèle (bouche, cadre, haut, devant) à hauteur du sol + hauteur du modèle, la montagne reste. Désactivé : le modèle entier avec sa propre montagne.

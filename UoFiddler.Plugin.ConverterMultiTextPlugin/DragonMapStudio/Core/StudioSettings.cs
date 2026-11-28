@@ -160,6 +160,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Browsable(false)]
         public int EditorEntranceHeight { get; set; }
 
+        /// <summary>Saved entrance patterns put only the entrance (the mountain of the map stays), else the whole pattern.</summary>
+        [Browsable(false)]
+        public bool PresetKeepMountain { get; set; } = true;
+
         /// <summary>Start level of the cellar levels (levels are start ± 20 · n).</summary>
         [Browsable(false)]
         public int ViewLayerStart { get; set; } = -40;
