@@ -8,7 +8,7 @@
 * **Mein Teil:** nur `UoFiddler.Plugin.ConverterMultiTextPlugin/DragonMapStudio/**` und die `.csproj` des Plugins. Am restlichen UoFiddler ändere ich nichts.
   * Alles bis einschließlich Commit `4120625` („New design“) stammt vom Besitzer selbst.
   * Alles danach stammt von Claude.
-* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 57“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
+* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 58“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
 * **Arbeitsweise:**
   * Antworten auf Deutsch.
   * Nach jeder Änderung `DragonMapStudio_Hoehleneingang.zip` im Repo-Hauptordner neu bauen.
@@ -241,9 +241,16 @@
     * **Oberfläche:** Strg + Ziehen = Auswahl, Rechtsklick-Menü (Bereich-Aktionen, Vorlage, Element neu würfeln / aus / löschen), Extras (UO-Karte, Stil lernen / anwenden, Vorlage speichern / einsetzen), Raster der Bewuchs-Regeln mit Namen / Z / Quelle.
     * **Getestet:** Welt → MUL (Compiler) → als UO-Karte laden: mittlere Höhenabweichung 0,52. Stil lernen: Schelf-Statics erkannt, Küsten-Profil −0,7…10. Stil anwenden, Vorlage, Reroll, ClearFlora, ToSea laufen, Vorschau ok.
 
+48. **Fix (WorldForge 58)** „UNUSED“ an den Küsten:
+    * Die Video-IDs 3cb0/3cb1/3cae gibt es im Client des Besitzers nicht.
+    * Neu `WfValid.Static`: ein Name, der mit „unused“ beginnt, oder fehlende Art macht ein Static ungültig. Am Ende von `WfForge.Build` werden alle ungültigen Statics entfernt (Protokoll). Auch die Namen-Suche und die Schelf-Statics prüfen damit.
+    * Schelf-Statics wie Dragon: `WfWater.WaterEdges` liest die Static-Übergangsregeln der Wasser-Gruppe (Water2x.txt) und wählt die Maske (A = Wasser/Schelf, B = Land) → Ufer-Kanten 17xx, in der Fläche 1797–179c. `ShelfCoverEdge` ist ab Werk aus.
+    * `<karte>.worldforge.txt` neben der übernommenen Karte; `StartBuild` → `ApplyWorldForgeHints` setzt Küsten-Profil, Wasser-Statics und Glätten auch beim normalen Bauen.
+    * `WfLearn.ExtractTowns`: Gebäude-Gebiete (Tiles mit ≥ 3 Statics in 16er-Zellen) → Vorlagen. Dafür gibt es eine Frage nach „Stil lernen“.
+
 ## Offen / als Nächstes
 
-* WorldForge 57 testen lassen: Küsten im Client (3cb0/3cb1 vorhanden? keine Zickzack-Streifen mehr?), Strand-/Seetang-Deko (Namen-Suche in der echten TileData), Felucca laden + Stil lernen (Laufzeit, Muster sinnvoll?), Vorlage aus Felucca in einen Archipel setzen, Bereiche (Strg + Ziehen).
+* WorldForge 58 testen lassen: Küsten im Client (Ufer-Kanten 17xx richtig gedreht? keine 'UNUSED' mehr?), Strand-/Seetang-Deko (Namen-Suche in der echten TileData), Felucca laden + Stil lernen (Laufzeit, Muster sinnvoll?), Vorlage aus Felucca in einen Archipel setzen, Bereiche (Strg + Ziehen).
 * WorldForge 56 testen lassen: Fenster, Ziehen der Elemente, Auto-Vorschau, Bauen (F6), Übernehmen + MUL bauen; Häuser aus der echten multi.mul (passen die Größen?), Planken / Laternen aus der TileData, Wasser-Statics des Schelfs im Client; Dichte des Bewuchses nachstellen.
 
 * Werkstatt 42 testen lassen: Höhle mit Mausrad beim Malen, Eingang per Klick (Standard + gespeichert, Vorschau, Höhe), Anker gespeicherter Eingänge passt?

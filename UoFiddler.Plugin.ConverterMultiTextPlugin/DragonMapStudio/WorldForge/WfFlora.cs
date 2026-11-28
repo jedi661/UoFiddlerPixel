@@ -254,7 +254,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                             break;
                         }
                     }
-                    if (!match)
+                    if (!match || !WfValid.Static((ushort)id))
                     {
                         continue;
                     }

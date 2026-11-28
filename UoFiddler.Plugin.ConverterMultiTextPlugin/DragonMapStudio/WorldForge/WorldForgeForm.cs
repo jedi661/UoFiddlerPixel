@@ -905,6 +905,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 {
                     Log("  " + line);
                 }
+                if (MessageBox.Show(this, "Auch die Städte / Gebäude-Gebiete der Karte als Vorlagen speichern?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                {
+                    List<string> towns = WfLearn.ExtractTowns(_world, name);
+                    Log($"Städte als Vorlagen: {towns.Count} gespeichert in {WfTemplate.Folder}");
+                    foreach (string t in towns)
+                    {
+                        Log("  " + Path.GetFileName(t));
+                    }
+                }
             }
             finally
             {

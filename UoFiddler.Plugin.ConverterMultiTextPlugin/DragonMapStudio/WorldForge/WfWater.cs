@@ -156,7 +156,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
     internal static class WfWater
     {
-        public static void Run(WfProject p, WfWorld w, CancellationToken cancel)
+        public static void Run(WfProject p, WfWorld w, DragonRuleSet rules, CancellationToken cancel)
         {
             WfWaterSettings s = p.Water;
             int rivers = 0, lava = 0;
@@ -164,7 +164,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 rivers = Rivers(p, w, cancel, out lava);
             }
-            int shelf = s.ShelfWidth > 0 ? Shelf(p, w, cancel) : 0;
+            int shelf = s.ShelfWidth > 0 ? Shelf(p, w, rules, cancel) : 0;
             w.AddLog($"Wasser: {rivers} Flüsse, {lava} Lava-Ströme, {shelf:N0} Schelf-Tiles");
         }
 
@@ -382,7 +382,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         /// Shallow water in front of sandy coasts (like the gallery / the video): sand floor below the water line, water statics on top,
         /// a soft, wavy outer edge. The first ring of deep water gets water statics too, so the shore transition tiles below do not show.
         /// </summary>
-        private static int Shelf(WfProject p, WfWorld w, CancellationToken cancel)
+        private static int Shelf(WfProject p, WfWorld w, DragonRuleSet rules, CancellationToken cancel)
         {
             WfWaterSettings s = p.Water;
             int W = w.Width, H = w.Height, n = W * H;
@@ -485,17 +485,80 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     }
                 }
             }
+            ids = ids.Where(WfValid.Static).ToList();
             if (full && ids.Count > 0)
             {
+                // edges like Dragon: the water transition of the rules (Water2x.txt …) by the 8 neighbours (NW N NE E SE S SW W),
+                // A = water (shelf or sea), B = land; inside the shelf the plain water statics
+                Dictionary<byte, ushort[]> edges = WaterEdges(rules, p.Groups.DeepWater);
+                int[] ox = { -1, 0, 1, 1, 1, 0, -1, -1 }, oy = { -1, -1, -1, 0, 1, 1, 1, 0 };
+                int edgeCount = 0;
                 for (int i = 0; i < n; i++)
                 {
-                    if (covered[i])
+                    if (!covered[i])
                     {
-                        w.Statics.Add(new LayerStatic { X = i % W, Y = i / W, Dz = s.ShelfStaticZ, Absolute = true, Id = ids[WfMath.Hash(p.Seed, i % W, i / W) % ids.Count] });
+                        continue;
+                    }
+                    int x = i % W, y = i / W;
+                    byte mask = 0;
+                    for (int k = 0; k < 8; k++)
+                    {
+                        int xx = x + ox[k], yy = y + oy[k];
+                        if (w.InBounds(xx, yy))
+                        {
+                            int j = yy * W + xx;
+                            if (!WfTerrainInfo.IsWater(w.Terrain[j]) && w.Terrain[j] != WfTerrain.Void)
+                            {
+                                mask |= (byte)(1 << k);
+                            }
+                        }
+                    }
+                    ushort id;
+                    if (mask != 0 && edges.TryGetValue(mask, out ushort[] e) && e.Length > 0)
+                    {
+                        id = e[WfMath.Hash(p.Seed + 5, x, y) % e.Length];
+                        edgeCount++;
+                    }
+                    else
+                    {
+                        id = ids[WfMath.Hash(p.Seed, x, y) % ids.Count];
+                    }
+                    w.Statics.Add(new LayerStatic { X = x, Y = y, Dz = s.ShelfStaticZ, Absolute = true, Id = id });
+                }
+                w.AddLog($"Schelf: {edgeCount:N0} Ufer-Kanten aus den Dragon-Wasser-Übergängen ({edges.Count} Masken)");
+            }
+            else if (full)
+            {
+                w.AddLog("Schelf: keine gültigen Wasser-Statics (Liste prüfen) – nur der Boden.");
+            }
+            return count;
+        }
+
+        /// <summary>Mask → water edge statics from the static transition rules of the water group (as Dragon builds coasts).</summary>
+        private static Dictionary<byte, ushort[]> WaterEdges(DragonRuleSet rules, int waterGroup)
+        {
+            var map = new Dictionary<byte, ushort[]>();
+            if (rules == null)
+            {
+                return map;
+            }
+            foreach (TransitionRule r in rules.Transitions.Where(t => t.Enabled && t.Layer == TransitionLayer.Static && t.GroupA == waterGroup).OrderBy(t => t.ScriptSet == 2 ? 0 : 1))
+            {
+                TransitionFile f = rules.FindTransitionFile(r.File);
+                if (f == null)
+                {
+                    continue;
+                }
+                foreach (TransitionPattern tp in f.Patterns)
+                {
+                    ushort[] ids = tp.GetTileIds().Where(id => id != 0 && WfValid.Static(id)).ToArray();
+                    if (ids.Length > 0 && !map.ContainsKey(tp.Mask))
+                    {
+                        map[tp.Mask] = ids;
                     }
                 }
             }
-            return count;
+            return map;
         }
 
         private static int Off8(int k, int w)

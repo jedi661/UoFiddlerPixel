@@ -57,6 +57,43 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             }
         }
 
+        private static string HintPath(string mapFile) => mapFile + ".worldforge.txt";
+
+        /// <summary>A map made by WorldForge: its coast settings for the compiler (file &lt;map&gt;.worldforge.txt).</summary>
+        private void ApplyWorldForgeHints(BuildOptions o, string sourceName)
+        {
+            try
+            {
+                string hint = string.IsNullOrEmpty(sourceName) ? null : HintPath(sourceName);
+                if (hint == null || !File.Exists(hint))
+                {
+                    return;
+                }
+                foreach (string line in File.ReadAllLines(hint))
+                {
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0)
+                    {
+                        continue;
+                    }
+                    string key = line.Substring(0, eq).Trim(), value = line.Substring(eq + 1).Trim();
+                    switch (key)
+                    {
+                        case "CoastProfile": o.CoastProfile = bool.TryParse(value, out bool a) && a; break;
+                        case "CoastWaterStatics": o.CoastWaterStatics = bool.TryParse(value, out bool b) && b; break;
+                        case "SmoothCoast": o.SmoothCoast = bool.TryParse(value, out bool c) && c; break;
+                        case "CoastWaterStaticIds": if (value.Length > 0) { o.CoastWaterStaticIds = value; } break;
+                        case "WaterSurfaceZ": if (int.TryParse(value, out int z)) { o.WaterSurfaceZ = z; } break;
+                    }
+                }
+                Log($"WorldForge-Karte: Küsten-Einstellungen aus {Path.GetFileName(hint)} (Küsten-Profil {(o.CoastProfile ? "an" : "aus")}).");
+            }
+            catch (Exception ex)
+            {
+                Log("WorldForge-Hinweise nicht lesbar: " + ex.Message);
+            }
+        }
+
         /// <summary>Saves the world next to the project (map + statics layer) and opens it in the editor.</summary>
         private void TakeWorldForgeResult(IndexedMap map, StaticsLayer layer, string name, bool buildMul, Action<BuildOptions> adjustBuild)
         {
@@ -74,6 +111,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             }
             IndexedBitmapIO.Save(path, map, _rules.GetColors());
             layer.Save(StaticsLayer.PathFor(path));
+            // build hints next to the map: every later build of this map (also via the 'Bauen' tab) uses the WorldForge coast
+            var probe = new BuildOptions();
+            adjustBuild?.Invoke(probe);
+            File.WriteAllText(HintPath(path), $"CoastProfile={probe.CoastProfile}\nCoastWaterStatics={probe.CoastWaterStatics}\nSmoothCoast={probe.SmoothCoast}\nCoastWaterStaticIds={probe.CoastWaterStaticIds}\nWaterSurfaceZ={probe.WaterSurfaceZ}\n");
             map.FilePath = path;
             map.Modified = false;
             SetMap(map);
@@ -82,9 +123,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             Activate();
             if (buildMul)
             {
-                StartBuild(map, path, adjust: adjustBuild);
-                Log("WorldForge: beim Bau wurde die Küste nach den WorldForge-Einstellungen gesetzt (Projekt ▸ Wasser ▸ 'Küste beim MUL-Bau'). " +
-                    "Beim späteren Bauen über den Reiter 'Bauen' gelten wieder die Studio-Einstellungen – für WorldForge-Welten dort 'Küsten-Profil' aus.");
+                StartBuild(map, path);
             }
         }
     }

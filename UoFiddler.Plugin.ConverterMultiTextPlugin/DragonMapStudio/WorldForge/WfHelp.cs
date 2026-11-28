@@ -65,12 +65,13 @@ GRUNDLAGE (Reiter 'Welt & Phasen')
  Aktuelle Karte  die in Dragon Map Studio offene Karte (Farben → Gelände; unbekannte Farben bleiben).
                  Flüsse, Städte, Wege, Bewuchs und Höhlen kommen darauf – das eigene Gemalte bleibt.
 
-KÜSTEN (seit WorldForge 57)
- Wie in der Galerie: Sandstrand flach bis Z 0 am Wasser, davor Flachwasser (Schelf): Sand-Boden auf Z −8, darüber
- Wasser-Statics auf Z −5 (Video: 3cae / 3cb0 / 3cb1). Nur vor Sandstränden, nicht vor Fels. Der erste Ring am tiefen
- Wasser bekommt auch Wasser-Statics ('Rand abdecken'), so sieht man die braunen Ufer-Zacken nicht.
- 'Küste beim MUL-Bau' = WorldForge: 'Übernehmen + MUL bauen' schaltet das Küsten-Profil des Studio-Compilers
- (Meeresgrund 0064 auf −15, Wasser-Statics 1797–179c = die Zickzack-Streifen) für diese Welt ab.
+KÜSTEN (seit WorldForge 58)
+ Sandstrand flach bis Z 0 am Wasser, davor Flachwasser (Schelf): Sand-Boden auf Z −8, darüber Wasser-Statics auf Z −5,
+ nur vor Sandstränden. Die Statics wählt WorldForge wie Dragon: Ufer-Kanten (17xx) aus der Wasser-Übergangsregel der
+ Dragon-Regeln (Water2x.txt, 8 Nachbarn), in der Fläche 1797–179c.
+ PRÜFUNG: jedes Static, das es im Client nicht gibt ('unused' / ohne Grafik), wird am Ende entfernt (Protokoll).
+ 'Küste beim MUL-Bau' = WorldForge: das Küsten-Profil des Studio-Compilers (Meeresgrund 0064 auf −15) bleibt für
+ diese Welt aus – auch beim späteren Bauen über den Reiter 'Bauen' (Datei <karte>.worldforge.txt neben der Karte).
  Deko: Treibholz, Muscheln, trockenes Gras, Steine am Strand; Seetang / Korallen im Flachwasser (Namen in der TileData).
 
 BEREICHE MARKIEREN (Strg + Ziehen in der Vorschau, dann Rechtsklick in die Auswahl)

@@ -42,6 +42,45 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [System.ComponentModel.Description("Dragon-Farben")] Dragon
     }
 
+    /// <summary>Checks static ids against the client files (art present, tiledata name not "unused"); cached.</summary>
+    public static class WfValid
+    {
+        private static readonly sbyte[] Cache = new sbyte[65536];
+
+        public static void Reset() => Array.Clear(Cache, 0, Cache.Length);
+
+        public static bool Static(ushort id)
+        {
+            sbyte c = Cache[id];
+            if (c != 0)
+            {
+                return c > 0;
+            }
+            bool ok = id != 0;
+            if (ok)
+            {
+                try
+                {
+                    string name = UoArtCache.ItemName(id).Trim().ToLowerInvariant();
+                    if (name.StartsWith("unused", StringComparison.Ordinal))
+                    {
+                        ok = false;
+                    }
+                    else if (UoArtCache.ArtAvailableCached && !UoArtCache.IsValidStatic(id))
+                    {
+                        ok = false;
+                    }
+                }
+                catch (Exception)
+                {
+                    ok = true;
+                }
+            }
+            Cache[id] = (sbyte)(ok ? 1 : -1);
+            return ok;
+        }
+    }
+
     public static class WfForge
     {
         public static readonly (WfPhases phase, string name)[] PhaseNames =
@@ -128,7 +167,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
             if ((phases & WfPhases.Water) != 0)
             {
-                WfWater.Run(p, w, cancel);
+                WfWater.Run(p, w, rules, cancel);
                 Stamp(w, "Wasser", sw);
             }
             progress?.Report(45);
@@ -152,6 +191,23 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             if (p.Features.Any(f => f.Enabled && f.Kind == WfFeatureKind.Region))
             {
                 WfRegions.ApplyAfter(p, w, q => Build(q, rules, studioMap, scale, phases, null, cancel, sketchImage), cancel);
+            }
+            // no static that the client does not have ("unused" / no art) – from any source
+            var bad = new Dictionary<ushort, int>();
+            int removed = w.Statics.RemoveAll(st =>
+            {
+                if (WfValid.Static(st.Id))
+                {
+                    return false;
+                }
+                bad.TryGetValue(st.Id, out int c);
+                bad[st.Id] = c + 1;
+                return true;
+            });
+            if (removed > 0)
+            {
+                w.AddLog($"Prüfung: {removed:N0} Statics entfernt, die es im Client nicht gibt (unused / ohne Grafik): " +
+                         string.Join(", ", bad.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"{kv.Key:x4}×{kv.Value}")));
             }
             progress?.Report(100);
             return w;

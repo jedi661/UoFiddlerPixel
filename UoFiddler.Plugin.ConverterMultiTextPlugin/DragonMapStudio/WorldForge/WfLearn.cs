@@ -539,6 +539,94 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     public static class WfLearn
     {
         /// <summary>
+        /// Finds towns / building areas (many statics per tile in 16×16 cells, connected) and saves each as a template.
+        /// Returns the saved files.
+        /// </summary>
+        public static List<string> ExtractTowns(WfWorld w, string prefix, int minStatics = 300, int maxTowns = 40)
+        {
+            const int cell = 16;
+            int cw = (w.Width + cell - 1) / cell, ch = (w.Height + cell - 1) / cell;
+            var dense = new int[cw * ch];
+            var perTile = new Dictionary<int, int>();
+            foreach (LayerStatic s in w.Statics)
+            {
+                if (w.InBounds(s.X, s.Y))
+                {
+                    int i = s.Y * w.Width + s.X;
+                    perTile.TryGetValue(i, out int c);
+                    perTile[i] = c + 1;
+                }
+            }
+            // a building tile: 3 or more statics stacked (walls, floors, roofs) – plants are 1–2
+            foreach (var kv in perTile)
+            {
+                if (kv.Value >= 3)
+                {
+                    dense[(kv.Key / w.Width / cell) * cw + kv.Key % w.Width / cell] += kv.Value;
+                }
+            }
+            var seen = new bool[cw * ch];
+            var found = new List<(Rectangle r, int statics)>();
+            for (int k = 0; k < dense.Length; k++)
+            {
+                if (seen[k] || dense[k] < 40)
+                {
+                    continue;
+                }
+                var stack = new Stack<int>();
+                stack.Push(k);
+                seen[k] = true;
+                int x0 = int.MaxValue, y0 = int.MaxValue, x1 = 0, y1 = 0, sum = 0;
+                while (stack.Count > 0)
+                {
+                    int c = stack.Pop();
+                    int cx = c % cw, cy = c / cw;
+                    x0 = Math.Min(x0, cx);
+                    y0 = Math.Min(y0, cy);
+                    x1 = Math.Max(x1, cx);
+                    y1 = Math.Max(y1, cy);
+                    sum += dense[c];
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            int nx = cx + dx, ny = cy + dy;
+                            if (nx < 0 || ny < 0 || nx >= cw || ny >= ch)
+                            {
+                                continue;
+                            }
+                            int nk = ny * cw + nx;
+                            if (!seen[nk] && dense[nk] >= 40)
+                            {
+                                seen[nk] = true;
+                                stack.Push(nk);
+                            }
+                        }
+                    }
+                }
+                if (sum >= minStatics)
+                {
+                    var r = Rectangle.FromLTRB(x0 * cell - 8, y0 * cell - 8, (x1 + 1) * cell + 8, (y1 + 1) * cell + 8);
+                    found.Add((Rectangle.Intersect(r, new Rectangle(0, 0, w.Width, w.Height)), sum));
+                }
+            }
+            var files = new List<string>();
+            int n = 0;
+            foreach (var (r, statics) in found.OrderByDescending(q => q.statics).Take(maxTowns))
+            {
+                if (r.Width > 600 || r.Height > 600)
+                {
+                    continue; // whole map parts are no town template
+                }
+                n++;
+                WfTemplate t = WfTemplate.FromWorld(w, r, $"{prefix} Stadt {n} ({r.X},{r.Y})");
+                t.Source = prefix;
+                files.Add(t.Save());
+            }
+            return files;
+        }
+
+        /// <summary>
         /// Learns from a world with statics (usually a loaded UO map): per terrain class the plants (statics standing alone on a tile,
         /// at most 4 parts, no towns) with frequency, density and grouping; the height of the land by distance to the sea; the beach width.
         /// </summary>

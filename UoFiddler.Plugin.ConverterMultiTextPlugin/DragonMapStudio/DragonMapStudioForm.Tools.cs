@@ -875,6 +875,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             EnsureCaveRule(map);
             BuildOptions o = CurrentBuildOptions();
             adjust?.Invoke(o);
+            ApplyWorldForgeHints(o, sourceName);
             // statics + height layer of the colour map (<map>.statics.bin)
             if (statics == null)
             {

@@ -75,12 +75,12 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
 
 ### Küsten wie in der Galerie
 * **Sandstrand** etwa 6 Tiles breit, flach: Z 0 am Wasser, dann langsam ansteigend.
-* **Flachwasser (Schelf)** davor, nur vor Sand (nicht vor Fels, Schnee oder Lava): Sand-Boden auf Z −8, darüber Wasser-Statics auf Z −5. Ab Werk sind das 3cb0, 3cb1 und 3cae wie im Video, einstellbar unter Wasser ▸ Schelf.
-* Der Rand des Flachwassers ist weich gewellt, ohne Einzel-Tiles.
-* Auch der erste Ring am tiefen Wasser bekommt Wasser-Statics. Damit sind die braunen Ufer-Übergänge darunter nicht zu sehen.
-* **Woher die Zickzack-Streifen kamen:** vom Küsten-Profil des Studio-Compilers. Es setzt den Meeresgrund 0064 auf −15 und Wasser-Statics 1797–179c als Band.
-  * „Übernehmen + MUL bauen“ schaltet es für WorldForge-Welten ab (Wasser ▸ „Küste beim MUL-Bau“).
-  * Wer später über den Reiter „Bauen“ baut, sollte dort für WorldForge-Welten „Küsten-Profil“ ausschalten.
+* **Flachwasser (Schelf)** davor, nur vor Sand (nicht vor Fels, Schnee oder Lava): Sand-Boden auf Z −8, darüber Wasser-Statics auf Z −5.
+* Die Wasser-Statics wählt WorldForge **genau wie Dragon**:
+  * Ufer-Kanten (17xx) kommen aus der Wasser-Übergangsregel deiner Dragon-Regeln (`Water2x.txt`, 8 Nachbarn),
+  * in der Fläche liegen 1797–179c.
+* **Prüfung (seit 58):** Jedes Static, das es in deinem Client nicht gibt („unused“ oder ohne Grafik), wird am Ende entfernt und im Protokoll genannt. Die Video-IDs 3cb0/3cb1 gab es in deinem Client nicht, daher kam „UNUSED“.
+* Das Küsten-Profil des Studio-Compilers (Meeresgrund 0064 auf −15) bleibt für WorldForge-Welten aus (Wasser ▸ „Küste beim MUL-Bau“). Das gilt auch beim späteren Bauen über den Reiter „Bauen“; dafür liegt die Datei `<karte>.worldforge.txt` neben der Karte.
 * **Deko:**
   * am Strand Treibholz, Muscheln, trockenes Gras und Steine,
   * im Flachwasser Seetang und Korallen.
@@ -115,7 +115,8 @@ Ein Rechtsklick auf ein Element bietet: neu würfeln, kopieren, aus- und einscha
 
    Das Ergebnis wird als `*.wfstyle.json` gespeichert.
 3. **Extras ▸ Stil anwenden** in jedem anderen Projekt. Dann wächst in einer neuen Welt derselbe Bewuchs wie in der geladenen Karte.
-4. **Auswahl ▸ Vorlage speichern** schneidet ein Stück (Stadt, Insel, Burg …) mit Gelände, Höhen und Statics aus. Es wird als `*.wftemplate.json` gespeichert. Mit **Rechtsklick ▸ Hier hinzufügen ▸ Vorlage** setzt du es in neue Welten. So entsteht eine Sammlung von Musterbeispielen aus echten Karten zum Mischen.
+4. Nach „Stil lernen“ fragt WorldForge, ob es auch die **Städte und Gebäude-Gebiete** der Karte als Vorlagen speichern soll. Als Gebäude-Gebiet zählen Bereiche mit vielen gestapelten Statics.
+5. **Auswahl ▸ Vorlage speichern** schneidet ein Stück (Stadt, Insel, Burg …) mit Gelände, Höhen und Statics aus. Es wird als `*.wftemplate.json` gespeichert. Mit **Rechtsklick ▸ Hier hinzufügen ▸ Vorlage** setzt du es in neue Welten. So entsteht eine Sammlung von Musterbeispielen aus echten Karten zum Mischen.
 
 ### Genaue Höhen
 Weicht ein Tile um 2 oder mehr von der Höhe seiner Dragon-Farbe ab, schreibt WorldForge die Höhe in die Höhen-Ebene. Der Compiler setzt sie dann genau. Test: Welt → MUL → wieder geladen ergibt eine mittlere Abweichung von 0,5 Z.
