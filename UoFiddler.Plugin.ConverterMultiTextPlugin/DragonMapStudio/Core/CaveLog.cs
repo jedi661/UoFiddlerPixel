@@ -29,6 +29,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         /// <summary>The file of the last protocol (or empty).</summary>
         public static string LastFile { get; private set; } = string.Empty;
 
+        /// <summary>Warning about rules that put entrance tiles into the mountain (set by the form when the rules are loaded).</summary>
+        public static string RulesWarning { get; set; } = string.Empty;
+
         /// <summary>Program version written into every protocol.</summary>
         public static string Version { get; set; } = string.Empty;
 
@@ -234,12 +237,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                         continue;
                     }
                     bool nearMouth = false;
-                    for (int dy = -2; dy <= 2 && !nearMouth; dy++)
+                    for (int dy = -1; dy <= 1 && !nearMouth; dy++)
                     {
-                        for (int dx = -2; dx <= 2; dx++)
+                        for (int dx = -1; dx <= 1; dx++)
                         {
-                            if (map.InBounds(x + dx, y + dy) && (map.LandId(x + dx, y + dy) == 0x01DB || map.LandId(x + dx, y + dy) <= 2 ||
-                                                                 (map.LandId(x + dx, y + dy) >= 0x01DC && map.LandId(x + dx, y + dy) <= 0x01E7)))
+                            if (map.InBounds(x + dx, y + dy) && (map.LandId(x + dx, y + dy) == 0x01DB || map.LandId(x + dx, y + dy) <= 2))
                             {
                                 nearMouth = true;
                                 break;
@@ -249,11 +251,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     if (!nearMouth)
                     {
                         lonely++;
-                        sb.AppendLine($"  ?? {id:X4} bei ({x}, {y}) z {map.LandZ(x, y)}: Eingangs-Textur ohne Mund / Vorderreihe in der Nähe – liegt mitten im Berg (zweite Reihe über der Höhle?)");
+                        sb.AppendLine($"  ?? {id:X4} bei ({x}, {y}) z {map.LandZ(x, y)}: Eingangs-Textur ohne Mund (01DB / 0002) daneben – gehört zu keinem Eingang, liegt im Berg (Loch)");
                     }
                 }
             }
-            sb.AppendLine($"Ergebnis: {found} hochgezogene Ecke(n), {lonely} Eingangs-Tile(s) ohne Mund in der Nähe.");
+            sb.AppendLine($"Ergebnis: {found} hochgezogene Ecke(n), {lonely} Eingangs-Tile(s) ohne Mund daneben.");
+            if (!string.IsNullOrEmpty(RulesWarning))
+            {
+                sb.AppendLine(RulesWarning);
+            }
             return sb.ToString();
         }
 

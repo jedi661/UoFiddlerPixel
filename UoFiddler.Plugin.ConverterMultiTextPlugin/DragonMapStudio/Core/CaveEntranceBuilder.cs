@@ -511,10 +511,86 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         }
 
         /// <summary>
+        /// Runs <paramref name="apply"/> (the Dragon map transitions after a cave edit) but takes back every change it made to a
+        /// mountain or entrance field, and every entrance tile it made: the transitions are for the path / grass around the
+        /// entrance. Rules that turn mountain beside an entrance into entrance tiles (e.g. learned from a cave area) put
+        /// entrance textures into the mountain – holes above and beside the cave. Returns the number of fields taken back.
+        /// </summary>
+        public static int GuardTransitions(MapData map, Rectangle area, Action apply, Func<ushort, bool> isMountain)
+        {
+            area = Rectangle.Inflate(area, 2, 2);
+            area.Intersect(new Rectangle(0, 0, map.Width, map.Height));
+            var ids = new ushort[area.Width * area.Height];
+            var zs = new int[area.Width * area.Height];
+            for (int y = 0; y < area.Height; y++)
+            {
+                for (int x = 0; x < area.Width; x++)
+                {
+                    ids[y * area.Width + x] = map.LandId(area.X + x, area.Y + y);
+                    zs[y * area.Width + x] = map.LandZ(area.X + x, area.Y + y);
+                }
+            }
+            apply();
+            int back = 0;
+            for (int y = 0; y < area.Height; y++)
+            {
+                for (int x = 0; x < area.Width; x++)
+                {
+                    int mx = area.X + x, my = area.Y + y, k = y * area.Width + x;
+                    ushort was = ids[k], now = map.LandId(mx, my);
+                    if (was == now && zs[k] == map.LandZ(mx, my))
+                    {
+                        continue;
+                    }
+                    bool protectedField = IsEntrancePart(was) || (isMountain != null && isMountain(was));
+                    if (protectedField || IsEntrancePart(now))
+                    {
+                        map.SetLand(mx, my, was, zs[k]);
+                        back++;
+                    }
+                }
+            }
+            return back;
+        }
+
+        /// <summary>
+        /// Rules of the rule set that put entrance tiles 01D3–01DB on the map, other than the original "entrance → mountain"
+        /// (cave-enti2mountain / cave-ent2mountain, which only changes the entrance itself). Such a rule turns mountain or ground
+        /// beside an entrance into entrance tiles – holes in the mountain. Text for the protocol (empty = none).
+        /// </summary>
+        public static string SuspiciousRules(DragonRuleSet rules)
+        {
+            if (rules == null)
+            {
+                return string.Empty;
+            }
+            var bad = new List<string>();
+            foreach (TransitionFile f in rules.TransitionFiles)
+            {
+                string name = System.IO.Path.GetFileName(f.Path ?? string.Empty).ToLowerInvariant();
+                if (name.StartsWith("cave-enti2mountain") || name.StartsWith("cave-ent2mountain"))
+                {
+                    continue;
+                }
+                int n = f.Patterns.Count(p => p.GetTileIds().Any(id => id >= 0x01D3 && id <= 0x01DB));
+                if (n == 0)
+                {
+                    continue;
+                }
+                string used = string.Join(", ", rules.Transitions.Where(t => t.Enabled && t.Layer == TransitionLayer.Map &&
+                                                                               string.Equals(System.IO.Path.GetFileName(t.File ?? string.Empty), System.IO.Path.GetFileName(f.Path ?? string.Empty), StringComparison.OrdinalIgnoreCase))
+                                                                  .Select(t => $"{(t.GroupA < 0 ? "jede" : rules.HexGroup(t.GroupA) + " " + rules.GroupName(t.GroupA))} neben {(t.GroupB < 0 ? "jede" : rules.HexGroup(t.GroupB) + " " + rules.GroupName(t.GroupB))}"));
+                bad.Add($"  {f.Path}: {n} Muster setzen Eingangs-Tiles 01D3–01DB" + (used.Length > 0 ? $" – benutzt von: {used}" : " – (in keiner aktiven Regel)"));
+            }
+            return bad.Count == 0 ? string.Empty
+                : "ACHTUNG Regeln: diese Übergangs-Dateien setzen Eingangs-Tiles (außer cave-enti2mountain) – sie machen Löcher in den Berg neben Eingängen:\r\n" + string.Join("\r\n", bad);
+        }
+
+        /// <summary>
         /// "Löcher schließen" in <paramref name="area"/> – for entrances from any tool (stamp, brush, map editor):
-        /// 1. an entrance texture 01D3–01DA with no mouth (01DB / 0000–0002) and no front row (01DC–01E7) within 2 fields lies
-        ///    alone in the mountain (a second row above the cave) → it becomes mountain again (tile and height of the highest
-        ///    mountain neighbour);
+        /// 1. an entrance texture 01D3–01DA with no mouth (01DB / 0000–0002) directly beside it (8 neighbours) does not belong to
+        ///    an entrance (frames and top row always touch the mouth) – it was put into the mountain (e.g. by a rule) → it becomes
+        ///    mountain again (tile of a mountain neighbour, its height stays);
         /// 2. an entrance texture 01D3–01DB whose east / south / west corner comes from a mountain field more than 12 higher
         ///    (the texture is pulled up the face → black holes, slots) → that mountain field is set flush to the tile.
         /// Call inside BeginLand / EndLand. Returns (fields made mountain, fields set flush).
@@ -522,7 +598,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         public static (int lonely, int flush) CloseHoles(MapData map, Rectangle area, Func<ushort, bool> isMountain)
         {
             area.Intersect(new Rectangle(0, 0, map.Width, map.Height));
-            bool Mouthish(ushort id) => id == 0x01DB || id <= 2 || (id >= 0x01DC && id <= 0x01E7);
+            bool Mouthish(ushort id) => id == 0x01DB || id <= 2;
             int lonely = 0, flush = 0;
             for (int y = area.Top; y < area.Bottom; y++)
             {
@@ -534,9 +610,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                         continue;
                     }
                     bool near = false;
-                    for (int dy = -2; dy <= 2 && !near; dy++)
+                    for (int dy = -1; dy <= 1 && !near; dy++)
                     {
-                        for (int dx = -2; dx <= 2; dx++)
+                        for (int dx = -1; dx <= 1; dx++)
                         {
                             if (map.InBounds(x + dx, y + dy) && Mouthish(map.LandId(x + dx, y + dy)))
                             {
@@ -562,7 +638,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     }
                     if (bestZ > int.MinValue)
                     {
-                        map.SetLand(x, y, best, Math.Clamp(bestZ, -128, 127));
+                        map.SetLand(x, y, best, map.LandZ(x, y));
                         lonely++;
                     }
                 }

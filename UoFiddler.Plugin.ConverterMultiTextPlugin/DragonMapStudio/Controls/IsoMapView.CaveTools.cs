@@ -240,7 +240,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             int n = CaveEntranceBuilder.RebuildAll(_map, area, CaveStamp ?? new CaveStampSettings(), EntranceOptions(0x0002), MountainTiles(), _rnd, out Rectangle changed);
             if (n > 0 && (CaveStamp?.Transitions ?? true) && LandTransitions != null)
             {
-                LandTransitions.Apply(_map, Rectangle.Inflate(changed, 1, 1), _rnd);
+                Rectangle tr = Rectangle.Inflate(changed, 1, 1);
+                CaveEntranceBuilder.GuardTransitions(_map, tr, () => LandTransitions.Apply(_map, tr, _rnd), EntranceOptions(0x0002).IsMountain);
             }
             int c = _map.EndLand();
             LogCave("Eingänge nachbauen", new Point(area.X + area.Width / 2, area.Y + area.Height / 2), $"Bereich {area}, {n} Eingänge neu\r\n" + StampDetails(CaveStamp ?? new CaveStampSettings()), c);
