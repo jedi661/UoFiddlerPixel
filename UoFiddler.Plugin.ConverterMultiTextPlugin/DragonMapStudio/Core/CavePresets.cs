@@ -92,7 +92,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                         {
                             continue;
                         }
-                        foreach (string f in Directory.GetFiles(folder).Where(TemplateIO.IsTemplateFile))
+                        foreach (string f in Directory.GetFiles(folder).Where(TemplateIO.IsTemplateFile)
+                                     .Where(f => !Path.GetFileName(f).StartsWith("LIESMICH", StringComparison.OrdinalIgnoreCase) && !Path.GetFileName(f).StartsWith("README", StringComparison.OrdinalIgnoreCase)))
                         {
                             try
                             {

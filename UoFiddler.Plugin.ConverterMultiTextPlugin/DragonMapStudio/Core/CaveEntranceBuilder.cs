@@ -463,61 +463,6 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         }
 
         /// <summary>
-        /// One click with "Eingang": exactly what the entrance brush does when one paints from the foot 2 tiles into the hill –
-        /// the cells (ground row in front + <paramref name="depth"/> rows into the mountain, <paramref name="width"/> wide) get
-        /// the mouth tile at ground + <paramref name="mouthH"/>, then every cell with mountain beside it gets its entrance tile
-        /// 01D3–01DA like Dragon "1d → mountain", the front row stays on the ground (0002 = invisible). The mountain around is
-        /// not touched. Call inside BeginLand / EndLand. Returns the changed area.
-        /// </summary>
-        public static Rectangle PaintEntrance(MapData map, Point foot, bool south, int width, int depth, int mouthH, ushort fill, bool frontNoDraw, CaveEntranceOptions o, Random rnd)
-        {
-            int groundZ = map.LandZ(foot.X, foot.Y);
-            int along = south ? foot.X : foot.Y, first = along - (width - 1) / 2;
-            var cells = new HashSet<Point>();
-            for (int row = 0; row <= depth; row++)
-            {
-                for (int a = first; a < first + width; a++)
-                {
-                    Point c = south ? new Point(a, foot.Y - row) : new Point(foot.X - row, a);
-                    if (map.InBounds(c.X, c.Y))
-                    {
-                        cells.Add(c);
-                        map.SetLand(c.X, c.Y, fill, Math.Clamp(groundZ + mouthH, -128, 127));
-                    }
-                }
-            }
-            if (cells.Count == 0)
-            {
-                return Rectangle.Empty;
-            }
-            Rectangle area = Rectangle.Inflate(Rectangle.FromLTRB(cells.Min(c => c.X), cells.Min(c => c.Y), cells.Max(c => c.X) + 1, cells.Max(c => c.Y) + 1), 1, 1);
-            var opt = new CaveEntranceOptions { FillId = fill, Patterns = o.Patterns, IsMountain = o.IsMountain, Rise = o.Rise };
-            Retile(map, area, opt, (x, y) => cells.Contains(new Point(x, y)) ? groundZ : map.LandZ(x, y) - mouthH, (x, y, dz) =>
-            {
-                if (!cells.Contains(new Point(x, y)))
-                {
-                    return null;
-                }
-                if (IsFrontCell(map, x, y, groundZ, opt))
-                {
-                    return groundZ;
-                }
-                return groundZ + mouthH + (dz == int.MinValue ? 0 : dz);
-            }, rnd);
-            if (frontNoDraw)
-            {
-                foreach (Point c in cells)
-                {
-                    if (map.LandId(c.X, c.Y) == fill && IsFrontCell(map, c.X, c.Y, groundZ, opt))
-                    {
-                        map.SetLand(c.X, c.Y, 0x0002, groundZ);
-                    }
-                }
-            }
-            return area;
-        }
-
-        /// <summary>
         /// Cuts a complete entrance like the original into the mountain face next to (<paramref name="cx"/>, <paramref name="cy"/>):
         /// finds where ground meets mountain, takes the ground height in front (whatever it is, higher grass included), writes the
         /// three rows, the NODRAW statics and the path. <paramref name="dragEnd"/>: dragged along the face = width, the end on
@@ -682,13 +627,6 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     if (Mountain(side.X, side.Y) && map.LandZ(side.X, side.Y) < groundZ + archH)
                     {
                         map.SetLand(side.X, side.Y, map.LandId(side.X, side.Y), Math.Clamp(groundZ + archH, -128, 127));
-                    }
-                    // beside the frames the mountain is at least as high as the frame – else the frame / mouth texture
-                    // stretches sideways and black slots appear beside the entrance (bigger entrance = higher frame)
-                    Point beside = Cell(a, 1);
-                    if (Mountain(beside.X, beside.Y) && map.LandZ(beside.X, beside.Y) < groundZ + frameH)
-                    {
-                        map.SetLand(beside.X, beside.Y, map.LandId(beside.X, beside.Y), Math.Clamp(groundZ + frameH, -128, 127));
                     }
                 }
             }
