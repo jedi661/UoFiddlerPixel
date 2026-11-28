@@ -788,7 +788,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 return;
             }
             WallSettings ws = WallFor(pts[0]);
-            List<StaticChange> changes = CgiBrushes.WallPath(_map, pts, WallSet, ws, _rnd);
+            List<StaticChange> changes = WithCopies(CgiBrushes.WallPath(_map, pts, WallSet, ws, _rnd));
             int before = _map.UndoCount;
             _map.Apply(changes);
             Finished(_map.UndoCount > before ? changes.Count : 0, L.T("Wand") + $" '{WallSet.Name}' ({pts.Count} " + L.T("Punkte") + $", " + L.T("Dicke") + $" {ws.Thickness})");
@@ -828,7 +828,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             WallSettings ws = WallFor(a);
             // drag: straight along X or Y, with the thickness
             Point end = Math.Abs(b.X - a.X) >= Math.Abs(b.Y - a.Y) ? new Point(b.X, a.Y) : new Point(a.X, b.Y);
-            List<StaticChange> changes = CgiBrushes.WallPath(_map, new List<Point> { a, end }, WallSet, ws, _rnd);
+            List<StaticChange> changes = WithCopies(CgiBrushes.WallPath(_map, new List<Point> { a, end }, WallSet, ws, _rnd));
             int before = _map.UndoCount;
             _map.Apply(changes);
             Finished(_map.UndoCount > before ? changes.Count : 0, L.T("Wand") + $" '{WallSet.Name}'");
@@ -1065,6 +1065,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             }
             int before = _map.UndoCount;
             _map.Apply(ch);
+            NoteStairLevel(ch, BrushSettings.Staircase.Downwards);
             Finished(_map.UndoCount > before ? ch.Count : 0, L.T("Treppe gezogen") + ": " + info);
         }
 
@@ -1075,6 +1076,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 List<StaticChange> mc = StairPieces(tile);
                 int b0 = _map.UndoCount;
                 _map.Apply(mc);
+                NoteStairLevel(mc, BrushSettings.Staircase.Downwards);
                 Finished(_map.UndoCount > b0 ? mc.Count : 0, L.T("Treppen-Modell") + $" '{BrushSettings.Staircase.Model}' × {BrushSettings.Staircase.Repeats}, " + L.T("hinauf") + $" {BrushSettings.Staircase.Up}");
                 return;
             }
@@ -1089,6 +1091,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             List<StaticChange> changes = Staircase.Build(_map, tile, z, o, set);
             int before = _map.UndoCount;
             _map.Apply(changes);
+            NoteStairLevel(changes, o.Downwards);
             int height = o.Floors * o.Steps * o.StepHeight;
             Finished(_map.UndoCount > before ? changes.Count : 0, L.T("Treppe") + $" {o.Floors} × {o.Steps} " + L.T("Stufen") +
                      (o.Downwards ? $", z {z} → {z - height}" : $", z {z} → {z + height}"));

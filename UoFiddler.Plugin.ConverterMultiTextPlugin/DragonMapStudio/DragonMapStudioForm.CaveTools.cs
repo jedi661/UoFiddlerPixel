@@ -212,6 +212,136 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 SetStatus(L.T("Durchgang: Land 0002 (NoDraw) malen – unsichtbar und begehbar. Darunter auf der Keller-Ebene die Höhle bauen; für einen sichtbaren Eingang lieber den Höhlen-Stempel."));
             };
             guide.Click += (s, e) => ShowCaveGuide();
+
+            // ---- levels: start ± 20 per storey, jump list, levels reached by stairs
+            var stairLevels = new List<int>();
+            var levels = new ToolStripDropDownButton(L.T("Ebenen")) { ToolTipText = L.T("Stockwerke alle 20 Z ab der Start-Ebene – anklicken = dorthin springen (Keller-Ebene an). Zahl = Statics dort im sichtbaren Teil.") };
+            int CountAt(int lz)
+            {
+                if (_cgiMap == null)
+                {
+                    return 0;
+                }
+                RectangleF v = isoView.ViewRect;
+                var r = Rectangle.Intersect(new Rectangle((int)v.X, (int)v.Y, (int)Math.Min(256, v.Width), (int)Math.Min(256, v.Height)), new Rectangle(0, 0, _cgiMap.Width, _cgiMap.Height));
+                int n = 0;
+                for (int y = r.Top; y < r.Bottom; y++)
+                {
+                    for (int x = r.Left; x < r.Right; x++)
+                    {
+                        n += _cgiMap.StaticsAt(x, y).Count(st => st.Z >= lz - 2 && st.Z < lz + 18);
+                    }
+                }
+                return n;
+            }
+            void GoTo(int lz)
+            {
+                z.Value = Math.Clamp(lz, -128, 127);
+                if (!layer.Checked)
+                {
+                    layer.PerformClick();
+                }
+                SetStatus(L.T("Keller-Ebene") + $" z {z.Value} – " + L.T("Stockwerk") + $" {(int)Math.Round((double)(z.Value - _settings.ViewLayerStart) / 20.0):+0;-0;0} " + L.T("ab der Start-Ebene") + $" z {_settings.ViewLayerStart}");
+            }
+            levels.DropDownOpening += (s, e) =>
+            {
+                levels.DropDownItems.Clear();
+                int start = _settings.ViewLayerStart;
+                var setStart = new ToolStripMenuItem(L.T("Start-Ebene = aktuelle Ebene") + $" (z {z.Value})");
+                setStart.Click += (s2, e2) =>
+                {
+                    _settings.ViewLayerStart = (int)z.Value;
+                    SaveLayoutSoon();
+                    SetStatus(L.T("Start-Ebene") + $" z {z.Value}: " + L.T("die Stockwerke liegen jetzt bei") + $" z {z.Value} ± 20 · n.");
+                };
+                levels.DropDownItems.Add(setStart);
+                levels.DropDownItems.Add(new ToolStripSeparator());
+                for (int k = 6; k >= -8; k--)
+                {
+                    int lz = start + 20 * k;
+                    if (lz < -128 || lz > 127)
+                    {
+                        continue;
+                    }
+                    int n = CountAt(lz);
+                    var it = new ToolStripMenuItem($"{L.T("Stockwerk")} {k:+0;-0;0} · z {lz}" + (k == 0 ? " (" + L.T("Start") + ")" : string.Empty) + (n > 0 ? $" – {n} Statics" : string.Empty))
+                    {
+                        Checked = layer.Checked && (int)z.Value == lz,
+                        Font = n > 0 ? new Font("Segoe UI", 9f, FontStyle.Bold) : null
+                    };
+                    it.Click += (s2, e2) => GoTo(lz);
+                    levels.DropDownItems.Add(it);
+                }
+                if (stairLevels.Count > 0)
+                {
+                    levels.DropDownItems.Add(new ToolStripSeparator());
+                    foreach (int sz in stairLevels.Distinct().OrderByDescending(v => v))
+                    {
+                        var it = new ToolStripMenuItem(L.T("Treppe endet auf") + $" z {sz}");
+                        it.Click += (s2, e2) => GoTo(sz);
+                        levels.DropDownItems.Add(it);
+                    }
+                }
+            };
+            var toStair = new ToolStripButton { Visible = false, ForeColor = Color.FromArgb(194, 65, 12), Font = new Font("Segoe UI", 9f, FontStyle.Bold) };
+            toStair.Click += (s, e) =>
+            {
+                if (toStair.Tag is int sz)
+                {
+                    GoTo(sz);
+                    toStair.Visible = false;
+                }
+            };
+            isoView.StairLevelReached += sz =>
+            {
+                stairLevels.Add(sz);
+                toStair.Tag = sz;
+                toStair.Text = "⇅ " + L.T("Zur Treppen-Ebene") + $" z {sz}";
+                toStair.Visible = true;
+                SetStatus(L.T("Die Treppe endet auf") + $" z {sz} – " + L.T("'⇅ Zur Treppen-Ebene' oder 'Ebenen' springt dorthin, dort weiterbauen."));
+            };
+
+            // ---- copy with distance (Static setzen, Wand)
+            var copy = new ToolStripDropDownButton(L.T("Kopie: aus")) { ToolTipText = L.T("Static setzen / Wand: dasselbe noch einmal so viele Felder weiter – West-Ost oder Nord-Süd, eine oder beide Seiten (z. B. die zwei Wände eines Ganges)") };
+            var cd = new NumericUpDown { Minimum = 1, Maximum = 64, Value = 4, Width = 45 };
+            var cdHost = new ToolStripControlHost(cd) { ToolTipText = L.T("Abstand in Feldern") };
+            void CopyText() => copy.Text = isoView.CopyAxis == PlaceCopyAxis.Off ? L.T("Kopie: aus")
+                : L.T("Kopie") + ": " + (isoView.CopyAxis == PlaceCopyAxis.WestEast ? L.T("West-Ost") : L.T("Nord-Süd")) + (isoView.CopyBothSides ? " ±" : " +") + isoView.CopyDistance;
+            foreach ((string text, PlaceCopyAxis ax) in new[] { ("aus", PlaceCopyAxis.Off), ("West-Ost (x)", PlaceCopyAxis.WestEast), ("Nord-Süd (y)", PlaceCopyAxis.NorthSouth) })
+            {
+                PlaceCopyAxis a = ax;
+                var it = new ToolStripMenuItem(L.T(text));
+                it.Click += (s, e) =>
+                {
+                    isoView.CopyAxis = a;
+                    CopyText();
+                };
+                copy.DropDownItems.Add(it);
+            }
+            var both = new ToolStripMenuItem(L.T("beide Seiten (− und +)")) { CheckOnClick = true };
+            both.Click += (s, e) =>
+            {
+                isoView.CopyBothSides = both.Checked;
+                CopyText();
+            };
+            copy.DropDownItems.Add(new ToolStripSeparator());
+            copy.DropDownItems.Add(both);
+            copy.DropDownOpening += (s, e) =>
+            {
+                foreach (ToolStripItem i in copy.DropDownItems)
+                {
+                    if (i is ToolStripMenuItem m && m != both)
+                    {
+                        m.Checked = m.Text == L.T(isoView.CopyAxis == PlaceCopyAxis.Off ? "aus" : isoView.CopyAxis == PlaceCopyAxis.WestEast ? "West-Ost (x)" : "Nord-Süd (y)");
+                    }
+                }
+            };
+            cd.ValueChanged += (s, e) =>
+            {
+                isoView.CopyDistance = (int)cd.Value;
+                CopyText();
+            };
+            bar.Items.AddRange(new ToolStripItem[] { levels, toStair, new ToolStripSeparator(), copy, cdHost, new ToolStripSeparator() });
             bar.Items.AddRange(new ToolStripItem[] { layer, zHost, fromGround, down, up, grid, new ToolStripSeparator(), _cellarTextures, _cellarItems, mainGrid, markBelow, new ToolStripSeparator(), objects, caveItems, passage, guide });
             ShowLayerItems();
             tabCgi.Controls.Add(bar);
