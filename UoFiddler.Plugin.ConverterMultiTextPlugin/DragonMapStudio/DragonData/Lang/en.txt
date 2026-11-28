@@ -2467,3 +2467,30 @@ Mausrad = nächster	wheel = next
 🪟 Höhlen-Fenster	🪟 Cave window
 Fenster mit den Boden-Texturen (Bilder, fest / zufällig, eigene dazu) und den Eingängen (Standard, gespeicherte, Vorschau)	Window with the floor textures (pictures, fixed / random, add own ones) and the entrances (standard, saved, preview)
 An = ein Klick setzt den gewählten Eingang (Mausrad = anderer, Umschalt+Mausrad = Höhe). Aus = Mund von Hand malen.	On = one click places the chosen entrance (wheel = another, Shift+wheel = height). Off = paint the mouth by hand.
+
+# Werkstatt 43 – Bauen in der Ebenen-Ansicht, unter der Karte sichtbar
+UNTER der Karte	UNDER the map
+unter dem Boden	below the ground
+das Land der Karte bleibt unverändert	the land of the map stays unchanged
+unter der Karte (Land bleibt unverändert)	under the map (land stays unchanged)
+Ebenen-Ansicht	Level view
+gebaut wird hier auf dieser Ebene (Item, Wand-Set usw. wie in der Hauptansicht gewählt)	building happens here on this level (item, wall set etc. as chosen in the main view)
+Statics wählen und verschieben (Pfeile, Bild↑/↓ = Höhe)	Select and move statics (arrows, PgUp/PgDn = height)
+Das in der Hauptansicht / Objekt-Liste gewählte Item hier setzen	Place the item chosen in the main view / object list here
+Static unter der Maus löschen	Delete the static under the mouse
+Statics unter dem Pinsel löschen	Delete the statics under the brush
+Wand ziehen (Wand-Set der Hauptansicht)	Drag a wall (wall set of the main view)
+Bereich markieren (Strg+C / Strg+V, Entf …)	Mark an area (Ctrl+C / Ctrl+V, Del …)
+Objekte & Texturen: Item suchen (Name / ID), Doppelklick = wählen – dann hier 'Static setzen'	Objects & textures: search an item (name / ID), double click = choose – then 'Place static' here
+Item in der Liste doppelklicken, dann hier 'Static setzen' und auf die Ebene klicken.	Double click the item in the list, then 'Place static' here and click on the level.
+Unter der Karte	Under the map
+Diese Ansicht unter der Karte (Keller, Höhlen) oder auf der Oberfläche – unabhängig von der Hauptansicht	This view under the map (cellars, caves) or on the surface – independent of the main view
+Flache Bau-Ebene: die Maus trifft die Felder auf dieser Höhe (wie in der Hauptansicht)	Flat building level: the mouse hits the fields at this height (like in the main view)
+Land-Tiles der Karte zeigen (aus = nur Umriss; Eingang / NoDraw bleiben orange sichtbar)	Show the land tiles of the map (off = only outline; entrance / NoDraw stay visible in orange)
+Items oben	Items above
+Statics auf / über dem Boden zeigen (Häuser, Bäume)	Show statics on / above the ground (houses, trees)
+Gitter ein / aus	Grid on / off
+Hauptansicht und Ebenen-Ansicht tauschen (oben ↔ unten) – gebaut wird in beiden Ansichten	Swap main view and level view (top ↔ bottom) – you can build in both views
+Gitter der Karte ein / aus	Grid of the map on / off
+↓ lila Rahmen	↓ purple frame
+Statics UNTER der Karte bekommen einen lila Rahmen – sie werden über das Land gezeichnet, damit man sie sieht, liegen aber darunter	Statics UNDER the map get a purple frame – they are drawn over the land so they can be seen, but they lie below

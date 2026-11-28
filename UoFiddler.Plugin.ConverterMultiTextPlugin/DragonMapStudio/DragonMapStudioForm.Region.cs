@@ -96,7 +96,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 UndockSide = UndockSidePanel,
                 ToggleOptions = ToggleOptionWindow,
                 Settings = _settings,
-                SaveSoon = SaveLayoutSoon
+                SaveSoon = SaveLayoutSoon,
+                OpenObjects = () => ObjectBrowserForm.ShowShared(this, ObjectHost())
             };
             _region = new RegionEditorForm(host) { Owner = this };
             _region.Text = L.T("Bereich bearbeiten") + $" – ({a.X}, {a.Y}) {a.Width}×{a.Height} – Dragon Map Studio";

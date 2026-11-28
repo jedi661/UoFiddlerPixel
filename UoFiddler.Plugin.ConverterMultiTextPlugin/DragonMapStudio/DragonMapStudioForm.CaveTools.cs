@@ -135,6 +135,19 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             var grid = new ToolStripButton(L.T("Gitter der Ebene")) { CheckOnClick = true, Checked = true };
             _cellarTextures = new ToolStripButton("▦ " + L.T("Texturen")) { CheckOnClick = true, Checked = !isoView.LandHidden, ToolTipText = L.T("Boden-Texturen der Karte ein / aus (aus = nur Umriss – die Höhle darunter ist zu sehen)") };
             _cellarItems = new ToolStripButton("🏠 " + L.T("Oberflächen-Items")) { CheckOnClick = true, Checked = !isoView.SurfaceStaticsHidden, ToolTipText = L.T("Statics auf / über dem Boden (Häuser, Bäume über der Höhle) ein / aus") };
+            var mainGrid = new ToolStripButton("# " + L.T("Gitter")) { CheckOnClick = true, Checked = isoView.ShowGrid, ToolTipText = L.T("Gitter der Karte ein / aus") };
+            mainGrid.Click += (s, e) =>
+            {
+                isoView.ShowGrid = mainGrid.Checked;
+                isoView.Refresh(true);
+            };
+            var markBelow = new ToolStripButton(L.T("↓ lila Rahmen")) { CheckOnClick = true, Checked = isoView.MarkBelow,
+                ToolTipText = L.T("Statics UNTER der Karte bekommen einen lila Rahmen – sie werden über das Land gezeichnet, damit man sie sieht, liegen aber darunter") };
+            markBelow.Click += (s, e) =>
+            {
+                isoView.MarkBelow = markBelow.Checked;
+                isoView.Refresh(true);
+            };
             var objects = new ToolStripButton("🔎 " + L.T("Objekte & Texturen …")) { ToolTipText = L.T("Liste aller Items und Land-Tiles mit Suche nach Name und ID, Schnellfilter Höhle / Felsen / Stalagmiten / NoDraw") };
             var caveItems = new ToolStripButton("🪨 " + L.T("Höhlen-Items")) { ToolTipText = L.T("Objekt-Liste gleich mit dem Filter Höhle") };
             var passage = new ToolStripButton(L.T("Durchgang (NoDraw 0002)")) { ToolTipText = L.T("Land-Pinsel mit 0002: unsichtbar und begehbar – Loch / Durchgang in der Karte zur Höhle darunter") };
@@ -199,7 +212,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 SetStatus(L.T("Durchgang: Land 0002 (NoDraw) malen – unsichtbar und begehbar. Darunter auf der Keller-Ebene die Höhle bauen; für einen sichtbaren Eingang lieber den Höhlen-Stempel."));
             };
             guide.Click += (s, e) => ShowCaveGuide();
-            bar.Items.AddRange(new ToolStripItem[] { layer, zHost, fromGround, down, up, grid, new ToolStripSeparator(), _cellarTextures, _cellarItems, new ToolStripSeparator(), objects, caveItems, passage, guide });
+            bar.Items.AddRange(new ToolStripItem[] { layer, zHost, fromGround, down, up, grid, new ToolStripSeparator(), _cellarTextures, _cellarItems, mainGrid, markBelow, new ToolStripSeparator(), objects, caveItems, passage, guide });
             ShowLayerItems();
             tabCgi.Controls.Add(bar);
             tabCgi.Controls.SetChildIndex(bar, tabCgi.Controls.GetChildIndex(toolStripCgiLand));
