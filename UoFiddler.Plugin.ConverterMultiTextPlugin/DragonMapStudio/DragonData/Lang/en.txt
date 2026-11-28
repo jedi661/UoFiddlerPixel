@@ -2630,3 +2630,7 @@ Sofort (auch Rückgängig) – die CGI-Ansicht zieht gleich nach	At once (also u
 # Werkstatt 55
 Muster: nur den Eingang setzen (Berg und Höhen der Karte bleiben)	Pattern: put only the entrance (mountain and heights of the map stay)
 An: vom Muster nur die Eingangs-Reihen (Mund, Rahmen, oben, vorn) auf Boden-Höhe + Muster-Höhe, der Berg der Karte bleibt. Aus: das ganze Muster mit seinem eigenen Berg.	On: only the entrance rows of the pattern (mouth, frame, top, front) on ground height + pattern height, the mountain of the map stays. Off: the whole pattern with its own mountain.
+&WorldForge	&WorldForge
+WorldForge öffnen …	Open WorldForge …
+WorldForge-Hilfe	WorldForge help
+WorldForge baut ganze Welten in Phasen (Grund, Wasser, Orte & Wege, Bewuchs, Höhlen) und übergibt sie als Farbkarte + Statics-Ebene. Hilfe im WorldForge-Fenster mit F1.	WorldForge builds whole worlds in phases (ground, water, towns & roads, plants, caves) and hands them over as colour map + statics layer. Help in the WorldForge window with F1.

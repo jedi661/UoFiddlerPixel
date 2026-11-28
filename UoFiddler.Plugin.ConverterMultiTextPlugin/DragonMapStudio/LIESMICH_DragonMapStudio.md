@@ -1469,3 +1469,12 @@ Beim Werkzeug **Höhle** oder **Eingang** öffnet sich das **Höhlen-Fenster** (
 * **„Muster: nur den Eingang setzen (Berg und Höhen der Karte bleiben)“** (Knopf „⛰ Eingang: …“, Standard an): vom Muster kommen nur die Eingangs-Reihen (oben, Mund, Rahmen, vorn) mit ihren Höhen über dem Boden und der Weg auf der Höhe der Karte; die Berg-Felder des Musters werden weggelassen, der Berg der Karte bleibt, daneben wird bündig gemacht. Aus = das ganze Muster mit seinem eigenen Berg. Gilt auch für den Ein-Klick in der CGI-Ansicht.
 * Getestet: Berg 35 / 50, Boden 18, Regel-Eingang mit Mund 20 → Stempel: Mund 40, oben 51, vorn 18, Prüfung 0 / 0; Muster „nur Eingang“: dieselben Höhen, 0 Berg-Felder in der Höhe verändert, Prüfung 0 / 0.
 
+## WorldForge – ganze Welten erzeugen (seit „WorldForge 56“)
+
+Menü **WorldForge → WorldForge öffnen …** öffnet den Welt-Generator. Er arbeitet in einem eigenen Fenster und hat seinen eigenen Ordner `WorldForge/`.
+
+* WorldForge baut eine Welt in Phasen, wie im Video „Building a world – the Sundered Sea“: Grund, Wasser, Orte & Wege, Bewuchs, Höhlen & Dungeons.
+* Als Grundlage dienen eine Liste von Elementen (Inseln, Ring-Inseln, Vulkane, Atolle, Gebirgszüge, Seen, Städte, Dungeon-Bereich), eine Skizze bzw. ein Bild einer Karte oder die aktuelle Karte des Studios.
+* **Ins Studio übernehmen** öffnet die Welt als Farbkarte + Statics-Ebene im Karten-Editor. **Übernehmen + MUL bauen** startet danach gleich den Bau.
+
+Die ausführliche Anleitung steht in `WorldForge/LIESMICH_WorldForge.md` und im WorldForge-Fenster unter F1.
