@@ -71,6 +71,20 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 60“: Fehler aus den Bildern behoben, Küsten-Art „Galerie“
+
+* **Keine Wasser-Flecken mehr am Strand.** Der Korrektur-Lauf hat reparierte Sand-Kacheln intern als Flachwasser gezählt, und die Küstenlinie hat dann Wasser-Statics darumgelegt. Im Test sind es jetzt 3 statt 220 Wasser-Flecken; die 3 sind echte kleine Teiche.
+* **Kein Gras-Ring mehr auf Schnee-Inseln.** Deine Dragon-Regeln haben keinen Übergang zwischen Schnee (07), Schneewiese (16) und Schneewald (17). Schnee-Land ist jetzt durchgehend Schnee, die Wälder kommen als Pflanzen in Hainen.
+
+  Aus demselben Grund entfernt:
+  * Savanne in Wüste (jetzt Erdflecken),
+  * Lichtungen im Wald.
+* **Keine schwarzen Streifen mehr in Bergen.** Nach dem Korrektur-Lauf werden die Hänge geglättet. Zwischen zwei Nachbarn liegt jetzt höchstens 10 Z.
+* **Kein UNUSED.** WorldForge erkennt das Platzhalter-Bild des Clients und setzt solche IDs nie.
+* **Küsten-Art „Galerie“:** Vor dem Sandstrand liegt erst ein Flachwasser-Band, dann folgt die Küstenlinie wie bei CentrED.
+  * Das helle, durchscheinende Flachwasser der Galerie stammt von eigenen Flachwasser-Grafiken (im Video 3cae–3cb1). In deinem Client fehlen sie, deshalb erschien vorher „UNUSED“.
+  * Findet WorldForge in der TileData Grafiken mit „shallow“ im Namen, nimmt es diese, sonst die normalen Wasser-Statics.
+
 ## Neu in „WorldForge 59“: Küste wie CentrED#, Korrektur-Lauf
 
 ### Küste wie das Coastline-Werkzeug von CentrED#

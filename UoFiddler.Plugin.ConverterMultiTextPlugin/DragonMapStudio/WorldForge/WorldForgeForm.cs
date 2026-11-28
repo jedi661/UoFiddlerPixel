@@ -1092,7 +1092,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 string waterGroup = _project.Groups.DeepWater.ToString("x2");
                 _result(_worldMap.Clone(), WfForge.ToLayer(_world, _worldMap, _rules(), _project), SafeName(_project.Name), build, o =>
                 {
-                    if (water.CoastMode == WfCoastMode.CentrEd)
+                    if (water.CoastMode == WfCoastMode.CentrEd || water.CoastMode == WfCoastMode.Gallery)
                     {
                         // WorldForge set the coast (statics on the beach edge, lowered land): no compiler coast, no Dragon water statics
                         o.CoastProfile = false;

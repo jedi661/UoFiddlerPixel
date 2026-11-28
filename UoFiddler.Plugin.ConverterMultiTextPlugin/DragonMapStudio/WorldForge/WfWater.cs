@@ -164,7 +164,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 rivers = Rivers(p, w, cancel, out lava);
             }
-            int shelf = s.CoastMode == WfCoastMode.Shelf && s.ShelfWidth > 0 ? Shelf(p, w, rules, cancel) : 0;
+            int shelf = (s.CoastMode == WfCoastMode.Shelf || s.CoastMode == WfCoastMode.Gallery) && s.ShelfWidth > 0 ? Shelf(p, w, rules, cancel) : 0;
             w.AddLog($"Wasser: {rivers} Flüsse, {lava} Lava-Ströme, {shelf:N0} Schelf-Tiles");
         }
 
@@ -343,7 +343,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         {
                             if (!WfTerrainInfo.IsMountain(w.Terrain[i]))
                             {
-                                w.Terrain[i] = theme == WfTheme.Snow ? WfTerrain.SnowMeadow : WfTerrain.Beach;
+                                w.Terrain[i] = theme == WfTheme.Snow ? WfTerrain.Snow : WfTerrain.Beach;
                             }
                             w.Alt[i] = Math.Min(w.Alt[i], g.BaseAltitude);
                         }
@@ -463,7 +463,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 count++;
                 covered[i] = true;
             }
-            if (s.ShelfCoverEdge)
+            if (s.ShelfCoverEdge || s.CoastMode == WfCoastMode.Gallery)
             {
                 for (int y = 1; y < H - 1; y++)
                 {
@@ -486,7 +486,22 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
             }
             ids = ids.Where(WfValid.Static).ToList();
-            if (full && ids.Count > 0)
+            List<ushort> shallow = WfFlora.ByName("shallow water;shallows;shallow");
+            if (shallow.Count > 0)
+            {
+                // the client has shallow water art (like the gallery / the video): use it for the band
+                ids = shallow;
+                w.AddLog("Schelf: Flachwasser-Grafiken aus der TileData: " + string.Join(", ", shallow.Take(8).Select(id => id.ToString("x4"))));
+            }
+            if (full && ids.Count > 0 && p.Water.CoastMode == WfCoastMode.Gallery)
+            {
+                // gallery: the whole band is plain shallow water, the shore edges come from the coastline afterwards
+                foreach (int i in Enumerable.Range(0, n).Where(i => covered[i]))
+                {
+                    w.Statics.Add(new LayerStatic { X = i % W, Y = i / W, Dz = s.ShelfStaticZ, Absolute = true, Id = ids[WfMath.Hash(p.Seed, i % W, i / W) % ids.Count] });
+                }
+            }
+            else if (full && ids.Count > 0)
             {
                 // edges like Dragon: the water transition of the rules (Water2x.txt …) by the 8 neighbours (NW N NE E SE S SW W),
                 // A = water (shelf or sea), B = land; inside the shelf the plain water statics
@@ -639,6 +654,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             int edges = 0, plainCount = 0;
             var ringSet = new HashSet<int>();
+            // tiles that already carry a water static (shelf band): no second one
+            var hasWater = new HashSet<int>(w.Statics.Where(st => st.Absolute && st.Dz == waterZ).Select(st => st.Y * W + st.X));
             foreach (var (i, dirs, ctx0, ctxWater0) in coast)
             {
                 int x = i % W, y = i / W;
@@ -699,6 +716,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
                 if (id != 0 && full)
                 {
+                    if (hasWater.Contains(i))
+                    {
+                        w.Statics.RemoveAll(st => st.X == x && st.Y == y && st.Absolute && st.Dz == waterZ);
+                    }
                     w.Statics.Add(new LayerStatic { X = x, Y = y, Dz = waterZ, Absolute = true, Id = id });
                 }
             }

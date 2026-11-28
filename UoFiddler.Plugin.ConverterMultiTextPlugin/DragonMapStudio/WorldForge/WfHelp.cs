@@ -74,6 +74,11 @@ KÜSTEN (seit WorldForge 59: wie das Coastline-Werkzeug von CentrED#)
  Andere Küsten-Arten: 'Flachwasser-Schelf' (breit, Sand unter Wasser) oder 'Nur Dragon'.
  PRÜFUNG: jedes Static, das es im Client nicht gibt ('unused' / ohne Grafik), wird am Ende entfernt (Protokoll).
 
+KÜSTEN-ART 'GALERIE' (seit 60): erst ein Flachwasser-Band vor dem Sandstrand (Sand-Boden −8, Wasser-Statics −5, weicher
+ Rand), dann die Küstenlinie wie CentrED am Strandrand. Findet WorldForge in der TileData Flachwasser-Grafiken (Name mit
+ 'shallow'), nimmt es diese – das helle Flachwasser der Galerie braucht solche Grafiken (dort 3cae–3cb1; die fehlen in
+ manchen Clients und erscheinen dann als UNUSED – solche IDs werden erkannt und nie gesetzt).
+
 KORREKTUR-LAUF (wie im Video: noch einmal über die Karte)
  Am Ende geht WorldForge mit der Dragon-Reparatur über die ganze Welt: Einzel-Tiles / 1-Tile-Streifen, Gruppen ohne
  Übergang (Brücken-Gruppe), Sumpf mit Gras umgeben, Berge zu Bergen (Höhe steigt in Ringen), zu große Sprünge.
