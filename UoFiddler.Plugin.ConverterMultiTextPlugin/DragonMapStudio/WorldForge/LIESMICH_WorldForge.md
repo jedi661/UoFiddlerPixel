@@ -1,0 +1,112 @@
+# WorldForge – Welt-Generator für Dragon Map Studio
+
+WorldForge baut ganze Ultima-Online-Welten in **Phasen**. Das Vorbild ist der Ablauf aus dem Video
+„CentrED_Wizard: Building a world – step by step making of the Sundered Sea“:
+
+1. Grob-Gelände
+2. Übergänge
+3. Wasser
+4. Wege und Orte
+5. Bewuchs
+6. Höhlen und Dungeons
+
+Das Ergebnis ist eine **Dragon-Farbkarte** plus **Statics-Ebene** (`<karte>.statics.bin`). Dragon Map Studio baut daraus wie gewohnt die Übergänge, die Item-Regeln und die MUL-Dateien.
+
+WorldForge ist ein **eigenes Teilprojekt** im Ordner `DragonMapStudio/WorldForge/`. Am übrigen Studio wurde nur wenig geändert:
+
+* der Menüeintrag **WorldForge** (`DragonMapStudioForm.WorldForge.cs`),
+* eine Zeile `InitWorldForge()` im Load,
+* der Eintrag in der `.csproj`,
+* die englischen Texte.
+
+## Öffnen
+
+Dragon Map Studio → Menü **WorldForge → WorldForge öffnen …**. Das Fenster läuft neben dem Studio (nicht modal).
+
+## Bedienung
+
+| Bereich | Was |
+|---|---|
+| Werkzeugleiste | Neu ▸ (Zufalls-Archipel, leere Welt, aus Skizze / Bild, aus der Studio-Karte, neuer Seed), Öffnen / Speichern (`*.worldforge.json`), **Vorschau (F5)**, **Welt bauen (F6)**, Phasen an / aus, Abbrechen, **Ins Studio übernehmen**, **Übernehmen + MUL bauen**, Extras, Hilfe (F1) |
+| Links oben | Liste der Elemente, `+ Element`, Kopie, Löschen, Reihenfolge |
+| Links unten | Reiter **Element** (Eigenschaften des gewählten Elements), **Welt & Phasen** (Größe, Seed, Grundlage, Skizze, Einstellungen jeder Phase, Dragon-Gruppen), **Bewuchs-Regeln** (Gelände → Item-Datei, Dichte, Gruppen, Abstand) |
+| Mitte | Vorschau mit den Ansichten Gelände (mit Relief), Höhe und Dragon-Farben. Mit der **linken Maustaste** zieht man ein Element (Mitte = verschieben, weißer Griff = Größe, beim Gebirgszug den Endpunkt). Die **rechte Maustaste** verschiebt die Ansicht, ein Klick mit ihr öffnet das Menü „Hier: …“. Das **Mausrad** zoomt. |
+| Unten | Protokoll: jede Phase mit Zahlen, z. B. „Wasser: 7 Flüsse …“ |
+
+Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalteter „Auto-Vorschau“ rechnet sie nach jeder Änderung neu.
+
+## Elemente
+
+| Element | Wirkung |
+|---|---|
+| Insel / Kontinent | Ellipse mit verwirbelter Küste: Rauheit, Eckigkeit, Drehung |
+| Ring-Insel | Ring mit Bucht in der Mitte und Lücke zum Meer (Richtung, Breite) |
+| Vulkan-Insel | Kegel, Lava-Krater, Fels-Hänge, Asche, Lava-Ströme |
+| Atoll | Kranz kleiner Inseln, optional eine Marmor-Insel in der Mitte (Tempel-Platz) |
+| Gebirgszug | Kamm von A nach B; Breite = Radius X; oben Schnee |
+| See | Wasser im Land |
+| Stadt | Stadt an fester Stelle. Sonst setzt WorldForge Städte selbst (Element-Einstellung „Städte“) |
+| Dungeon-Bereich | schwarze Fläche mit erzeugten Dungeons |
+
+**Themen:** Gemäßigt, Dschungel, Schnee, Wüste, Sumpf, Savanne, Vulkanisch, Ödland oder Automatisch. Bei Automatisch richtet sich das Klima nach der Lage: Norden kalt, Süden warm, die Höhe kühlt.
+
+## Phasen
+
+1. **Grund**
+   * Formen, Höhe (an der Küste flach, im Inland höher, Hügel, Gebirge aus „ridged noise“)
+   * Gelände je Thema (Wald- und Lichtungsflecken, Sumpf in feuchten Senken), Strände
+   * Einzel-Tiles werden entfernt (Mehrheits-Filter)
+2. **Wasser**
+   * Flüsse suchen den Weg vom Gebirge zum Meer (Dijkstra über das Gelände, schlängeln über Rauschen). Sie werden zur Mündung breiter, haben Sandufer und einen Bergsee an der Quelle. Das Land daneben wird flach.
+   * Am Vulkan entstehen Lava-Ströme.
+   * Schelf: Sand mit Wasser-Statics darüber wie im Video (Einstellung „Schelf-Breite“).
+3. **Orte & Wege**
+   * Städte entstehen an einem Platz mit viel flachem Land nahe der Küste. Dort wird eingeebnet, ein Straßenraster gelegt (Pflaster), ein Platz angelegt (Marmor), Häuser aus `multi.mul` gesetzt (0x64–0x9F oder eine eigene Liste), Laternen aufgestellt und ein Hafensteg aus Planken gebaut.
+   * Wege verbinden die Städte einer Insel (Minimum-Spannbaum + Wegsuche, Berge werden gemieden). Wo ein Weg einen Fluss kreuzt, entsteht eine Holzbrücke. Planken und Laternen sucht WorldForge über `BridgeKit` in der TileData.
+4. **Bewuchs**
+   * Die Pflanzen kommen aus den Dragon-Item-Dateien (`jungle.txt`, `forest.txt`, `snowforest.txt` …).
+   * Es gibt Haine und Lichtungen, Abstand um große Bäume und Gärten in den Städten.
+   * Die Dichte ist je Gelände einstellbar (Dschungel ab Werk 0,55, wie im Video sehr dicht).
+5. **Höhlen & Dungeons**
+   * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
+   * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
+
+## Grundlagen
+
+* **Elemente:** nur die Liste.
+* **Skizze / Bild:** Ein Bild legt das Land fest. Die Größe des Bildes ist egal, es wird gestreckt. Es gibt drei Arten:
+  * *Gelände-Farben*: gemalt in den WorldForge-Farben (Extras ▸ Legende als PNG).
+  * *Gerendertes Bild*: ein Bild einer UO-Karte. Wasser, Wald, Wiese, Sand, Fels, Schnee und Lava werden an der Farbe erkannt.
+  * *Nur Umriss*: nur Land und Wasser, die Themen kommen aus den Elementen.
+
+  „Isometrisch“ ist für Bilder in UO-Ansicht (eine Raute auf Schwarz). Dazu gibt man die Kartengröße im Bild an.
+
+  Test: Die Übersicht der Galerie „Sundered Sea“ (2304 × 1600) ergibt dieselben Inseln, also Schnee-Gebirge, Wüste, Ring, Vulkan und Atoll, mit eigenen Flüssen, Städten und Bewuchs.
+* **Aktuelle Karte:** die in Dragon Map Studio offene Karte. Ihre Farben werden in Gelände übersetzt, unbekannte Farben bleiben unverändert. Darauf kommen Flüsse, Städte, Wege, Bewuchs und Höhlen. Test: 99 % der Farben bleiben gleich.
+
+## Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `WfModel.cs` | Gelände-Klassen, Elemente, Einstellungen, Dragon-Gruppen, Projekt (JSON) |
+| `WfWorld.cs` | Welt im Speicher (Gelände, Höhe, Flags, Besitzer, Statics, Log), Abstandsfeld, Landflächen, Filter |
+| `WfGround.cs` | Phase Grund, Skizze / Bild (`WfSketch`), Dragon-Karte → Welt, Zufalls-Archipel (`WfRandomWorld`) |
+| `WfWater.cs` | Wegsuche (`WfPath`), Flüsse, Lava, Schelf |
+| `WfSettlements.cs` | Städte, Häuser, Laternen, Hafen, Wege, Brücken |
+| `WfFlora.cs` | Bewuchs, Höhleneingänge, Dungeon-Bereich |
+| `WfForge.cs` | Ablauf der Phasen, Farbkarte, Statics-Ebene, Vorschau-Bild, Legende |
+| `WfPreviewControl.cs` | Vorschau mit Ziehen, Zoom und Verschieben |
+| `WorldForgeForm.cs`, `WfHelp.cs` | Fenster und Hilfe |
+
+Projekte liegen unter `<Einstellungs-Ordner>/WorldForge`. Übernommene Welten landen im Projektordner des Studios als `WorldForge_<Name>.bmp` + `.statics.bin`.
+
+## Getestet (ohne Oberfläche, mit den mitgelieferten IMod13-Regeln)
+
+* 2304 × 1600, Zufalls-Archipel: **3,7 s**, 25 % Land, 7 Flüsse, 6 Städte (mit Test-Häusern), 2 Wege, 2 Brücken, 8 Höhleneingänge, 6 Dungeons, ca. 220 000 Statics. Der Dragon-Compiler baut einen Ausschnitt ohne Fehler.
+* Bild-Import der Galerie (isometrisch, gerendert): die Inseln der Vorlage werden richtig erkannt.
+* Studio-Karte als Grundlage: die Karte wird übernommen, 99 % der Farben bleiben gleich.
+* **Nicht getestet:**
+  * die Oberfläche (Windows Forms), also Ziehen, Auto-Vorschau, Übernehmen
+  * Häuser aus der echten `multi.mul`
+  * Planken und Laternen aus der echten TileData
+  * die gebauten MUL-Dateien im Client

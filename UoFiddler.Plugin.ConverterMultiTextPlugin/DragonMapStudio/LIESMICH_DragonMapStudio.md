@@ -1455,3 +1455,12 @@ Beim Werkzeug **Höhle** oder **Eingang** öffnet sich das **Höhlen-Fenster** (
 * **Regel-Prüfung:** beim Laden der Regeln (und in jedem Protokoll) steht, welche Übergangs-Dateien Eingangs-Tiles 01D3–01DB setzen (außer cave-enti2mountain) und welche Gruppen-Paare sie benutzen – dort die Regel in „Regeln & Skripte“ ausschalten oder die Datei korrigieren.
 * **„🩹 Löcher am Eingang schließen“** erkennt diese Tiles jetzt genau: ein Rahmen- / Bogen-Tile gehört nur zu einem Eingang, wenn ein Mund (01DB oder 0002) direkt daneben liegt; alle anderen werden wieder Berg (Höhe bleibt). Getestet mit deinem NACHHER aus Protokoll 1: 10 Tiles wieder Berg, übrig bleibt genau der Eingang, Prüfung danach: 0 / 0. Für Eingänge aus dem Karten-Editor: Bereich markieren → Löcher schließen.
 
+## WorldForge – ganze Welten erzeugen (seit „WorldForge 54“)
+
+Menü **WorldForge → WorldForge öffnen …** öffnet den Welt-Generator. Er arbeitet in einem eigenen Fenster und hat seinen eigenen Ordner `WorldForge/`.
+
+* WorldForge baut eine Welt in Phasen, wie im Video „Building a world – the Sundered Sea“: Grund, Wasser, Orte & Wege, Bewuchs, Höhlen & Dungeons.
+* Als Grundlage dienen eine Liste von Elementen (Inseln, Ring-Inseln, Vulkane, Atolle, Gebirgszüge, Seen, Städte, Dungeon-Bereich), eine Skizze bzw. ein Bild einer Karte oder die aktuelle Karte des Studios.
+* **Ins Studio übernehmen** öffnet die Welt als Farbkarte + Statics-Ebene im Karten-Editor. **Übernehmen + MUL bauen** startet danach gleich den Bau.
+
+Die ausführliche Anleitung steht in `WorldForge/LIESMICH_WorldForge.md` und im WorldForge-Fenster unter F1.

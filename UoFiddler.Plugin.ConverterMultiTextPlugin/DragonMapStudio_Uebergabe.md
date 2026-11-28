@@ -1,4 +1,4 @@
-# Dragon Map Studio – Übergabe für ein neues Gespräch
+﻿# Dragon Map Studio – Übergabe für ein neues Gespräch
 
 **Bitte zu Beginn des neuen Gesprächs diese Datei mitgeben.**
 
@@ -8,7 +8,7 @@
 * **Mein Teil:** nur `UoFiddler.Plugin.ConverterMultiTextPlugin/DragonMapStudio/**` und die `.csproj` des Plugins. Am restlichen UoFiddler ändere ich nichts.
   * Alles bis einschließlich Commit `4120625` („New design“) stammt vom Besitzer selbst.
   * Alles danach stammt von Claude.
-* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 23.11.2026 – Werkstatt 34“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
+* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 28.11.2026 – WorldForge 54“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
 * **Arbeitsweise:**
   * Antworten auf Deutsch.
   * Nach jeder Änderung `DragonMapStudio_Hoehleneingang.zip` im Repo-Hauptordner neu bauen.
@@ -204,7 +204,23 @@
 42. **Neu (Werkstatt 52)** `Core/CaveLog.cs` (Write: vorher aus `RecentSteps` + Old-Werten, Raster, `Check` = Ecken O/S/W > Tile + 12 und Eingangs-Tiles ohne Mund; Snapshot; Datei `SettingsFolder/Protokolle`). `IsoMapView.LogCave` nach Stempel / Ein-Klick / Muster / Entfernen / Nachbauen / Pinsel-Zug (Höhle, Eingang), `LogAreaNow`, `CaveLogging` (`StudioSettings.CaveLogging`). `CaveEntranceBuilder.CloseHoles` + `IsoMapView.CloseEntranceHoles`. Werkstatt-Reiter „Protokoll & Quellen“.
 43. **Fix (Werkstatt 53)** Aus dem Nutzer-Protokoll: Übergangs-Regeln (vermutlich gelernt) setzten Eingangs-Tiles in den Berg neben dem Eingang. `CaveEntranceBuilder.GuardTransitions` (Übergänge nach Stempel / Entfernen / Nachbauen: Berg- und Eingangs-Felder und neue Eingangs-Tiles zurück), `SuspiciousRules` → `CaveLog.RulesWarning` (Log + Protokoll), `CloseHoles`: Rahmen / Bogen ohne Mund (01DB / 0000–0002) in den 8 Nachbarn → Berg (Höhe bleibt). Test mit dem echten NACHHER-Raster: 10 Tiles zurück, Prüfung 0 / 0.
 
+44. **Neu (WorldForge 54)**
+    * **Welt-Generator WorldForge** als eigenes Teilprojekt in `DragonMapStudio/WorldForge/`.
+    * Am Studio geändert: nur `DragonMapStudioForm.WorldForge.cs` (Menü, `TakeWorldForgeResult` speichert BMP + `.statics.bin` im Projektordner, `SetMap`, optional `StartBuild`), eine Zeile `InitWorldForge()` in `DragonMapStudioForm_Load`, der `.csproj`-Eintrag und `en.txt`.
+    * **Phasen** `WfForge.Build`: `WfGround` (Formen Insel / Ring / Vulkan / Atoll mit Domain-Warp, Gebirgszug, See, Themen-Gelände, Strände, Mehrheits-Filter), `WfWater` (Dijkstra-Flüsse zum Meer, Lava, Schelf mit Wasser-Statics), `WfSettlements` (Städte mit Raster, Häuser aus `UoArtCache.Multi` 0x64–0x9F, Laternen / Planken über `BridgeKit.Find`, Hafen, MST-Wege, Brücken), `WfFlora` (Dragon-Item-Dateien je Gelände, Haine), `WfDungeons` (Eingänge 2×2, `Builders.Plan` im Dungeon-Bereich).
+    * **Ausgabe:** `ToColorMap` (`NearestIndex` Gruppe + Höhe), `ToLayer` (`Complete = false`, die Dragon-Item-Regeln bleiben aktiv).
+    * **Grundlagen:** Elemente, Skizze / Bild (`WfSketch`: Gelände-Farben, gerendertes Bild per Farberkennung, Umriss; isometrisch für die Galerie-Raute), Studio-Karte (`FromColorMap`, unbekannte Gruppen bleiben als `WfTerrain.Keep`).
+    * `WfRandomWorld.Archipelago` erzeugt einen Archipel wie die „Sundered Sea“.
+    * **Getestet ohne Oberfläche** (Konsole mit IMod13-Regeln):
+      * Archipel 2304×1600 in 3,7 s, Compiler-Ausschnitt ok.
+      * Galerie-Bild → gleiche Inseln.
+      * Studio-Karte → 99 % gleiche Farben.
+      * Häuser nur mit Test-Multis (`WfSettlements.OverrideHouses`).
+    * **Oberfläche, echte multi.mul / TileData und Client noch nicht getestet.**
+
 ## Offen / als Nächstes
+
+* WorldForge 54 testen lassen: Fenster, Ziehen der Elemente, Auto-Vorschau, Bauen (F6), Übernehmen + MUL bauen; Häuser aus der echten multi.mul (passen die Größen?), Planken / Laternen aus der TileData, Wasser-Statics des Schelfs im Client; Dichte des Bewuchses nachstellen.
 
 * Werkstatt 42 testen lassen: Höhle mit Mausrad beim Malen, Eingang per Klick (Standard + gespeichert, Vorschau, Höhe), Anker gespeicherter Eingänge passt?
 

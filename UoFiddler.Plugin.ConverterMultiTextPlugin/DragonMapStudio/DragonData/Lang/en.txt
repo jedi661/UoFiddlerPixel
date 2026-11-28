@@ -2604,3 +2604,7 @@ Für Eingänge aus jedem Werkzeug (Pinsel, Karten-Editor, Stempel): Eingangs-Til
 Löcher am Eingang	Holes at the entrance
 Eingangs-Tiles im Berg wieder Berg	entrance tiles in the mountain made mountain again
 Berg-Felder bündig gesetzt	mountain fields set flush
+&WorldForge	&WorldForge
+WorldForge öffnen …	Open WorldForge …
+WorldForge-Hilfe	WorldForge help
+WorldForge baut ganze Welten in Phasen (Grund, Wasser, Orte & Wege, Bewuchs, Höhlen) und übergibt sie als Farbkarte + Statics-Ebene. Hilfe im WorldForge-Fenster mit F1.	WorldForge builds whole worlds in phases (ground, water, towns & roads, plants, caves) and hands them over as colour map + statics layer. Help in the WorldForge window with F1.

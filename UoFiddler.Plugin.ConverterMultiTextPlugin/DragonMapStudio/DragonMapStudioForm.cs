@@ -117,6 +117,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             InitCgi();
             InitHeightBrush();
             InitWorkspace();
+            InitWorldForge();
             ApplyLanguage(_settings.Language, false);
 
             if (!string.IsNullOrWhiteSpace(_settings.LastMap) && File.Exists(_settings.LastMap))
