@@ -107,6 +107,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Browsable(false)]
         public string RegionWindow { get; set; } = string.Empty;
 
+        /// <summary>Level window (second view, e.g. on a second monitor): "x,y,w,h" or empty.</summary>
+        [Browsable(false)]
+        public string LevelWindow { get; set; } = string.Empty;
+
         [Browsable(false)]
         public int RegionSplit { get; set; }
 

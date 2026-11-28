@@ -2506,3 +2506,12 @@ Abstand in Feldern	Distance en cases
 West-Ost (x)	Ouest-est (x)
 Nord-Süd (y)	Nord-sud (y)
 beide Seiten (− und +)	les deux côtés (− et +)
+# Werkstatt 45
+= Hauptansicht	= vue principale
+Dieselbe Keller-Ebene wie in der Hauptansicht	Même niveau de cave que dans la vue principale
+Ebenen-Fenster	Fenêtre des niveaux
+Erst eine CGI-Karte laden oder erzeugen.	Chargez ou créez d'abord une carte CGI.
+Wieder automatisch: immer die andere Ebene als die Hauptansicht	De nouveau automatique : toujours l'autre niveau que la vue principale
+Zweite Ansicht derselben Karte in eigenem Fenster (z. B. auf dem zweiten Monitor): zeigt die andere Ebene – unter der Karte / Oberfläche – und folgt der Hauptansicht. Dort kann auch gebaut werden.	Deuxième vue de la même carte dans sa propre fenêtre (p. ex. sur le deuxième écran) : montre l'autre niveau – sous la carte / surface – et suit la vue principale. On peut aussi y construire.
+Zweite Ansicht derselben Karte – auf einen anderen Monitor ziehen. Hier bauen geht wie in der Hauptansicht (gleiches Rückgängig).	Deuxième vue de la même carte – faites-la glisser sur un autre écran. Construire ici fonctionne comme dans la vue principale (même annulation).
+automatisch andere Ebene	automatiquement l'autre niveau
