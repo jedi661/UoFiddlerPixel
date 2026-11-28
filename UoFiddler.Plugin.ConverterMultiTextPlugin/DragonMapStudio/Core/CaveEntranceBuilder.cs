@@ -698,6 +698,22 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 }
             }
 
+            // the mountain cells right beside the frames (mouth row and top row) take exactly the frame / top height: a land
+            // tile gets its east and south corners from the neighbours – a high mountain there pulled the frame / corner
+            // tiles (01D6 / 01D5, east 01D8 / 01D9) up the face, their black parts showed as holes and slots above the cave.
+            // Beside the frames the mountain now starts flush; the rock tiles around stretch up to the mountain instead.
+            foreach (int a in new[] { first - 1, last + 1 })
+            {
+                foreach ((int row, int h) in new[] { (1, frameH), (2, archH) })
+                {
+                    Point side = Cell(a, row);
+                    if (Mountain(side.X, side.Y))
+                    {
+                        map.SetLand(side.X, side.Y, map.LandId(side.X, side.Y), Math.Clamp(groundZ + h, -128, 127));
+                    }
+                }
+            }
+
             // invisible statics on the ground of the mouth row (the original has one on every tile of the row)
             ushort[] nd = HexList.Parse(s.NoDrawStaticId);
             if (s.NoDrawStatics && nd.Length > 0)

@@ -1433,3 +1433,9 @@ Beim Werkzeug **Höhle** oder **Eingang** öffnet sich das **Höhlen-Fenster** (
   * **Karten-Editor** – Einstellungen des Farb-Höhleneingangs, „Karten-Editor: Werkzeug Höhleneingang wählen“, „CGI-Ansicht: Werkzeug Eingang (ein Klick) wählen“.
 * **Eingänge sauber nachbauen** (Reiter Auswerten & Farben): alle Eingänge (01D3–01E7) im markierten Bereich – ohne Markierung im sichtbaren Teil – werden herausgenommen und mit dem Höhlen-Stempel **am Bergfuß** neu gebaut. Damit werden die Eingänge aus dem Karten-Editor (Farben → Dragon-Regeln) und alte, falsch oben im Hang gesetzte Eingänge sauber. Ein Rückgängig-Schritt. Getestet: ein Eingang oben im Hang (Reihen 13–14) kommt an den Fuß (Reihen 18–19).
 
+## Korrektur „Werkstatt 51“ – keine Löcher mehr über dem Eingang
+* **Ursache gefunden und nachgerechnet:** ein Land-Tile nimmt seine Ost- und Süd-Ecke von den Nachbarfeldern. Neben dem rechten Rahmen (01D6, oben 01D5; nach Osten 01D8 / 01D9) blieb der Berg so hoch, wie er war (z. B. z 69) – diese Rahmen- / Eck-Tiles wurden dadurch bis hoch in den Hang gezogen, ihre schwarzen Teile erschienen als Löcher und Schlitze über und neben der Höhle.
+* **Jetzt:** die Berg-Felder direkt neben beiden Rahmen bekommen genau die Rahmen-Höhe (Mund-Reihe) bzw. die Bogen-Höhe (obere Reihe). Der Eingang sitzt bündig im Berg, darüber und daneben ist nur Fels (die Fels-Tiles strecken sich bis zur Berghöhe).
+* **Getestet:** 16 Fälle (Berg +8 / +15 / +22 / +35 je Reihe, nach Süden und Osten, Eingang normal und +20 erhöht) – kein Eingangs-Tile reicht mehr über die obere Reihe hinaus. Gilt für Ein-Klick-Eingang, Höhlen-Stempel (auch Ziehen) und „Eingänge sauber nachbauen“. Die mitgelieferten Muster sind damit neu erzeugt.
+* Schon gesetzte Eingänge mit Löchern: Bereich markieren → Höhlen-Werkstatt, Reiter „Auswerten & Farben“ → „Eingänge mit dem Höhlen-Stempel neu bauen“.
+
