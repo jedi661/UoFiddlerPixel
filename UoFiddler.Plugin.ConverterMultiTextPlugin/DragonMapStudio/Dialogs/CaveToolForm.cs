@@ -422,6 +422,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
 
         // ================================================================== entrances
 
+        /// <summary>The list of entrances again (after the template library was loaded / changed).</summary>
+        public void RefreshEntrances()
+        {
+            if (!IsDisposed)
+            {
+                FillEntrances();
+            }
+        }
+
         private void FillEntrances()
         {
             _entrances.BeginUpdate();

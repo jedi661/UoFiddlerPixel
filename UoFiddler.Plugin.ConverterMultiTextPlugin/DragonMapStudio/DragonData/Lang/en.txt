@@ -2525,3 +2525,7 @@ Zweite Ansicht derselben Karte – auf einen anderen Monitor ziehen. Hier bauen 
 automatisch andere Ebene	automatically other level
 # Werkstatt 46
 Höhleneingang – Modus 'Klick = ganzer Eingang': ein Klick vor den Berg setzt den gewählten Eingang (Standard = Höhlen-Stempel mit Erdweg davor, oder ein gespeicherter) · Mausrad = anderer, Umschalt+Mausrad = Höhe, R = Richtung · zum Malen 'Klick = ganzer Eingang' ausschalten	Cave entrance – mode 'Click = whole entrance': one click in front of the mountain places the chosen entrance (standard = cave stamp with dirt path in front, or a saved one) · wheel = other one, Shift+wheel = height, R = direction · to paint, switch 'Click = whole entrance' off
+# Werkstatt 47
+Kein Bergfuß in der Nähe (Berg mit Boden davor nach Süden / Osten)	No mountain foot nearby (mountain with ground in front to the south / east)
+nach Süden	to the south
+nach Osten	to the east

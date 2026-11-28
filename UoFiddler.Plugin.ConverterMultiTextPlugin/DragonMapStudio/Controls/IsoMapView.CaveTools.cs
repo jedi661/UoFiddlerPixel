@@ -255,10 +255,38 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             PointF at = CornerAtZ(_hover.X + 1, _hover.Y, gz);
             if (i == 0)
             {
-                int w = Math.Max(1, (CaveStamp?.Width ?? 3)) + 2;
-                using var pen = new Pen(Color.FromArgb(230, 251, 191, 36), 2f) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
-                g.DrawPolygon(pen, LandPoly(_hover.X, _hover.Y));
-                g.DrawString(EntranceName() + $" · {w}× · " + L.T("Höhe") + $" {CaveEntranceHeight:+0;-0;0}", font, text, at.X + 6, at.Y - 18);
+                CaveStampSettings st = CaveStamp ?? new CaveStampSettings();
+                int w = Math.Max(1, st.Width) + 2;
+                if (!CaveEntranceBuilder.FindFoot(_map, _hover.X, _hover.Y, st, EntranceOptions(0x0002), out Point foot, out CaveFacing facing))
+                {
+                    using var red = new Pen(Color.FromArgb(230, 239, 68, 68), 2f);
+                    g.DrawPolygon(red, LandPoly(_hover.X, _hover.Y));
+                    g.DrawString(L.T("Kein Bergfuß in der Nähe (Berg mit Boden davor nach Süden / Osten)"), font, text, at.X + 6, at.Y - 18);
+                    return;
+                }
+                // exactly the cells the click will build: front row, mouth row, top row – at their new heights
+                bool south = facing == CaveFacing.South;
+                int gz0 = _map.LandZ(foot.X, foot.Y), h = CaveEntranceHeight;
+                int along = south ? foot.X : foot.Y, first = along - (w - 3) / 2 - 1;
+                using var fillMouth = new SolidBrush(Color.FromArgb(110, 0, 0, 0));
+                using var edgePen = new Pen(Color.FromArgb(230, 251, 191, 36), 1.5f);
+                for (int row = 0; row <= 2; row++)
+                {
+                    for (int a = first; a < first + w; a++)
+                    {
+                        Point c = south ? new Point(a, foot.Y - row) : new Point(foot.X - row, a);
+                        bool edge = a == first || a == first + w - 1;
+                        int z = row == 0 ? gz0 : row == 1 ? gz0 + (edge ? st.FrameHeight : st.MouthHeight) + h : gz0 + st.ArchHeight + h;
+                        PointF[] poly = { CornerAtZ(c.X, c.Y, z), CornerAtZ(c.X + 1, c.Y, z), CornerAtZ(c.X + 1, c.Y + 1, z), CornerAtZ(c.X, c.Y + 1, z) };
+                        if (row == 1 && !edge)
+                        {
+                            g.FillPolygon(fillMouth, poly);
+                        }
+                        g.DrawPolygon(edgePen, poly);
+                    }
+                }
+                PointF lab = CornerAtZ(foot.X + 1, foot.Y, gz0);
+                g.DrawString(EntranceName() + $" · {w}× · " + L.T(south ? "nach Süden" : "nach Osten") + " · " + L.T("Höhe") + $" {CaveEntranceHeight:+0;-0;0}", font, text, lab.X + 6, lab.Y - 18);
                 return;
             }
             MapTemplate t = presets[i - 1];

@@ -2517,3 +2517,7 @@ Zweite Ansicht derselben Karte – auf einen anderen Monitor ziehen. Hier bauen 
 automatisch andere Ebene	automatiquement l'autre niveau
 # Werkstatt 46
 Höhleneingang – Modus 'Klick = ganzer Eingang': ein Klick vor den Berg setzt den gewählten Eingang (Standard = Höhlen-Stempel mit Erdweg davor, oder ein gespeicherter) · Mausrad = anderer, Umschalt+Mausrad = Höhe, R = Richtung · zum Malen 'Klick = ganzer Eingang' ausschalten	Entrée de grotte – mode 'Clic = entrée entière' : un clic devant la montagne place l'entrée choisie (standard = tampon de grotte avec chemin de terre devant, ou une entrée enregistrée) · molette = autre, Maj+molette = hauteur, R = direction · pour peindre, désactivez 'Clic = entrée entière'
+# Werkstatt 47
+Kein Bergfuß in der Nähe (Berg mit Boden davor nach Süden / Osten)	Pas de pied de montagne à proximité (montagne avec sol devant au sud / à l'est)
+nach Süden	vers le sud
+nach Osten	vers l'est

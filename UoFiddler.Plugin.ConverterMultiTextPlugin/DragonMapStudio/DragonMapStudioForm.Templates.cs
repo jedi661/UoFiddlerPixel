@@ -339,6 +339,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 lstCgiStampSaved.Items.Add(item);
             }
             lstCgiStampSaved.EndUpdate();
+            _caveForm?.RefreshEntrances();
             int sel = selectFile == null ? -1 : _cavePatterns.FindIndex(t => string.Equals(t.File, selectFile, StringComparison.OrdinalIgnoreCase));
             if (sel >= 0)
             {

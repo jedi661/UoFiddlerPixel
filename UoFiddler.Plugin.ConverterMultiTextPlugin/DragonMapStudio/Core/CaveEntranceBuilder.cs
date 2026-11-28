@@ -379,6 +379,71 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         }
 
         /// <summary>
+        /// One click: the real foot of the mountain near (<paramref name="cx"/>, <paramref name="cy"/>) – a mountain cell with open
+        /// ground directly south (entrance to the south) or east (to the east). The mouse often hits a tile up on the steep face,
+        /// so it searches around the click (both ways) and rates: a real face (mountain clearly higher than the ground), two rows of
+        /// ground in front, mountain behind, the whole width along the face, near the click, low ground. A patch of grass up on
+        /// the mountain is no foot. <paramref name="ground"/> = the ground cell in front of the middle of the mouth.
+        /// </summary>
+        public static bool FindFoot(MapData map, int cx, int cy, CaveStampSettings s, CaveEntranceOptions o, out Point ground, out CaveFacing facing, int radius = 6)
+        {
+            ground = Point.Empty;
+            facing = CaveFacing.Auto;
+            if (o?.IsMountain == null || !map.InBounds(cx, cy))
+            {
+                return false;
+            }
+            bool Mountain(int x, int y) => map.InBounds(x, y) && o.IsMountain(map.LandId(x, y));
+            bool Ground(int x, int y) => map.InBounds(x, y) && !o.IsMountain(map.LandId(x, y)) && !IsEntranceTile(map.LandId(x, y), o.FillId);
+            int w = Math.Max(1, s?.Width ?? 3);
+            double best = double.MaxValue;
+            for (int y = cy - radius; y <= cy + radius; y++)
+            {
+                for (int x = cx - radius; x <= cx + radius; x++)
+                {
+                    foreach (bool south in new[] { true, false })
+                    {
+                        if ((south && s?.Facing == CaveFacing.East) || (!south && s?.Facing == CaveFacing.South))
+                        {
+                            continue;
+                        }
+                        // (along, row): row 1 = mouth row (mountain), 0 = ground in front, -1 = 2nd ground row, 2 = behind
+                        Point C(int along, int row) => south ? new Point(along, y + 1 - row) : new Point(x + 1 - row, along);
+                        int along0 = south ? x : y;
+                        Point m = C(along0, 1), g = C(along0, 0);
+                        if (!Mountain(m.X, m.Y) || !Ground(g.X, g.Y))
+                        {
+                            continue;
+                        }
+                        int gz = map.LandZ(g.X, g.Y);
+                        double score = Math.Abs(g.X - cx) + Math.Abs(g.Y - cy);
+                        Point g2 = C(along0, -1), back = C(along0, 2);
+                        score += Ground(g2.X, g2.Y) ? 0 : 4;
+                        score += Mountain(back.X, back.Y) ? 0 : 3;
+                        score += map.LandZ(m.X, m.Y) - gz >= 5 ? 0 : 4;
+                        int first = along0 - (w - 1) / 2 - 1;
+                        for (int a = first; a <= first + w + 1; a++)
+                        {
+                            Point am = C(a, 1), ag = C(a, 0);
+                            if (!Mountain(am.X, am.Y) || !Ground(ag.X, ag.Y))
+                            {
+                                score += 2;
+                            }
+                        }
+                        score += Math.Max(0, gz - map.LandZ(cx, cy)) / 20.0; // the foot is low – not a plateau up on the mountain
+                        if (score < best)
+                        {
+                            best = score;
+                            ground = g;
+                            facing = south ? CaveFacing.South : CaveFacing.East;
+                        }
+                    }
+                }
+            }
+            return best < double.MaxValue;
+        }
+
+        /// <summary>
         /// Cuts a complete entrance like the original into the mountain face next to (<paramref name="cx"/>, <paramref name="cy"/>):
         /// finds where ground meets mountain, takes the ground height in front (whatever it is, higher grass included), writes the
         /// three rows, the NODRAW statics and the path. <paramref name="dragEnd"/>: dragged along the face = width, the end on
@@ -394,6 +459,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             }
             bool Mountain(int x, int y) => map.InBounds(x, y) && o.IsMountain(map.LandId(x, y));
             bool Ground(int x, int y) => map.InBounds(x, y) && !o.IsMountain(map.LandId(x, y)) && !IsEntranceTile(map.LandId(x, y), o.FillId);
+            CaveFacing wanted = s.Facing;
+            if (dragEnd == null && FindFoot(map, cx, cy, s, o, out Point foot, out CaveFacing footFacing))
+            {
+                // one click: start from the real foot of the mountain, not from the tile the mouse hit up on the face
+                cx = foot.X;
+                cy = foot.Y;
+                wanted = footFacing;
+            }
 
             // where does the mountain start? south facing: mountain at (x, f), ground at (x, f + 1)
             int FindFront(bool south)
@@ -410,8 +483,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 }
                 return best;
             }
-            int fs = s.Facing != CaveFacing.East ? FindFront(true) : int.MinValue;
-            int fe = s.Facing != CaveFacing.South ? FindFront(false) : int.MinValue;
+            int fs = wanted != CaveFacing.East ? FindFront(true) : int.MinValue;
+            int fe = wanted != CaveFacing.South ? FindFront(false) : int.MinValue;
             bool south;
             if (fs != int.MinValue && fe != int.MinValue)
             {
@@ -534,7 +607,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     Point side = Cell(a, 2);
                     if (Mountain(side.X, side.Y) && map.LandZ(side.X, side.Y) < groundZ + archH)
                     {
-                        map.SetLand(side.X, side.Y, map.LandId(side.X, side.Y), groundZ + archH);
+                        map.SetLand(side.X, side.Y, map.LandId(side.X, side.Y), Math.Clamp(groundZ + archH, -128, 127));
+                    }
+                    // beside the frames the mountain is at least as high as the frame – else the frame / mouth texture
+                    // stretches sideways and black slots appear beside the entrance (bigger entrance = higher frame)
+                    Point beside = Cell(a, 1);
+                    if (Mountain(beside.X, beside.Y) && map.LandZ(beside.X, beside.Y) < groundZ + frameH)
+                    {
+                        map.SetLand(beside.X, beside.Y, map.LandId(beside.X, beside.Y), Math.Clamp(groundZ + frameH, -128, 127));
                     }
                 }
             }

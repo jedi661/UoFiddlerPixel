@@ -1,4 +1,4 @@
-/***************************************************************************
+﻿/***************************************************************************
  *
  *  * Dragon Map Studio – cave presets: named sets of floor tiles for the tool "Höhle" (own textures can be added) and
  *  *  saved cave entrances (land + statics, anchored on the ground in front) for the tool "Eingang".
@@ -40,8 +40,27 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
 
         private static List<MapTemplate> _cache;
 
-        /// <summary>Shipped and own entrances (own ones with the same name win), sorted by name.</summary>
+        /// <summary>More entrances from elsewhere (the "Eingangs-Muster" of the template library, category Höhleneingang).</summary>
+        public static Func<IEnumerable<MapTemplate>> Extra { get; set; }
+
+        /// <summary>Own + shipped entrances and the entrance patterns of the template library (by name, own ones first).</summary>
         public static List<MapTemplate> All
+        {
+            get
+            {
+                List<MapTemplate> own = Own;
+                IEnumerable<MapTemplate> extra = Extra?.Invoke();
+                if (extra == null)
+                {
+                    return own;
+                }
+                var names = new HashSet<string>(own.Select(t => t.Name), StringComparer.OrdinalIgnoreCase);
+                return own.Concat(extra.Where(t => t != null && t.HasLand && names.Add(t.Name ?? string.Empty))).ToList();
+            }
+        }
+
+        /// <summary>Shipped and own entrances (own ones with the same name win), sorted by name.</summary>
+        private static List<MapTemplate> Own
         {
             get
             {

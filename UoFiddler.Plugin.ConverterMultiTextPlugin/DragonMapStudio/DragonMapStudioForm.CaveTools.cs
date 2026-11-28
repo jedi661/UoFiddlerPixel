@@ -100,6 +100,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 }
             };
             isoView.CaveEntrancePresets = () => CaveEntrancePresets.All;
+            CaveEntrancePresets.Extra = () => _cavePatterns;
         }
 
         private ToolStripButton _cellarTextures;
