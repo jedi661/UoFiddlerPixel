@@ -148,6 +148,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Browsable(false)]
         public bool CaveEntranceOneClick { get; set; }
 
+        /// <summary>Cave edits write a protocol file (before / after, hole check).</summary>
+        [Browsable(false)]
+        public bool CaveLogging { get; set; } = true;
+
         /// <summary>Start level of the cellar levels (levels are start ± 20 · n).</summary>
         [Browsable(false)]
         public int ViewLayerStart { get; set; } = -40;

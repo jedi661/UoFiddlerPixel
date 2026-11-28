@@ -2581,3 +2581,26 @@ sichtbarer Teil	visible part
 markierter Bereich	marked area
 sichtbaren Teil	visible part
 markierten Bereich	marked area
+# Werkstatt 52
+Protokoll & Quellen	Protocol & sources
+Jede Höhlen-Änderung automatisch protokollieren (vorher / nachher + Prüfung auf Löcher)	Protocol every cave edit automatically (before / after + hole check)
+📝 Markierten Bereich jetzt protokollieren	📝 Protocol the marked area now
+📋 In die Zwischenablage	📋 To the clipboard
+📂 Protokoll-Ordner	📂 Protocol folder
+📂 Eingangs-Muster (eigene)	📂 Entrance patterns (own)
+📂 Eingangs-Muster (mitgeliefert)	📂 Entrance patterns (shipped)
+Noch kein Protokoll – einen Eingang setzen / malen oder 'Markierten Bereich jetzt protokollieren'. Die Datei (Protokoll-Ordner) kannst du so weitergeben.	No protocol yet – place / paint an entrance or 'Protocol the marked area now'. You can pass the file (protocol folder) on as it is.
+Protokoll in der Zwischenablage.	Protocol in the clipboard.
+Höhlen-Protokoll	Cave protocol
+(Datei nicht geschrieben)	(file not written)
+Nicht gefunden	Not found
+Öffnen nicht möglich	Cannot open
+nichts geändert	nothing changed
+Protokoll nicht möglich	Protocol not possible
+Ausschnitt um die Mitte	Part around the middle
+Markierter Bereich	Marked area
+🩹 Löcher am Eingang schließen (Bereich)	🩹 Close holes at the entrance (area)
+Für Eingänge aus jedem Werkzeug (Pinsel, Karten-Editor, Stempel): Eingangs-Tiles mitten im Berg (ohne Mund daneben) werden wieder Berg, Berg-Felder, die eine Eingangs-Textur hochziehen, werden bündig gesetzt. Das Protokoll zeigt vorher / nachher.	For entrances from any tool (brush, map editor, stamp): entrance tiles in the middle of the mountain (no mouth beside them) become mountain again, mountain fields that pull an entrance texture up are set flush. The protocol shows before / after.
+Löcher am Eingang	Holes at the entrance
+Eingangs-Tiles im Berg wieder Berg	entrance tiles in the mountain made mountain again
+Berg-Felder bündig gesetzt	mountain fields set flush

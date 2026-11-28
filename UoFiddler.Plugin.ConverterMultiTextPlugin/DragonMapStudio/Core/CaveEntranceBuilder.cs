@@ -510,6 +510,86 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             return n0;
         }
 
+        /// <summary>
+        /// "Löcher schließen" in <paramref name="area"/> – for entrances from any tool (stamp, brush, map editor):
+        /// 1. an entrance texture 01D3–01DA with no mouth (01DB / 0000–0002) and no front row (01DC–01E7) within 2 fields lies
+        ///    alone in the mountain (a second row above the cave) → it becomes mountain again (tile and height of the highest
+        ///    mountain neighbour);
+        /// 2. an entrance texture 01D3–01DB whose east / south / west corner comes from a mountain field more than 12 higher
+        ///    (the texture is pulled up the face → black holes, slots) → that mountain field is set flush to the tile.
+        /// Call inside BeginLand / EndLand. Returns (fields made mountain, fields set flush).
+        /// </summary>
+        public static (int lonely, int flush) CloseHoles(MapData map, Rectangle area, Func<ushort, bool> isMountain)
+        {
+            area.Intersect(new Rectangle(0, 0, map.Width, map.Height));
+            bool Mouthish(ushort id) => id == 0x01DB || id <= 2 || (id >= 0x01DC && id <= 0x01E7);
+            int lonely = 0, flush = 0;
+            for (int y = area.Top; y < area.Bottom; y++)
+            {
+                for (int x = area.Left; x < area.Right; x++)
+                {
+                    ushort id = map.LandId(x, y);
+                    if (id < 0x01D3 || id > 0x01DA)
+                    {
+                        continue;
+                    }
+                    bool near = false;
+                    for (int dy = -2; dy <= 2 && !near; dy++)
+                    {
+                        for (int dx = -2; dx <= 2; dx++)
+                        {
+                            if (map.InBounds(x + dx, y + dy) && Mouthish(map.LandId(x + dx, y + dy)))
+                            {
+                                near = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (near)
+                    {
+                        continue;
+                    }
+                    ushort best = 0;
+                    int bestZ = int.MinValue;
+                    for (int k = 0; k < 8; k++)
+                    {
+                        int nx = x + NbDx[k], ny = y + NbDy[k];
+                        if (map.InBounds(nx, ny) && isMountain != null && isMountain(map.LandId(nx, ny)) && map.LandZ(nx, ny) > bestZ)
+                        {
+                            best = map.LandId(nx, ny);
+                            bestZ = map.LandZ(nx, ny);
+                        }
+                    }
+                    if (bestZ > int.MinValue)
+                    {
+                        map.SetLand(x, y, best, Math.Clamp(bestZ, -128, 127));
+                        lonely++;
+                    }
+                }
+            }
+            for (int y = area.Top; y < area.Bottom; y++)
+            {
+                for (int x = area.Left; x < area.Right; x++)
+                {
+                    ushort id = map.LandId(x, y);
+                    if (id < 0x01D3 || id > 0x01DB)
+                    {
+                        continue;
+                    }
+                    int own = map.LandZ(x, y);
+                    foreach ((int cx, int cy) in new[] { (x + 1, y), (x + 1, y + 1), (x, y + 1) })
+                    {
+                        if (map.InBounds(cx, cy) && isMountain != null && isMountain(map.LandId(cx, cy)) && map.LandZ(cx, cy) > own + 12)
+                        {
+                            map.SetLand(cx, cy, map.LandId(cx, cy), own);
+                            flush++;
+                        }
+                    }
+                }
+            }
+            return (lonely, flush);
+        }
+
         /// <summary>Entrance cell with a direct (N/E/S/W) neighbour that is open ground (by tile – higher grass is still ground).</summary>
         public static bool IsFrontCell(MapData map, int x, int y, int groundZ, CaveEntranceOptions o)
         {

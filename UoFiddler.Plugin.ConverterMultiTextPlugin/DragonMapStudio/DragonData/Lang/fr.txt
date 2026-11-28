@@ -2573,3 +2573,26 @@ sichtbarer Teil	partie visible
 markierter Bereich	zone marquée
 sichtbaren Teil	partie visible
 markierten Bereich	zone marquée
+# Werkstatt 52
+Protokoll & Quellen	Protocole & sources
+Jede Höhlen-Änderung automatisch protokollieren (vorher / nachher + Prüfung auf Löcher)	Protocoler automatiquement chaque modification de grotte (avant / après + contrôle des trous)
+📝 Markierten Bereich jetzt protokollieren	📝 Protocoler la zone marquée maintenant
+📋 In die Zwischenablage	📋 Dans le presse-papiers
+📂 Protokoll-Ordner	📂 Dossier des protocoles
+📂 Eingangs-Muster (eigene)	📂 Modèles d'entrée (personnels)
+📂 Eingangs-Muster (mitgeliefert)	📂 Modèles d'entrée (fournis)
+Noch kein Protokoll – einen Eingang setzen / malen oder 'Markierten Bereich jetzt protokollieren'. Die Datei (Protokoll-Ordner) kannst du so weitergeben.	Pas encore de protocole – placez / peignez une entrée ou 'Protocoler la zone marquée'. Le fichier (dossier des protocoles) peut être transmis tel quel.
+Protokoll in der Zwischenablage.	Protocole dans le presse-papiers.
+Höhlen-Protokoll	Protocole de grotte
+(Datei nicht geschrieben)	(fichier non écrit)
+Nicht gefunden	Introuvable
+Öffnen nicht möglich	Ouverture impossible
+nichts geändert	rien modifié
+Protokoll nicht möglich	Protocole impossible
+Ausschnitt um die Mitte	Zone autour du centre
+Markierter Bereich	Zone marquée
+🩹 Löcher am Eingang schließen (Bereich)	🩹 Fermer les trous de l'entrée (zone)
+Für Eingänge aus jedem Werkzeug (Pinsel, Karten-Editor, Stempel): Eingangs-Tiles mitten im Berg (ohne Mund daneben) werden wieder Berg, Berg-Felder, die eine Eingangs-Textur hochziehen, werden bündig gesetzt. Das Protokoll zeigt vorher / nachher.	Pour les entrées de tout outil (pinceau, éditeur, tampon) : les tuiles d'entrée au milieu de la montagne (sans bouche à côté) redeviennent montagne, les cases de montagne qui étirent une texture d'entrée sont mises à niveau. Le protocole montre avant / après.
+Löcher am Eingang	Trous de l'entrée
+Eingangs-Tiles im Berg wieder Berg	tuiles d'entrée dans la montagne redevenues montagne
+Berg-Felder bündig gesetzt	cases de montagne mises à niveau

@@ -1439,3 +1439,13 @@ Beim Werkzeug **Höhle** oder **Eingang** öffnet sich das **Höhlen-Fenster** (
 * **Getestet:** 16 Fälle (Berg +8 / +15 / +22 / +35 je Reihe, nach Süden und Osten, Eingang normal und +20 erhöht) – kein Eingangs-Tile reicht mehr über die obere Reihe hinaus. Gilt für Ein-Klick-Eingang, Höhlen-Stempel (auch Ziehen) und „Eingänge sauber nachbauen“. Die mitgelieferten Muster sind damit neu erzeugt.
 * Schon gesetzte Eingänge mit Löchern: Bereich markieren → Höhlen-Werkstatt, Reiter „Auswerten & Farben“ → „Eingänge mit dem Höhlen-Stempel neu bauen“.
 
+## Höhlen-Protokoll und „Löcher schließen“ (seit „Werkstatt 52“)
+* **Protokoll:** jede Höhlen-Änderung (Eingang ein Klick, Höhlen-Stempel Klick / Ziehen, Eingangs-Muster, Eingang-Pinsel-Zug, Höhlen-Pinsel-Zug, Eingang entfernen, Eingänge nachbauen, Löcher schließen) schreibt eine Textdatei in `Einstellungs-Ordner\Protokolle\Hoehle_<Zeit>_<Aktion>.txt` (die neuesten 200 bleiben):
+  * Aktion, Klick, alle Einstellungen (Stempel: Variante, Breite, Mund / Rahmen / oben, Berg dahinter, Weg …; Pinsel: Mund-Tile, Höhe, Regeln),
+  * **VORHER** und **NACHHER** als Raster: je Feld `ID@Höhe` + Art (B Berg, E Eingangs-Textur 01D3–01DB, V Vorderreihe 01DC–01E7, N unsichtbar, `*` = geändert),
+  * **PRÜFUNG (Löcher):** jedes Eingangs-Tile, dessen Ost-, Süd- oder West-Ecke von einem höheren Nachbarn kommt (Textur wird hochgezogen = schwarze Löcher / Schlitze) – mit dem Nachbarn, der zieht; und Eingangs-Tiles ohne Mund in der Nähe (zweite Reihe im Berg),
+  * die Statics und **woher die Werkzeuge ihre Tiles nehmen**.
+* Höhlen-Werkstatt → Reiter **„Protokoll & Quellen“**: das letzte Protokoll, „Markierten Bereich jetzt protokollieren“ (auch für Eingänge aus dem Karten-Editor), Zwischenablage, Protokoll-Ordner, `cave-enti2mountain.txt` öffnen, Muster-Ordner öffnen; Protokoll ein / aus.
+* **„🩹 Löcher am Eingang schließen (Bereich)“** (Reiter Auswerten & Farben) – für Eingänge aus jedem Werkzeug: Eingangs-Tiles mitten im Berg werden wieder Berg, Berg-Felder, die eine Eingangs-Textur hochziehen, werden bündig gesetzt. Ein Rückgängig-Schritt, mit Protokoll.
+* **Woher die Höhlen-Werkzeuge ihre Tiles nehmen:** Höhlen-Stempel / Ein-Klick „Standard“ = eingebautes Original-Raster + Einstellungen Reiter Höhlen-Stempel; Eingang-Pinsel = `DragonData\Scripts\map\cave-enti2mountain.txt`; Karten-Editor → CGI = Dragon-Regeln (`DragonData\Scripts`); Eingangs-Muster = `*.dmsv.json` in `Einstellungs-Ordner\Hoehleneingaenge` und `DragonData\Hoehleneingaenge` (im Reiter „Eingangs-Muster bearbeiten“ änderbar).
+
