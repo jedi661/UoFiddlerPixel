@@ -40,19 +40,58 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             var byTerrain = new List<Prepared>[WfTerrainInfo.Count];
             var missing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var noNames = new List<string>();
+            Rectangle[] dense = p.Features.Where(f => f.Enabled && f.Kind == WfFeatureKind.Region && f.RegionAction == WfRegionAction.DenseFlora)
+                .Select(f => WfRegions.WorldRect(w, f)).ToArray();
             foreach (WfFloraRule r in s.Rules)
             {
                 if ((int)r.Terrain >= WfTerrainInfo.Count || r.Density <= 0)
                 {
                     continue;
                 }
-                ItemFile file = rules.ItemFiles.FirstOrDefault(f => string.Equals(Path.GetFileName(f.Path ?? string.Empty), r.ItemFile, StringComparison.OrdinalIgnoreCase));
-                if (file == null || file.Groups.Count == 0)
+                var groups = new List<ItemGroupDef>();
+                if (r.Patterns != null && r.Patterns.Count > 0)
                 {
-                    missing.Add(r.ItemFile);
-                    continue;
+                    foreach (ItemGroupDefLite lite in r.Patterns)
+                    {
+                        var def = new ItemGroupDef { Frequency = Math.Max(1, lite.Frequency) };
+                        foreach (int[] a in lite.Parts.Where(a => a != null && a.Length >= 1))
+                        {
+                            def.Parts.Add(new ItemPart { Id = (ushort)a[0], Z = a.Length > 1 ? a[1] : 0, Hue = (ushort)(a.Length > 2 ? a[2] : 0), Dx = a.Length > 3 ? a[3] : 0, Dy = a.Length > 4 ? a[4] : 0 });
+                        }
+                        if (def.Parts.Count > 0)
+                        {
+                            groups.Add(def);
+                        }
+                    }
                 }
-                var groups = file.Groups.Where(g => g.Parts.Count > 0 && g.Frequency > 0).ToList();
+                if (!string.IsNullOrWhiteSpace(r.ItemFile))
+                {
+                    ItemFile file = rules.ItemFiles.FirstOrDefault(f => string.Equals(Path.GetFileName(f.Path ?? string.Empty), r.ItemFile, StringComparison.OrdinalIgnoreCase));
+                    if (file == null || file.Groups.Count == 0)
+                    {
+                        if (groups.Count == 0 && string.IsNullOrWhiteSpace(r.Names))
+                        {
+                            missing.Add(r.ItemFile);
+                        }
+                    }
+                    else
+                    {
+                        groups.AddRange(file.Groups.Where(g => g.Parts.Count > 0 && g.Frequency > 0));
+                    }
+                }
+                if (!string.IsNullOrWhiteSpace(r.Names))
+                {
+                    List<ushort> found = ByName(r.Names);
+                    if (found.Count == 0)
+                    {
+                        noNames.Add(r.Names);
+                    }
+                    foreach (ushort id in found)
+                    {
+                        groups.Add(new ItemGroupDef { Frequency = 1, Parts = { new ItemPart { Id = id } } });
+                    }
+                }
                 if (groups.Count == 0)
                 {
                     continue;
@@ -99,6 +138,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         continue;
                     }
                     double townFactor = (fl & WfFlag.Town) != 0 ? s.TownGardens : 1;
+                    foreach (Rectangle dr in dense)
+                    {
+                        if (dr.Contains(x, y))
+                        {
+                            townFactor *= 2;
+                        }
+                    }
                     if (townFactor <= 0)
                     {
                         continue;
@@ -117,7 +163,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         ItemGroupDef def = pr.Groups[Math.Max(0, g)];
                         bool big = pr.Big[Math.Max(0, g)];
                         int sp = big ? Math.Max(0, pr.Rule.Spacing) : 0;
-                        if (!Fits(w, occ, x, y, def, sp))
+                        bool water = WfTerrainInfo.IsWater(pr.Rule.Terrain);
+                        if (!Fits(w, occ, x, y, def, sp, water))
                         {
                             continue;
                         }
@@ -125,7 +172,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         {
                             foreach (ItemPart part in def.Parts)
                             {
-                                w.Statics.Add(new LayerStatic { X = x + part.Dx, Y = y + part.Dy, Dz = part.Z, Id = part.Id, Hue = part.Hue });
+                                w.Statics.Add(pr.Rule.FixedZ.HasValue
+                                    ? new LayerStatic { X = x + part.Dx, Y = y + part.Dy, Dz = pr.Rule.FixedZ.Value + part.Z, Absolute = true, Id = part.Id, Hue = part.Hue }
+                                    : new LayerStatic { X = x + part.Dx, Y = y + part.Dy, Dz = part.Z, Id = part.Id, Hue = part.Hue });
                             }
                         }
                         foreach (ItemPart part in def.Parts)
@@ -149,8 +198,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     }
                 }
             }
-            w.AddLog($"Bewuchs: {placed:N0} Pflanzen{(full ? string.Empty : " (Vorschau, nur Markierung)")}" +
-                     (missing.Count > 0 ? " – Item-Dateien nicht in den Regeln: " + string.Join(", ", missing) : string.Empty));
+            w.AddLog($"Bewuchs: {placed:N0} Pflanzen / Deko{(full ? string.Empty : " (Vorschau, nur Markierung)")}" +
+                     (missing.Count > 0 ? " – Item-Dateien nicht in den Regeln: " + string.Join(", ", missing) : string.Empty) +
+                     (noNames.Count > 0 && full ? " – keine TileData-Teile für: " + string.Join(" | ", noNames) + " (Client-Dateien geladen?)" : string.Empty));
         }
 
         private static int SafeHeight(ushort id)
@@ -165,7 +215,69 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
         }
 
-        private static bool Fits(WfWorld w, bool[] occ, int x, int y, ItemGroupDef def, int spacing)
+        private static readonly Dictionary<string, List<ushort>> NameCache = new Dictionary<string, List<ushort>>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Statics whose TileData name contains one of the words (whole words; no walls, roofs, doors).</summary>
+        public static List<ushort> ByName(string names)
+        {
+            lock (NameCache)
+            {
+                if (NameCache.TryGetValue(names, out List<ushort> cached))
+                {
+                    return cached;
+                }
+                var words = names.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries).Select(q => q.Trim().ToLowerInvariant()).Where(q => q.Length > 0).ToList();
+                var list = new List<ushort>();
+                int last;
+                try
+                {
+                    last = Math.Min(UoArtCache.MaxItemId, 0xFFFF);
+                }
+                catch (Exception)
+                {
+                    last = -1;
+                }
+                for (int id = 1; id <= last; id++)
+                {
+                    string name = UoArtCache.ItemName(id).Trim().ToLowerInvariant();
+                    if (name.Length == 0)
+                    {
+                        continue;
+                    }
+                    bool match = false;
+                    foreach (string word in words)
+                    {
+                        int at = name.IndexOf(word, StringComparison.Ordinal);
+                        if (at >= 0 && (at == 0 || !char.IsLetter(name[at - 1])) && (at + word.Length == name.Length || !char.IsLetter(name[at + word.Length]) || name[at + word.Length] == 's'))
+                        {
+                            match = true;
+                            break;
+                        }
+                    }
+                    if (!match)
+                    {
+                        continue;
+                    }
+                    try
+                    {
+                        if (UoArtCache.ItemHas(id, Ultima.TileFlag.Wall) || UoArtCache.ItemHas(id, Ultima.TileFlag.Roof) || UoArtCache.ItemHas(id, Ultima.TileFlag.Door)
+                            || UoArtCache.ItemHas(id, Ultima.TileFlag.Surface) || !UoArtCache.IsValidStatic(id))
+                        {
+                            continue;
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // no tiledata flags: keep it
+                    }
+                    list.Add((ushort)id);
+                }
+                NameCache[names] = list;
+                return list;
+            }
+        }
+
+        private static bool Fits(WfWorld w, bool[] occ, int x, int y, ItemGroupDef def, int spacing, bool water)
         {
             int W = w.Width;
             foreach (ItemPart part in def.Parts)
@@ -176,7 +288,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     return false;
                 }
                 int j = yy * W + xx;
-                if (occ[j] || !w.IsLand(j) || (w.Flags[j] & (WfFlag.Road | WfFlag.Building | WfFlag.River | WfFlag.Bridge)) != 0)
+                if (occ[j] || (water ? w.Terrain[j] != WfTerrain.Shelf && w.Terrain[j] != WfTerrain.DeepWater : !w.IsLand(j))
+                    || (w.Flags[j] & (WfFlag.Road | WfFlag.Building | WfFlag.River | WfFlag.Bridge)) != 0)
                 {
                     return false;
                 }

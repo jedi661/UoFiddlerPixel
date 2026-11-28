@@ -870,10 +870,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         }
 
         private void StartBuild(IndexedMap map, string sourceName, List<LayerStatic> statics = null, bool complete = false,
-            Dictionary<int, (sbyte z, ushort colour)> heights = null)
+            Dictionary<int, (sbyte z, ushort colour)> heights = null, Action<BuildOptions> adjust = null)
         {
             EnsureCaveRule(map);
             BuildOptions o = CurrentBuildOptions();
+            adjust?.Invoke(o);
             // statics + height layer of the colour map (<map>.statics.bin)
             if (statics == null)
             {

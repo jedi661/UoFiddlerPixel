@@ -65,6 +65,30 @@ GRUNDLAGE (Reiter 'Welt & Phasen')
  Aktuelle Karte  die in Dragon Map Studio offene Karte (Farben → Gelände; unbekannte Farben bleiben).
                  Flüsse, Städte, Wege, Bewuchs und Höhlen kommen darauf – das eigene Gemalte bleibt.
 
+KÜSTEN (seit WorldForge 57)
+ Wie in der Galerie: Sandstrand flach bis Z 0 am Wasser, davor Flachwasser (Schelf): Sand-Boden auf Z −8, darüber
+ Wasser-Statics auf Z −5 (Video: 3cae / 3cb0 / 3cb1). Nur vor Sandstränden, nicht vor Fels. Der erste Ring am tiefen
+ Wasser bekommt auch Wasser-Statics ('Rand abdecken'), so sieht man die braunen Ufer-Zacken nicht.
+ 'Küste beim MUL-Bau' = WorldForge: 'Übernehmen + MUL bauen' schaltet das Küsten-Profil des Studio-Compilers
+ (Meeresgrund 0064 auf −15, Wasser-Statics 1797–179c = die Zickzack-Streifen) für diese Welt ab.
+ Deko: Treibholz, Muscheln, trockenes Gras, Steine am Strand; Seetang / Korallen im Flachwasser (Namen in der TileData).
+
+BEREICHE MARKIEREN (Strg + Ziehen in der Vorschau, dann Rechtsklick in die Auswahl)
+ Bereich: neu würfeln (nur dort anderer Seed, Küste bleibt), Bewuchs entfernen, alle Statics entfernen, zu Meer,
+ zu Land (Thema), keine Städte / Wege, Bewuchs verdichten. Jeder Bereich ist ein Element: verschieben, ändern, löschen.
+ Rechtsklick auf ein Element: neu würfeln, kopieren, aus- / einschalten, löschen.
+
+UO-KARTEN LADEN, LERNEN, VORLAGEN
+ Extras ▸ UO-Karte als Grundlage öffnen: map#.mul / .uop mit staidx / statics (Felucca, eigene Shards …), auch nur ein
+ Ausschnitt. Genaue Höhen und Statics bleiben; unbekannte Übergangs-Tiles werden aus den Nachbarn erraten.
+ Extras ▸ Stil lernen (nach F6): je Gelände die echten Pflanzen-Muster (IDs, Höhe, Häufigkeit), Dichte, Haine;
+ Küsten-Profil (Höhe je Abstand zum Meer), Strand-Breite, Flachwasser-Statics → *.wfstyle.json.
+ Extras ▸ Stil anwenden: in jeder anderen Welt (Zufalls-Archipel, Skizze …) – dann wächst dort derselbe Bewuchs.
+ Auswahl ▸ Vorlage speichern: ein Stück (Stadt, Insel, Burg …) mit Gelände, Höhen und Statics → *.wftemplate.json;
+ Rechtsklick ▸ Hier hinzufügen ▸ Vorlage setzt es in neue Welten (Element 'Vorlage', ziehbar). So entstehen
+ Musterbeispiele aus echten Karten zum Mischen.
+ Genaue Höhen: weicht ein Tile 2 oder mehr von seiner Farb-Höhe ab, kommt die Höhe in die Höhen-Ebene.
+
 DRAGON-GRUPPEN
  'Welt & Phasen' ▸ Gruppen: welche Dragon-Gruppe jede Gelände-Klasse bekommt (IMod13-Vorgabe).
  Die Höhe wird über die Farbe mit der passenden Höhe der Gruppe gesetzt.

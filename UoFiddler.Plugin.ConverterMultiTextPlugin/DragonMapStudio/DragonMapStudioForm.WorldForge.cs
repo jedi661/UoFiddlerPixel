@@ -58,7 +58,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         }
 
         /// <summary>Saves the world next to the project (map + statics layer) and opens it in the editor.</summary>
-        private void TakeWorldForgeResult(IndexedMap map, StaticsLayer layer, string name, bool buildMul)
+        private void TakeWorldForgeResult(IndexedMap map, StaticsLayer layer, string name, bool buildMul, Action<BuildOptions> adjustBuild)
         {
             if (!ConfirmDiscardMap())
             {
@@ -82,7 +82,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             Activate();
             if (buildMul)
             {
-                StartBuild(map, path);
+                StartBuild(map, path, adjust: adjustBuild);
+                Log("WorldForge: beim Bau wurde die Küste nach den WorldForge-Einstellungen gesetzt (Projekt ▸ Wasser ▸ 'Küste beim MUL-Bau'). " +
+                    "Beim späteren Bauen über den Reiter 'Bauen' gelten wieder die Studio-Einstellungen – für WorldForge-Welten dort 'Küsten-Profil' aus.");
             }
         }
     }

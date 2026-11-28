@@ -32,6 +32,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         private Point _featureStart, _featureEnd;
         private Size _radiusStart;
         private bool _dragged;
+        private bool _selecting;
+        private Point _selStart;
+
+        /// <summary>Marked rectangle in map tiles (Strg + drag), empty = none.</summary>
+        public Rectangle Selection { get; set; }
+
+        /// <summary>The marked rectangle changed (Strg + drag finished).</summary>
+        public event EventHandler SelectionRectChanged;
 
         public WfPreviewControl()
         {
@@ -144,6 +152,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     }
                 }
             }
+            if (!Selection.IsEmpty)
+            {
+                PointF s0 = ToScreen(Selection.Left, Selection.Top), s1 = ToScreen(Selection.Right, Selection.Bottom);
+                using (var fill = new SolidBrush(Color.FromArgb(40, 255, 255, 255)))
+                using (var pen = new Pen(Color.White, 1.5f) { DashStyle = DashStyle.Dash })
+                {
+                    g.FillRectangle(fill, s0.X, s0.Y, s1.X - s0.X, s1.Y - s0.Y);
+                    g.DrawRectangle(pen, s0.X, s0.Y, s1.X - s0.X, s1.Y - s0.Y);
+                    g.DrawString($"{Selection.Width}×{Selection.Height}", Font, Brushes.White, s0.X + 3, s0.Y + 3);
+                }
+            }
             if (ShowFeatures)
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -165,6 +184,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 WfFeatureKind.MountainRange => Color.WhiteSmoke,
                 WfFeatureKind.Lake => Color.DeepSkyBlue,
                 WfFeatureKind.DungeonArea => Color.MediumPurple,
+                WfFeatureKind.Region => Color.Cyan,
+                WfFeatureKind.Template => Color.LightGreen,
                 WfFeatureKind.Volcano => Color.OrangeRed,
                 _ => Color.Yellow
             };
@@ -185,7 +206,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     g.DrawLine(pen, ctr, e);
                     DrawHandle(g, e, c);
                 }
-                else if (f.Kind == WfFeatureKind.DungeonArea)
+                else if (f.Kind == WfFeatureKind.DungeonArea || f.Kind == WfFeatureKind.Region || f.Kind == WfFeatureKind.Template)
                 {
                     PointF p0 = ToScreen(f.X - f.RadiusX, f.Y - f.RadiusY);
                     g.DrawRectangle(pen, p0.X, p0.Y, f.RadiusX * 2 * _zoom, f.RadiusY * 2 * _zoom);
@@ -243,6 +264,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
         private static bool Near(PointF a, Point b, float d = 8) => Math.Abs(a.X - b.X) <= d && Math.Abs(a.Y - b.Y) <= d;
 
+        /// <summary>Element at a screen point (for the context menu).</summary>
+        public WfFeature FeatureAt(Point screen) => ShowFeatures ? HitTest(screen, out _, out _) : null;
+
         private WfFeature HitTest(Point p, out bool resize, out bool end)
         {
             resize = end = false;
@@ -284,7 +308,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
                 double dx = m.X - f.X, dy = m.Y - f.Y;
                 double rx = f.Kind == WfFeatureKind.Town ? Math.Clamp(f.RadiusX, 12, 250) : f.RadiusX, ry = f.Kind == WfFeatureKind.Town ? rx : f.RadiusY;
-                bool inside = f.Kind == WfFeatureKind.DungeonArea || f.Kind == WfFeatureKind.Town
+                bool inside = f.Kind == WfFeatureKind.DungeonArea || f.Kind == WfFeatureKind.Town || f.Kind == WfFeatureKind.Region || f.Kind == WfFeatureKind.Template
                     ? Math.Abs(dx) <= rx && Math.Abs(dy) <= ry
                     : dx * dx / Math.Max(1, rx * rx) + dy * dy / Math.Max(1, ry * ry) <= 1;
                 if (inside && rx * ry < bestArea)
@@ -310,6 +334,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             if (e.Button == MouseButtons.Right)
             {
                 _panning = true;
+                return;
+            }
+            if (e.Button == MouseButtons.Left && ModifierKeys.HasFlag(Keys.Control))
+            {
+                _selecting = true;
+                PointF m0 = ToMap(e.Location);
+                _selStart = new Point((int)m0.X, (int)m0.Y);
+                Selection = Rectangle.Empty;
+                Invalidate();
                 return;
             }
             if (e.Button != MouseButtons.Left || !ShowFeatures)
@@ -342,6 +375,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             if (Math.Abs(e.X - _dragStart.X) + Math.Abs(e.Y - _dragStart.Y) > 3)
             {
                 _dragged = true;
+            }
+            if (_selecting && e.Button == MouseButtons.Left)
+            {
+                int x0 = Math.Clamp(Math.Min(_selStart.X, (int)m.X), 0, _mapW), y0 = Math.Clamp(Math.Min(_selStart.Y, (int)m.Y), 0, _mapH);
+                int x1 = Math.Clamp(Math.Max(_selStart.X, (int)m.X), 0, _mapW), y1 = Math.Clamp(Math.Max(_selStart.Y, (int)m.Y), 0, _mapH);
+                Selection = Rectangle.FromLTRB(x0, y0, x1, y1);
+                Invalidate();
+                return;
             }
             if (_panning && e.Button != MouseButtons.None)
             {
@@ -390,6 +431,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
+            if (_selecting)
+            {
+                _selecting = false;
+                if (Selection.Width < 4 || Selection.Height < 4)
+                {
+                    Selection = Rectangle.Empty;
+                }
+                SelectionRectChanged?.Invoke(this, EventArgs.Empty);
+                Invalidate();
+                return;
+            }
             if (e.Button == MouseButtons.Right && !_dragged)
             {
                 PointF m = ToMap(e.Location);

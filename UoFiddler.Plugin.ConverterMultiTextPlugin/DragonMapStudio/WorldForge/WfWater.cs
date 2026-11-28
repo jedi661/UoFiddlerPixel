@@ -378,38 +378,139 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
         }
 
+        /// <summary>
+        /// Shallow water in front of sandy coasts (like the gallery / the video): sand floor below the water line, water statics on top,
+        /// a soft, wavy outer edge. The first ring of deep water gets water statics too, so the shore transition tiles below do not show.
+        /// </summary>
         private static int Shelf(WfProject p, WfWorld w, CancellationToken cancel)
         {
             WfWaterSettings s = p.Water;
+            int W = w.Width, H = w.Height, n = W * H;
             float max = w.S(s.ShelfWidth);
-            float[] d = w.Distance(i => w.IsLand(i), (int)max + 2);
+            bool full = w.Scale >= 0.999;
+            float[] dBeach = w.Distance(i => s.ShelfOnlyBeach
+                ? w.Terrain[i] == WfTerrain.Beach || w.Terrain[i] == WfTerrain.Desert
+                : w.IsLand(i) && !WfTerrainInfo.IsMountain(w.Terrain[i]) && w.Terrain[i] != WfTerrain.Lava, (int)(max * 2) + 2);
+            float[] dLand = w.Distance(i => w.IsLand(i), (int)(max * 2) + 2);
             var noise = new PerlinNoise(p.Seed + 51);
+            var detail = new PerlinNoise(p.Seed + 53);
             List<ushort> ids = WfProject.ParseIds(s.ShelfStatics);
-            var rnd = new Random(p.Seed + 52);
             int count = 0;
-            for (int y = 0; y < w.Height; y++)
+            var shelf = new bool[n];
+            for (int y = 0; y < H; y++)
             {
-                for (int x = 0; x < w.Width; x++)
+                if ((y & 127) == 0)
                 {
-                    int i = y * w.Width + x;
-                    if (w.Terrain[i] != WfTerrain.DeepWater || (w.Flags[i] & (WfFlag.River | WfFlag.Lake)) != 0 || d[i] <= 0)
+                    cancel.ThrowIfCancellationRequested();
+                }
+                for (int x = 0; x < W; x++)
+                {
+                    int i = y * W + x;
+                    if (w.Terrain[i] != WfTerrain.DeepWater || (w.Flags[i] & WfFlag.River) != 0 || dLand[i] <= 0)
                     {
                         continue;
                     }
-                    double lim = max * (0.5 + noise.Fbm(x / w.Scale / 30, y / w.Scale / 30, 3, 0.5, 2));
-                    if (d[i] <= lim)
+                    // a beach close by, not only a rock coast; width wanders along the coast, fine waves on the edge
+                    double lim = max * (0.35 + noise.Fbm(x / w.Scale / 45, y / w.Scale / 45, 3, 0.5, 2) * 1.3)
+                                 + (detail.Fbm(x / w.Scale / 6, y / w.Scale / 6, 2, 0.5, 2) - 0.5) * 1.6 * w.Scale;
+                    if (dBeach[i] <= lim && dLand[i] <= lim + 1)
                     {
-                        w.Terrain[i] = WfTerrain.Shelf;
-                        w.Alt[i] = p.Ground.WaterAltitude;
-                        count++;
-                        if (ids.Count > 0 && w.Scale >= 0.999)
+                        shelf[i] = true;
+                    }
+                }
+            }
+            // no single shelf tiles / holes
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var copy = (bool[])shelf.Clone();
+                for (int y = 1; y < H - 1; y++)
+                {
+                    for (int x = 1; x < W - 1; x++)
+                    {
+                        int i = y * W + x;
+                        if (w.Terrain[i] != WfTerrain.DeepWater || (w.Flags[i] & WfFlag.River) != 0)
                         {
-                            w.Statics.Add(new LayerStatic { X = x, Y = y, Dz = 0, Id = ids[rnd.Next(ids.Count)] });
+                            continue;
+                        }
+                        int c = 0;
+                        for (int k = 0; k < 8; k++)
+                        {
+                            if (copy[i + Off8(k, W)])
+                            {
+                                c++;
+                            }
+                        }
+                        if (!copy[i] && c >= 5)
+                        {
+                            shelf[i] = true;
+                        }
+                        else if (copy[i] && c <= 1)
+                        {
+                            shelf[i] = false;
                         }
                     }
                 }
             }
+            var covered = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                if (!shelf[i])
+                {
+                    continue;
+                }
+                w.Terrain[i] = WfTerrain.Shelf;
+                w.Alt[i] = s.ShelfFloorZ;
+                count++;
+                covered[i] = true;
+            }
+            if (s.ShelfCoverEdge)
+            {
+                for (int y = 1; y < H - 1; y++)
+                {
+                    for (int x = 1; x < W - 1; x++)
+                    {
+                        int i = y * W + x;
+                        if (!shelf[i])
+                        {
+                            continue;
+                        }
+                        for (int k = 0; k < 8; k++)
+                        {
+                            int j = i + Off8(k, W);
+                            if (w.Terrain[j] == WfTerrain.DeepWater && (w.Flags[j] & WfFlag.River) == 0)
+                            {
+                                covered[j] = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if (full && ids.Count > 0)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    if (covered[i])
+                    {
+                        w.Statics.Add(new LayerStatic { X = i % W, Y = i / W, Dz = s.ShelfStaticZ, Absolute = true, Id = ids[WfMath.Hash(p.Seed, i % W, i / W) % ids.Count] });
+                    }
+                }
+            }
             return count;
+        }
+
+        private static int Off8(int k, int w)
+        {
+            switch (k)
+            {
+                case 0: return -w - 1;
+                case 1: return -w;
+                case 2: return -w + 1;
+                case 3: return -1;
+                case 4: return 1;
+                case 5: return w - 1;
+                case 6: return w;
+                default: return w + 1;
+            }
         }
     }
 }

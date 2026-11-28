@@ -233,6 +233,43 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 w.AddLog($"Skizze: {System.IO.Path.GetFileName(p.SketchFile)} ({WfModelText.KindName(WfFeatureKind.Island)}-Formen aus dem Bild, Art: {p.SketchMode})");
             }
 
+            // ---------------------------------------------------------------- regions: to sea / to land
+            for (int fi = 0; fi < p.Features.Count; fi++)
+            {
+                WfFeature f = p.Features[fi];
+                if (!f.Enabled || f.Kind != WfFeatureKind.Region || (f.RegionAction != WfRegionAction.ToSea && f.RegionAction != WfRegionAction.ToLand))
+                {
+                    continue;
+                }
+                Rectangle r = WfRegions.WorldRect(w, f);
+                var edge = new PerlinNoise(seed + fi * 37);
+                for (int y = r.Top; y < r.Bottom; y++)
+                {
+                    for (int x = r.Left; x < r.Right; x++)
+                    {
+                        int i = y * W + x;
+                        // soft, irregular border instead of a straight rectangle edge
+                        double bx = Math.Min(x - r.Left, r.Right - 1 - x), by = Math.Min(y - r.Top, r.Bottom - 1 - y);
+                        double border = Math.Min(bx, by) / Math.Max(1.0, w.S(12));
+                        if (border < 1 && edge.Fbm(x / sc / 18, y / sc / 18, 3, 0.5, 2) > border + 0.25)
+                        {
+                            continue;
+                        }
+                        if (f.RegionAction == WfRegionAction.ToSea)
+                        {
+                            field[i] = -1;
+                            w.Owner[i] = -1;
+                        }
+                        else if (field[i] <= 0)
+                        {
+                            field[i] = 0.5f;
+                            centre[i] = (float)Math.Clamp(border * 0.5, 0, 1);
+                            w.Owner[i] = (short)fi;
+                        }
+                    }
+                }
+            }
+
             // ---------------------------------------------------------------- heights + terrain of land
             var hillNoise = new PerlinNoise(seed + 11);
             var patchNoise = new PerlinNoise(seed + 12);
@@ -374,6 +411,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
             }
 
+            // ---------------------------------------------------------------- templates (cut-out pieces of maps)
+            WfTemplates.PasteAll(p, w, cancel);
+
             // ---------------------------------------------------------------- beaches
             float[] distSea = w.Distance(i => w.Terrain[i] == WfTerrain.DeepWater && (w.Flags[i] & WfFlag.Lake) == 0, w.S(g.BeachWidth * 3 + 4));
             var beachNoise = new PerlinNoise(seed + 17);
@@ -397,11 +437,21 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     {
                         continue;
                     }
+                    if (g.CoastProfile != null && g.CoastProfile.Length > 0 && !WfTerrainInfo.IsMountain(t))
+                    {
+                        int k = Math.Min(g.CoastProfile.Length - 1, (int)d);
+                        if (d < g.CoastProfile.Length)
+                        {
+                            w.Alt[i] = Math.Min(w.Alt[i], g.CoastProfile[k]);
+                        }
+                    }
                     double bw = g.BeachWidth * (0.55 + beachNoise.Fbm(x / sc / 40, y / sc / 40, 3, 0.5, 2) * 0.9);
                     if (d <= bw && !WfTerrainInfo.IsMountain(t) && t != WfTerrain.Lava)
                     {
                         WfTheme th = w.ThemeOf(i);
                         w.Terrain[i] = th == WfTheme.Volcanic ? WfTerrain.Wasteland : th == WfTheme.Snow ? WfTerrain.SnowMeadow : WfTerrain.Beach;
+                        // a beach runs flat into the water (z 0 at the water line, rising slowly)
+                        w.Alt[i] = Math.Min(w.Alt[i], (float)Math.Max(0, d * 0.7 - 0.7));
                     }
                 }
             });
@@ -419,9 +469,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 if (WfTerrainInfo.IsLand(w.Terrain[i]))
                 {
                     landCount++;
-                    if (w.Alt[i] < g.BaseAltitude)
+                    float min = w.Terrain[i] == WfTerrain.Beach ? 0 : g.BaseAltitude;
+                    if (w.Alt[i] < min && (w.Flags[i] & WfFlag.Protected) == 0)
                     {
-                        w.Alt[i] = g.BaseAltitude;
+                        w.Alt[i] = min;
                     }
                 }
                 else if (w.Terrain[i] == WfTerrain.DeepWater)
@@ -557,6 +608,40 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             });
         }
 
+        /// <summary>Regions 'to sea' / 'to land' for worlds taken over from a colour map or a UO map.</summary>
+        public static void LandSeaRegions(WfProject p, WfWorld w)
+        {
+            for (int fi = 0; fi < p.Features.Count; fi++)
+            {
+                WfFeature f = p.Features[fi];
+                if (!f.Enabled || f.Kind != WfFeatureKind.Region || (f.RegionAction != WfRegionAction.ToSea && f.RegionAction != WfRegionAction.ToLand))
+                {
+                    continue;
+                }
+                Rectangle r = WfRegions.WorldRect(w, f);
+                WfTerrain land = ThemeTerrain(f.Theme == WfTheme.Auto ? WfTheme.Temperate : f.Theme, 0.3, 0.4, 0, false);
+                for (int y = r.Top; y < r.Bottom; y++)
+                {
+                    for (int x = r.Left; x < r.Right; x++)
+                    {
+                        int i = y * w.Width + x;
+                        if (f.RegionAction == WfRegionAction.ToSea)
+                        {
+                            w.Terrain[i] = WfTerrain.DeepWater;
+                            w.Alt[i] = p.Ground.WaterAltitude;
+                            w.Owner[i] = -1;
+                        }
+                        else if (!w.IsLand(i))
+                        {
+                            w.Terrain[i] = land;
+                            w.Alt[i] = p.Ground.BaseAltitude;
+                            w.Owner[i] = (short)fi;
+                        }
+                    }
+                }
+            }
+        }
+
         // ==================================================================== Dragon colour map → world
 
         /// <summary>Takes over a Dragon colour map: groups → terrain classes (unknown groups keep their colour), altitude from the palette.</summary>
@@ -598,12 +683,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             // owners = connected land areas (themes from the terrain)
             int count = w.LandComponents(out int[] label);
             w.OwnerThemes.Clear();
+            // owner numbers: first the features (regions, templates use them), then the land areas of the map
+            foreach (WfFeature f in p.Features)
+            {
+                w.OwnerThemes.Add(f.Theme);
+            }
+            int first = w.OwnerThemes.Count;
             var votes = new int[count, 4];
             for (int i = 0; i < n; i++)
             {
-                if (label[i] >= 0 && label[i] < short.MaxValue)
+                if (label[i] >= 0 && first + label[i] < short.MaxValue)
                 {
-                    w.Owner[i] = (short)label[i];
+                    w.Owner[i] = (short)(first + label[i]);
                     WfTerrain t = w.Terrain[i];
                     int v = t == WfTerrain.Jungle ? 1 : t == WfTerrain.Desert ? 2 : t == WfTerrain.Snow || t == WfTerrain.SnowMeadow || t == WfTerrain.SnowForest ? 3 : 0;
                     votes[label[i], v]++;

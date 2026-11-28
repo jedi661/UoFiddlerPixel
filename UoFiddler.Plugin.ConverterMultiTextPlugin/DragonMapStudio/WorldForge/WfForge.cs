@@ -15,6 +15,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -65,6 +66,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 tw = studioMap.Width;
                 th = studioMap.Height;
             }
+            else if (p.Base == WfBase.MulMap)
+            {
+                WfMulMap mul = WfMulMap.Load(p, rules, null, cancel);
+                tw = mul.Map.Width;
+                th = mul.Map.Height;
+            }
             scale = Math.Clamp(scale, 0.02, 1);
             int W = Math.Max(8, (int)Math.Round(tw * scale)), H = Math.Max(8, (int)Math.Round(th * scale));
             if (scale >= 0.999)
@@ -85,6 +92,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     throw new InvalidOperationException("Grundlage 'Aktuelle Karte' gewählt, aber in Dragon Map Studio ist keine Karte offen.");
                 }
                 WfGround.FromColorMap(p, w, studioMap, rules);
+                WfGround.LandSeaRegions(p, w);
+                WfTemplates.PasteAll(p, w, cancel);
+            }
+            else if (p.Base == WfBase.MulMap)
+            {
+                WfMulMap mul = WfMulMap.Load(p, rules, null, cancel);
+                WfGround.FromColorMap(p, w, mul.Map, rules);
+                mul.ApplyTo(p, w);
+                WfGround.LandSeaRegions(p, w);
+                WfTemplates.PasteAll(p, w, cancel);
             }
             else
             {
@@ -131,6 +148,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 WfFlora.Run(p, w, rules, cancel);
                 Stamp(w, "Bewuchs", sw);
+            }
+            if (p.Features.Any(f => f.Enabled && f.Kind == WfFeatureKind.Region))
+            {
+                WfRegions.ApplyAfter(p, w, q => Build(q, rules, studioMap, scale, phases, null, cancel, sketchImage), cancel);
             }
             progress?.Report(100);
             return w;
@@ -218,11 +239,42 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             return map;
         }
 
-        /// <summary>The statics of the world as a Dragon Map Studio statics layer (the Dragon item rules still add their own plants).</summary>
-        public static StaticsLayer ToLayer(WfWorld w)
+        /// <summary>
+        /// The statics of the world as a Dragon Map Studio statics layer (the Dragon item rules still add their own plants).
+        /// With <paramref name="map"/>: heights that differ from the colour by 2 or more go into the height layer (exact heights).
+        /// </summary>
+        public static StaticsLayer ToLayer(WfWorld w, IndexedMap map = null, DragonRuleSet rules = null, WfProject p = null)
         {
             var layer = new StaticsLayer();
             layer.Items.AddRange(w.Statics);
+            if (map != null && rules != null && (p == null || p.Ground.ExactHeights))
+            {
+                var alt = new int[rules.Palette.Count];
+                for (int k = 0; k < alt.Length; k++)
+                {
+                    alt[k] = rules.Palette[k].Altitude;
+                }
+                const int limit = 6_000_000;
+                int added = 0;
+                for (int i = 0; i < map.Pixels.Length && added < limit; i++)
+                {
+                    if (!w.IsLand(i) && w.Terrain[i] != WfTerrain.Shelf)
+                    {
+                        continue;
+                    }
+                    int c = map.Pixels[i];
+                    int z = Math.Clamp((int)Math.Round(w.Alt[i]), -128, 127);
+                    if (c < alt.Length && Math.Abs(alt[c] - z) >= 2)
+                    {
+                        layer.Heights[(i % map.Width, i / map.Width)] = ((sbyte)z, (ushort)c);
+                        added++;
+                    }
+                }
+                if (added > 0)
+                {
+                    w.AddLog($"Höhen-Ebene: {added:N0} Tiles mit genauer Höhe{(added >= limit ? " (Grenze erreicht)" : string.Empty)}");
+                }
+            }
             layer.Complete = false;
             layer.Modified = true;
             return layer;

@@ -71,6 +71,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
         public List<LayerStatic> Statics { get; } = new List<LayerStatic>();
 
+        /// <summary>Tiles whose class was guessed (unknown tiles of a loaded UO map) – not used for learning.</summary>
+        public bool[] Uncertain { get; set; }
+
         /// <summary>Town places found / built (centre, radius, altitude) – for roads and the log.</summary>
         public List<WfTown> Towns { get; } = new List<WfTown>();
 

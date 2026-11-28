@@ -71,6 +71,55 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 57“: Küsten, Bereiche, UO-Karten lernen, Vorlagen
+
+### Küsten wie in der Galerie
+* **Sandstrand** etwa 6 Tiles breit, flach: Z 0 am Wasser, dann langsam ansteigend.
+* **Flachwasser (Schelf)** davor, nur vor Sand (nicht vor Fels, Schnee oder Lava): Sand-Boden auf Z −8, darüber Wasser-Statics auf Z −5. Ab Werk sind das 3cb0, 3cb1 und 3cae wie im Video, einstellbar unter Wasser ▸ Schelf.
+* Der Rand des Flachwassers ist weich gewellt, ohne Einzel-Tiles.
+* Auch der erste Ring am tiefen Wasser bekommt Wasser-Statics. Damit sind die braunen Ufer-Übergänge darunter nicht zu sehen.
+* **Woher die Zickzack-Streifen kamen:** vom Küsten-Profil des Studio-Compilers. Es setzt den Meeresgrund 0064 auf −15 und Wasser-Statics 1797–179c als Band.
+  * „Übernehmen + MUL bauen“ schaltet es für WorldForge-Welten ab (Wasser ▸ „Küste beim MUL-Bau“).
+  * Wer später über den Reiter „Bauen“ baut, sollte dort für WorldForge-Welten „Küsten-Profil“ ausschalten.
+* **Deko:**
+  * am Strand Treibholz, Muscheln, trockenes Gras und Steine,
+  * im Flachwasser Seetang und Korallen.
+
+  WorldForge sucht sie über ihre Namen in der TileData (Spalte „Namen“ der Bewuchs-Regeln, beliebig erweiterbar).
+
+### Bereiche markieren
+Mit **Strg + Ziehen** markierst du in der Vorschau einen Bereich. Ein **Rechtsklick** in die Auswahl bietet dann:
+* neu würfeln (die Küste bleibt, nur das Innere ändert sich)
+* Bewuchs entfernen
+* alle Statics entfernen
+* zu Meer
+* zu Land
+* keine Städte und Wege
+* Bewuchs verdichten
+* Dungeon-Bereich
+* Vorlage speichern
+
+Jeder Bereich wird ein Element und lässt sich ziehen, ändern und löschen.
+
+Ein Rechtsklick auf ein Element bietet: neu würfeln, kopieren, aus- und einschalten, löschen.
+
+### UO-Karten laden und daraus lernen
+1. **Extras ▸ UO-Karte als Grundlage öffnen:** map#.mul oder .uop mit staidx und statics, wahlweise nur ein Ausschnitt (Welt & Phasen ▸ UO-Karte).
+   * Genaue Höhen und Statics bleiben erhalten.
+   * Unbekannte Übergangs-Tiles werden aus den Nachbarn erraten.
+   * Alle Phasen sind zunächst aus; schalte ein, was dazukommen soll.
+2. **F6**, dann **Extras ▸ Stil lernen**. Gelernt werden:
+   * je Gelände die echten Pflanzen-Muster (IDs, Höhe, Häufigkeit), die Dichte und wie stark sie in Hainen stehen,
+   * das Küsten-Profil (Höhe je Abstand zum Meer) und die Strand-Breite,
+   * die Wasser-Statics des Flachwassers.
+
+   Das Ergebnis wird als `*.wfstyle.json` gespeichert.
+3. **Extras ▸ Stil anwenden** in jedem anderen Projekt. Dann wächst in einer neuen Welt derselbe Bewuchs wie in der geladenen Karte.
+4. **Auswahl ▸ Vorlage speichern** schneidet ein Stück (Stadt, Insel, Burg …) mit Gelände, Höhen und Statics aus. Es wird als `*.wftemplate.json` gespeichert. Mit **Rechtsklick ▸ Hier hinzufügen ▸ Vorlage** setzt du es in neue Welten. So entsteht eine Sammlung von Musterbeispielen aus echten Karten zum Mischen.
+
+### Genaue Höhen
+Weicht ein Tile um 2 oder mehr von der Höhe seiner Dragon-Farbe ab, schreibt WorldForge die Höhe in die Höhen-Ebene. Der Compiler setzt sie dann genau. Test: Welt → MUL → wieder geladen ergibt eine mittlere Abweichung von 0,5 Z.
+
 ## Grundlagen
 
 * **Elemente:** nur die Liste.
@@ -93,7 +142,8 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
 | `WfGround.cs` | Phase Grund, Skizze / Bild (`WfSketch`), Dragon-Karte → Welt, Zufalls-Archipel (`WfRandomWorld`) |
 | `WfWater.cs` | Wegsuche (`WfPath`), Flüsse, Lava, Schelf |
 | `WfSettlements.cs` | Städte, Häuser, Laternen, Hafen, Wege, Brücken |
-| `WfFlora.cs` | Bewuchs, Höhleneingänge, Dungeon-Bereich |
+| `WfFlora.cs` | Bewuchs (Item-Dateien, TileData-Namen, gelernte Muster), Höhleneingänge, Dungeon-Bereich |
+| `WfLearn.cs` | Bereiche (`WfRegions`), Vorlagen (`WfTemplate`), UO-Karte laden (`WfMulMap`), Lernen (`WfLearn`, `WfStyle`) |
 | `WfForge.cs` | Ablauf der Phasen, Farbkarte, Statics-Ebene, Vorschau-Bild, Legende |
 | `WfPreviewControl.cs` | Vorschau mit Ziehen, Zoom und Verschieben |
 | `WorldForgeForm.cs`, `WfHelp.cs` | Fenster und Hilfe |

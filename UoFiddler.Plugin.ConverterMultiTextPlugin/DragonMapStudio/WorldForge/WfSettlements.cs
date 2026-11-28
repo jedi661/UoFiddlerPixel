@@ -182,7 +182,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         for (int x = radius; x < W - radius; x += step)
                         {
                             int i = y * W + x;
-                            if (w.Owner[i] != o || !w.IsLand(i) || WfTerrainInfo.IsMountain(w.Terrain[i]) || (w.Flags[i] & (WfFlag.River | WfFlag.Protected)) != 0)
+                            if (w.Owner[i] != o || !w.IsLand(i) || WfTerrainInfo.IsMountain(w.Terrain[i]) || (w.Flags[i] & (WfFlag.River | WfFlag.Protected)) != 0
+                                || WfRegions.InNoTownRegion(p, w, x, y))
                             {
                                 continue;
                             }
