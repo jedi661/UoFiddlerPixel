@@ -162,25 +162,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 return;
             }
             MapTemplate t = presets[i - 1];
-            tile = PresetAnchor(t, tile);
-            int gz = _map.LandZ(tile.X, tile.Y);
+            tile = CaveEntranceBuilder.PresetAnchor(_map, t, tile, EntranceOptions(0x0002), out int gz);
             int h = CaveEntranceHeight;
             _map.BeginLand();
-            if (t.HasLand)
-            {
-                for (int y = 0; y < t.LandHeight; y++)
-                {
-                    for (int x = 0; x < t.LandWidth; x++)
-                    {
-                        int k = y * t.LandWidth + x;
-                        int rel = t.LandZ != null && k < t.LandZ.Length ? t.LandZ[k] : 0;
-                        _map.SetLand(tile.X + t.LandX + x, tile.Y + t.LandY + y, t.LandTiles[k], gz + rel + (rel > 0 ? h : 0));
-                    }
-                }
-            }
-            var statics = t.Statics.Select(s => new StaticItem { Id = s.Id, Hue = s.Hue, X = tile.X + s.X, Y = tile.Y + s.Y, Z = Math.Clamp(gz + s.Z + (s.Z > 0 ? h : 0), -128, 127) })
-                           .Where(s => _map.InBounds(s.X, s.Y)).Select(MapData.Add).ToList();
-            _map.ApplyStatics(statics);
+            CaveEntranceBuilder.PlacePreset(_map, t, tile, h, PresetKeepMountain, EntranceOptions(0x0002).IsMountain, gz);
             int n = _map.EndLand();
             Refresh(true);
             if (n > 0)
@@ -191,40 +176,47 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             Message?.Invoke(this, L.T("Eingang gesetzt") + $": '{t.Name}' " + L.T("bei") + $" ({tile.X}, {tile.Y}), " + L.T("Höhe") + $" {h:+0;-0;0} – Strg+Z " + L.T("nimmt ihn zurück") + ".");
         }
 
+        /// <summary>Saved entrances: only the entrance, the mountain of the map stays (else the whole pattern with its mountain).</summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool PresetKeepMountain { get; set; } = true;
+
+        /// <summary>Options of the entrance tools (mountain test, patterns) – also for maps outside this view.</summary>
+        public CaveEntranceOptions CaveOptions => EntranceOptions(0x0002);
+
+        /// <summary>Mountain tiles (for taking an entrance out).</summary>
+        public ushort[] CaveMountainTiles => MountainTiles();
+
+        /// <summary>
+        /// Karten-Editor → CGI: the entrance the Dragon rules built near <paramref name="p"/> is replaced by the chosen one
+        /// (cave stamp at the foot = <paramref name="preset"/> null, or a saved entrance). One undo step, with protocol.
+        /// </summary>
+        public bool ReplaceEntrance(Point p, MapTemplate preset, int height, out string message)
+        {
+            message = string.Empty;
+            if (_map == null || !_map.InBounds(p.X, p.Y))
+            {
+                return false;
+            }
+            _map.BeginLand();
+            bool ok = CaveEntranceBuilder.ReplaceAt(_map, p, preset, height, CaveStamp, EntranceOptions(0x0002), MountainTiles(), PresetKeepMountain,
+                LandTransitions == null ? null : r => LandTransitions.Apply(_map, r, _rnd), _rnd, out string what, out string rm);
+            int n = _map.EndLand();
+            if (!ok)
+            {
+                message = rm;
+                return false;
+            }
+            LogCave(L.T("Karten-Editor-Eingang ersetzen"), p, $"Markierung ({p.X}, {p.Y}) → {what}\r\nVon den Regeln gebauter Eingang entfernt: {rm}", n);
+            Refresh(true);
+            message = what;
+            return true;
+        }
+
         /// <summary>
         /// Where a saved entrance goes: its anchor is the ground in front of the mouth, so it is put on the foot of the mountain
         /// near the mouse (facing from the pattern: mouth north of the anchor = south, west of it = east) – not on the tile the
         /// mouse hit up on the face. Without a foot nearby: the tile under the mouse.
         /// </summary>
-        private Point PresetAnchor(MapTemplate t, Point tile)
-        {
-            if (t == null || !t.HasLand)
-            {
-                return tile;
-            }
-            double sx = 0, sy = 0;
-            int n = 0;
-            for (int y = 0; y < t.LandHeight; y++)
-            {
-                for (int x = 0; x < t.LandWidth; x++)
-                {
-                    ushort id = t.LandTiles[y * t.LandWidth + x];
-                    if (id >= 0x01D3 && id <= 0x01DB)
-                    {
-                        sx += t.LandX + x;
-                        sy += t.LandY + y;
-                        n++;
-                    }
-                }
-            }
-            if (n == 0)
-            {
-                return tile;
-            }
-            var s = new CaveStampSettings { Facing = Math.Abs(sy) >= Math.Abs(sx) ? CaveFacing.South : CaveFacing.East, Width = 1 };
-            return CaveEntranceBuilder.FindFoot(_map, tile.X, tile.Y, s, EntranceOptions(0x0002), out Point foot, out _, 4) ? foot : tile;
-        }
-
         /// <summary>
         /// All entrances in the marked area (or the visible part of the map) built again with the cave stamp at the foot of
         /// the mountain – e.g. the entrances the Dragon rules made from the colour map. One undo step.
@@ -427,8 +419,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 return;
             }
             MapTemplate t = presets[i - 1];
-            Point anchor = PresetAnchor(t, _hover);
-            gz = _map.LandZ(anchor.X, anchor.Y);
+            Point anchor = CaveEntranceBuilder.PresetAnchor(_map, t, _hover, EntranceOptions(0x0002), out gz);
             at = CornerAtZ(anchor.X + 1, anchor.Y, gz);
             if (t.HasLand)
             {

@@ -1,4 +1,4 @@
-/***************************************************************************
+﻿/***************************************************************************
  *
  *  * Dragon Map Studio – map editor: stamps drawn once or as freehand pattern brush
  *  * (roads, rivers …), land / statics / both, live CGI preview around the mouse,
@@ -587,6 +587,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         }
 
         // ================================================================== live CGI preview while drawing
+
+        /// <summary>Undo / redo in the map editor: the live CGI shows the place that changed (built again).</summary>
+        private void LiveAt(Rectangle changed)
+        {
+            if (!changed.IsEmpty)
+            {
+                _livePin = new Point(changed.X + changed.Width / 2, changed.Y + changed.Height / 2);
+            }
+            MarkLiveDirty();
+        }
 
         private void MarkLiveDirty()
         {

@@ -410,6 +410,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                     isoView.Focus();
                 }
                 SetStatus($"CGI-Ansicht aktualisiert: Bereich {area.Width}×{area.Height} ab ({area.X}, {area.Y}) neu gebaut ({land.Count:N0} Land-Tiles geändert).");
+                ApplyEditorEntrances(area, false);
                 done?.Invoke();
             });
         }

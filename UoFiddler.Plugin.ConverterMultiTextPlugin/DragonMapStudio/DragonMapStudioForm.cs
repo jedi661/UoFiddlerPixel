@@ -806,8 +806,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 return;
             }
-            _history.Undo();
+            Rectangle undone = _history.Undo();
             AfterExternalEdit();
+            LiveAt(undone);
         }
 
         private void MnuRedo_Click(object sender, EventArgs e)
@@ -816,8 +817,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 return;
             }
-            _history.Redo();
+            Rectangle redone = _history.Redo();
             AfterExternalEdit();
+            LiveAt(redone);
         }
 
         private void AfterExternalEdit()
@@ -974,6 +976,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 IndexedBitmapIO.Save(path, _map, _rules.GetColors());
                 _staticsLayer.Save(StaticsLayer.PathFor(path));
+                SaveEditorEntrances(path);
                 _map.FilePath = path;
                 _map.Modified = false;
                 _settings.AddRecent(path);
