@@ -1,4 +1,4 @@
-/***************************************************************************
+﻿/***************************************************************************
  *
  *  * Dragon Map Studio – map editor and CGI view stay in step: both sides remember the area they changed (colour map:
  *  *  MapHistory.Edited, CGI map: MapData.Edited). When the tab is changed, the other side is brought up to date –
@@ -45,6 +45,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         {
             _history.Edited += r =>
             {
+                ThumbSoon();
                 if (_viewSyncing || !SyncPaired)
                 {
                     return;
@@ -56,6 +57,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 }
                 _editorPending = Grow(_editorPending, r);
                 UpdateSyncMarks();
+                if (_settings.SyncMode == 3)
+                {
+                    // "Sofort": a moment after the last edit / undo the CGI view is built again there
+                    _liveSync ??= NewLiveSyncTimer();
+                    _liveSync.Stop();
+                    _liveSync.Start();
+                }
             };
             _syncCgiButton = SyncButton();
             toolStripCgi.Items.Add(_syncCgiButton);
@@ -64,6 +72,47 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             _syncLastTab = tabMain.SelectedTab;
             WatchCgiMap();
             UpdateSyncMarks();
+        }
+
+        private Timer _liveSync;
+        private Timer _thumbTimer;
+
+        /// <summary>The overview picture of the CGI view a moment after a change (also undo / redo, in both views).</summary>
+        private void ThumbSoon()
+        {
+            if (_thumbTimer == null)
+            {
+                _thumbTimer = new Timer { Interval = 600 };
+                _thumbTimer.Tick += (s, e) =>
+                {
+                    if (_busy)
+                    {
+                        return;
+                    }
+                    _thumbTimer.Stop();
+                    UpdateCgiThumbnail();
+                };
+            }
+            _thumbTimer.Stop();
+            _thumbTimer.Start();
+        }
+
+        private Timer NewLiveSyncTimer()
+        {
+            var t = new Timer { Interval = 700 };
+            t.Tick += (s, e) =>
+            {
+                if (_busy)
+                {
+                    return; // try again with the next tick
+                }
+                t.Stop();
+                if (_settings.SyncMode == 3 && SyncPaired && !_editorPending.IsEmpty)
+                {
+                    SyncDirection(true, false);
+                }
+            };
+            return t;
         }
 
         /// <summary>Follows the changes of the current CGI map (called whenever the CGI map is set).</summary>
@@ -86,6 +135,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
 
         private void CgiMapEdited(Rectangle r)
         {
+            ThumbSoon();
             if (_viewSyncing || !SyncPaired)
             {
                 return;
@@ -117,7 +167,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             var dd = new ToolStripDropDownButton("⟳ " + L.T("Abgleich")) { Alignment = ToolStripItemAlignment.Right };
             var now = new ToolStripMenuItem(L.T("Jetzt abgleichen"));
             now.Click += (s, e) => SyncNow(true);
-            string[] modes = { "Beim Tab-Wechsel automatisch", "Beim Tab-Wechsel erst fragen", "Nur hinweisen (nichts von selbst)" };
+            string[] modes = { "Beim Tab-Wechsel automatisch", "Beim Tab-Wechsel erst fragen", "Nur hinweisen (nichts von selbst)", "Sofort (auch Rückgängig) – die CGI-Ansicht zieht gleich nach" };
             var items = new List<ToolStripMenuItem>();
             for (int i = 0; i < modes.Length; i++)
             {

@@ -8,7 +8,7 @@
 * **Mein Teil:** nur `UoFiddler.Plugin.ConverterMultiTextPlugin/DragonMapStudio/**` und die `.csproj` des Plugins. Am restlichen UoFiddler ändere ich nichts.
   * Alles bis einschließlich Commit `4120625` („New design“) stammt vom Besitzer selbst.
   * Alles danach stammt von Claude.
-* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 28.11.2026 – WorldForge 54“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
+* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 28.11.2026 – WorldForge 56“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
 * **Arbeitsweise:**
   * Antworten auf Deutsch.
   * Nach jeder Änderung `DragonMapStudio_Hoehleneingang.zip` im Repo-Hauptordner neu bauen.
@@ -203,8 +203,10 @@
 41. **Fix (Werkstatt 51)** `CaveEntranceBuilder.Stamp`: Berg-Felder neben beiden Rahmen (Reihe 1 = Rahmen-Höhe, Reihe 2 = Bogen-Höhe) werden genau gesetzt (auch abgesenkt) – vorher zogen hohe Nachbarn die O/S-Ecken von 01D5/01D6 (Ost 01D8/01D9) hoch → schwarze Löcher. Test: Eckenhöhen aller 01D3–01DB ≤ oben, 16 Fälle. Mitgelieferte Muster neu erzeugt.
 42. **Neu (Werkstatt 52)** `Core/CaveLog.cs` (Write: vorher aus `RecentSteps` + Old-Werten, Raster, `Check` = Ecken O/S/W > Tile + 12 und Eingangs-Tiles ohne Mund; Snapshot; Datei `SettingsFolder/Protokolle`). `IsoMapView.LogCave` nach Stempel / Ein-Klick / Muster / Entfernen / Nachbauen / Pinsel-Zug (Höhle, Eingang), `LogAreaNow`, `CaveLogging` (`StudioSettings.CaveLogging`). `CaveEntranceBuilder.CloseHoles` + `IsoMapView.CloseEntranceHoles`. Werkstatt-Reiter „Protokoll & Quellen“.
 43. **Fix (Werkstatt 53)** Aus dem Nutzer-Protokoll: Übergangs-Regeln (vermutlich gelernt) setzten Eingangs-Tiles in den Berg neben dem Eingang. `CaveEntranceBuilder.GuardTransitions` (Übergänge nach Stempel / Entfernen / Nachbauen: Berg- und Eingangs-Felder und neue Eingangs-Tiles zurück), `SuspiciousRules` → `CaveLog.RulesWarning` (Log + Protokoll), `CloseHoles`: Rahmen / Bogen ohne Mund (01DB / 0000–0002) in den 8 Nachbarn → Berg (Höhe bleibt). Test mit dem echten NACHHER-Raster: 10 Tiles zurück, Prüfung 0 / 0.
+44. **Neu (Werkstatt 54)** `DragonMapStudioForm.EditorCaves.cs`: `EditorEntrance` (X, Y, Pattern, Height) in `<Karte>.eingaenge.json`, Knopf neben `tsbCaveStamp2D`, Markierungen per `MapCanvas.OverlayPaint` / `MapToClient`, `NoteEditorEntrance` aus `MapCanvas_ToolClicked`, `ApplyEditorEntrances` nach `BuildCgiFromEditor` / `RebuildCgiArea` → `IsoMapView.ReplaceEntrance` (Remove + Stamp am Fuß bzw. `PlacePresetCore`, Übergänge geschützt). `StudioSettings.EditorEntrancePattern/Height`. Abgleich-Modus 3 „Sofort“ (Timer 700 ms), `ThumbSoon` (Übersicht nach jeder Änderung).
+45. **Fix (Werkstatt 55)** Kern: `CaveEntranceBuilder.PresetAnchor(..., out groundZ)` richtet am mittleren Mund aus (Feld davor = Fuß), `PlacePreset(keepMountain, groundZ)`, `ReplaceAt` (Remove + Stempel / Muster) – benutzt von `IsoMapView.ReplaceEntrance` und `ApplyEntrancesToPreview` (Live-CGI + V-Vorschau in `ShowPreviewWindow`). `MnuUndo/Redo` → `LiveAt`. `StudioSettings.PresetKeepMountain` ↔ `IsoMapView.PresetKeepMountain`.
 
-44. **Neu (WorldForge 54)**
+46. **Neu (WorldForge 56)**
     * **Welt-Generator WorldForge** als eigenes Teilprojekt in `DragonMapStudio/WorldForge/`.
     * Am Studio geändert: nur `DragonMapStudioForm.WorldForge.cs` (Menü, `TakeWorldForgeResult` speichert BMP + `.statics.bin` im Projektordner, `SetMap`, optional `StartBuild`), eine Zeile `InitWorldForge()` in `DragonMapStudioForm_Load`, der `.csproj`-Eintrag und `en.txt`.
     * **Phasen** `WfForge.Build`: `WfGround` (Formen Insel / Ring / Vulkan / Atoll mit Domain-Warp, Gebirgszug, See, Themen-Gelände, Strände, Mehrheits-Filter), `WfWater` (Dijkstra-Flüsse zum Meer, Lava, Schelf mit Wasser-Statics), `WfSettlements` (Städte mit Raster, Häuser aus `UoArtCache.Multi` 0x64–0x9F, Laternen / Planken über `BridgeKit.Find`, Hafen, MST-Wege, Brücken), `WfFlora` (Dragon-Item-Dateien je Gelände, Haine), `WfDungeons` (Eingänge 2×2, `Builders.Plan` im Dungeon-Bereich).
@@ -220,7 +222,7 @@
 
 ## Offen / als Nächstes
 
-* WorldForge 54 testen lassen: Fenster, Ziehen der Elemente, Auto-Vorschau, Bauen (F6), Übernehmen + MUL bauen; Häuser aus der echten multi.mul (passen die Größen?), Planken / Laternen aus der TileData, Wasser-Statics des Schelfs im Client; Dichte des Bewuchses nachstellen.
+* WorldForge 56 testen lassen: Fenster, Ziehen der Elemente, Auto-Vorschau, Bauen (F6), Übernehmen + MUL bauen; Häuser aus der echten multi.mul (passen die Größen?), Planken / Laternen aus der TileData, Wasser-Statics des Schelfs im Client; Dichte des Bewuchses nachstellen.
 
 * Werkstatt 42 testen lassen: Höhle mit Mausrad beim Malen, Eingang per Klick (Standard + gespeichert, Vorschau, Höhe), Anker gespeicherter Eingänge passt?
 

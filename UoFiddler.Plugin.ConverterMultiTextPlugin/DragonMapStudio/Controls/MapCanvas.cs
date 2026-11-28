@@ -655,6 +655,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
 
         public Point ScreenToMap(Point p) => new Point((int)Math.Floor(_originX + p.X / _zoom), (int)Math.Floor(_originY + p.Y / _zoom));
 
+        /// <summary>Drawn over the map (after the statics markers), e.g. the marks of the cave entrances.</summary>
+        public event Action<Graphics> OverlayPaint;
+
+        /// <summary>Map position → control pixels (for <see cref="OverlayPaint"/>).</summary>
+        public PointF MapToClient(double x, double y) => MapToScreen(x, y);
+
         private PointF MapToScreen(double x, double y) => new PointF((float)((x - _originX) * _zoom), (float)((y - _originY) * _zoom));
 
         // ------------------------------------------------------------------ painting
@@ -856,6 +862,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             }
 
             DrawStaticMarkers(g);
+            OverlayPaint?.Invoke(g);
 
             if (_cursor.X == -1 && _cursor.Y == -1)
             {

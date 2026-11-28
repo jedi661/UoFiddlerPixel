@@ -1455,7 +1455,21 @@ Beim Werkzeug **Höhle** oder **Eingang** öffnet sich das **Höhlen-Fenster** (
 * **Regel-Prüfung:** beim Laden der Regeln (und in jedem Protokoll) steht, welche Übergangs-Dateien Eingangs-Tiles 01D3–01DB setzen (außer cave-enti2mountain) und welche Gruppen-Paare sie benutzen – dort die Regel in „Regeln & Skripte“ ausschalten oder die Datei korrigieren.
 * **„🩹 Löcher am Eingang schließen“** erkennt diese Tiles jetzt genau: ein Rahmen- / Bogen-Tile gehört nur zu einem Eingang, wenn ein Mund (01DB oder 0002) direkt daneben liegt; alle anderen werden wieder Berg (Höhe bleibt). Getestet mit deinem NACHHER aus Protokoll 1: 10 Tiles wieder Berg, übrig bleibt genau der Eingang, Prüfung danach: 0 / 0. Für Eingänge aus dem Karten-Editor: Bereich markieren → Löcher schließen.
 
-## WorldForge – ganze Welten erzeugen (seit „WorldForge 54“)
+## Höhleneingänge im Karten-Editor wie in der CGI-Ansicht (seit „Werkstatt 54“)
+* Neben dem Werkzeug **Höhleneingang** (Karten-Editor-Leiste) gibt es den Knopf **„⛰ Eingang: …“**: welcher Eingang in die CGI-Karte kommt – **Höhlen-Stempel** (wie ein Klick in der CGI-Ansicht, Einstellungen der Höhlen-Werkstatt), eines deiner **Eingangs-Muster** (◆, mitgeliefert und eigene) oder **nur Farben** (Dragon-Regeln wie bisher). Dazu die **Höhe** (wie Umschalt + Mausrad).
+* Klick mit dem Werkzeug: die Farben wie bisher **und** eine Markierung (oranger Kreis, ab Zoom 2 mit Namen). Rechtsklick entfernt Eingang und Markierung. Die Markierungen werden neben der Karte gespeichert (`<Karte>.eingaenge.json`).
+* **Beim Bauen der CGI-Karte und beim Abgleich** wird an jeder Markierung der Eingang, den die Regeln aus den Farben gebaut haben, herausgenommen und durch den gewählten ersetzt – am Bergfuß, mit geschützten Übergängen, mit Protokoll. „⟳ Markierte Eingänge jetzt in die CGI-Karte setzen“ macht das sofort für alle.
+* **Abgleich „Sofort (auch Rückgängig)“** (Menü „⟳ Abgleich“): die CGI-Ansicht wird kurz nach jeder Änderung im Karten-Editor an der Stelle neu gebaut – auch nach Rückgängig / Wiederholen, ohne Tab-Wechsel.
+* **Kartenübersicht der CGI-Ansicht** zeichnet sich kurz nach jeder Änderung neu (auch Rückgängig / Wiederholen, in beiden Ansichten) – vorher erst beim nächsten Bauen.
+
+## Korrekturen „Werkstatt 55“ – Live-CGI und Höhen der Eingänge aus dem Karten-Editor
+* **Live-CGI (Karten-Editor) und Vorschau (V)** setzen die markierten Eingänge jetzt auch ein – du siehst beim Zeichnen schon den Eingang, wie er in die CGI-Karte kommt (vorher den Eingang der Dragon-Regeln: Mund nur wenige Z über dem Boden, z. B. 01DB@20 bei Boden 18 im Berg mit 35, oben 29 / 31 / 34).
+* **Rückgängig / Wiederholen im Karten-Editor** baut das Live-CGI an der geänderten Stelle sofort neu.
+* **Eingangs-Muster:** werden jetzt am **Mund** ausgerichtet (der Mund kommt direkt an die Bergwand, die Vorderreihe auf den Boden am Fuß) – vorher am Anker des Musters, der eine Reihe davor liegen konnte (das Muster saß dann eine Reihe zu hoch im Berg). Die Höhen gehen vom Boden am Fuß aus.
+* **„Muster: nur den Eingang setzen (Berg und Höhen der Karte bleiben)“** (Knopf „⛰ Eingang: …“, Standard an): vom Muster kommen nur die Eingangs-Reihen (oben, Mund, Rahmen, vorn) mit ihren Höhen über dem Boden und der Weg auf der Höhe der Karte; die Berg-Felder des Musters werden weggelassen, der Berg der Karte bleibt, daneben wird bündig gemacht. Aus = das ganze Muster mit seinem eigenen Berg. Gilt auch für den Ein-Klick in der CGI-Ansicht.
+* Getestet: Berg 35 / 50, Boden 18, Regel-Eingang mit Mund 20 → Stempel: Mund 40, oben 51, vorn 18, Prüfung 0 / 0; Muster „nur Eingang“: dieselben Höhen, 0 Berg-Felder in der Höhe verändert, Prüfung 0 / 0.
+
+## WorldForge – ganze Welten erzeugen (seit „WorldForge 56“)
 
 Menü **WorldForge → WorldForge öffnen …** öffnet den Welt-Generator. Er arbeitet in einem eigenen Fenster und hat seinen eigenen Ordner `WorldForge/`.
 
