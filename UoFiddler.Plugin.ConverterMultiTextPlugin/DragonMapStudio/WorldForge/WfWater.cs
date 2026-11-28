@@ -164,7 +164,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 rivers = Rivers(p, w, cancel, out lava);
             }
-            int shelf = s.ShelfWidth > 0 ? Shelf(p, w, rules, cancel) : 0;
+            int shelf = s.CoastMode == WfCoastMode.Shelf && s.ShelfWidth > 0 ? Shelf(p, w, rules, cancel) : 0;
             w.AddLog($"Wasser: {rivers} Flüsse, {lava} Lava-Ströme, {shelf:N0} Schelf-Tiles");
         }
 
@@ -532,6 +532,188 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 w.AddLog("Schelf: keine gültigen Wasser-Statics (Liste prüfen) – nur der Boden.");
             }
             return count;
+        }
+
+        // ------------------------------------------------------------------ coastline like CentrED#
+
+        [Flags]
+        private enum Dir : byte
+        {
+            None = 0,
+            North = 1 << 0,
+            Right = 1 << 1,
+            East = 1 << 2,
+            Down = 1 << 3,
+            South = 1 << 4,
+            Left = 1 << 5,
+            West = 1 << 6,
+            Up = 1 << 7
+        }
+
+        private static readonly (int dx, int dy, Dir d)[] Around =
+        {
+            (0, -1, Dir.North), (1, -1, Dir.Right), (1, 0, Dir.East), (1, 1, Dir.Down),
+            (0, 1, Dir.South), (-1, 1, Dir.Left), (-1, 0, Dir.West), (-1, -1, Dir.Up)
+        };
+
+        /// <summary>Edge statics of the CentrED# coastline tool: full match, allowed extra directions, ids.</summary>
+        private static readonly (Dir full, Dir partial, ushort[] ids)[] Edges =
+        {
+            (Dir.West, Dir.Left | Dir.Up, new ushort[] { 0x179D, 0x179E }),
+            (Dir.South, Dir.Left | Dir.Down, new ushort[] { 0x179F, 0x17A0 }),
+            (Dir.North, Dir.Up | Dir.Right, new ushort[] { 0x17A1, 0x17A2 }),
+            (Dir.East, Dir.Right | Dir.Down, new ushort[] { 0x17A3, 0x17A4 }),
+            (Dir.Left, Dir.None, new ushort[] { 0x17A5 }),
+            (Dir.Down, Dir.None, new ushort[] { 0x17A6 }),
+            (Dir.Up, Dir.None, new ushort[] { 0x17A7 }),
+            (Dir.Right, Dir.None, new ushort[] { 0x17A8 }),
+            (Dir.South | Dir.Left | Dir.West, Dir.Down | Dir.Up, new ushort[] { 0x17A9 }),
+            (Dir.West | Dir.Up | Dir.North, Dir.Left | Dir.Right, new ushort[] { 0x17AA }),
+            (Dir.North | Dir.Right | Dir.East, Dir.Down | Dir.Up, new ushort[] { 0x17AB }),
+            (Dir.East | Dir.Down | Dir.South, Dir.Left | Dir.Right, new ushort[] { 0x17AC })
+        };
+
+        private static readonly Dir[] SideUpEdge = { Dir.Left | Dir.West, Dir.Right | Dir.North };
+
+        private static bool Has(Dir d, Dir other) => (d & other) >= other;
+
+        /// <summary>
+        /// The coast like the coastline tool of CentrED# (used in the "Sundered Sea" video): every land tile that touches the water
+        /// gets a water static on the water line (edge piece by the directions of the water, plain water when the tile above is water)
+        /// and is lowered by its direction (−15 / −9 / −5 / −3), so the sand shows through and the coast blends over.
+        /// Afterwards Dragon's own water statics are switched off for this map (no double coast).
+        /// </summary>
+        public static int Coastline(WfProject p, WfWorld w, CancellationToken cancel)
+        {
+            WfWaterSettings s = p.Water;
+            int W = w.Width, H = w.Height, n = W * H;
+            int waterZ = s.CoastWaterZ;
+            bool full = w.Scale >= 0.999;
+            List<ushort> plain = WfProject.ParseIds(s.ShelfStatics).Where(WfValid.Static).ToList();
+            if (plain.Count == 0)
+            {
+                plain = new List<ushort> { 0x1797, 0x1798, 0x1799, 0x179A, 0x179B, 0x179C };
+            }
+            bool IsWater(int x, int y) => w.InBounds(x, y) && w.IsWater(y * W + x);
+
+            Dir DirsOf(int x, int y)
+            {
+                Dir d = Dir.None;
+                foreach (var (dx, dy, dir) in Around)
+                {
+                    if (!w.InBounds(x + dx, y + dy))
+                    {
+                        return Dir.None;
+                    }
+                    if (IsWater(x + dx, y + dy))
+                    {
+                        d |= dir;
+                    }
+                }
+                return d;
+            }
+
+            var coast = new List<(int i, Dir dirs, Dir ctxDirs, bool ctxWater)>();
+            for (int y = 1; y < H - 1; y++)
+            {
+                if ((y & 127) == 0)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                }
+                for (int x = 1; x < W - 1; x++)
+                {
+                    int i = y * W + x;
+                    if (!w.IsLand(i) || w.Alt[i] > s.CoastMaxLandZ || (w.Flags[i] & (WfFlag.Protected | WfFlag.Building)) != 0)
+                    {
+                        continue;
+                    }
+                    Dir dirs = DirsOf(x, y);
+                    if (dirs == Dir.None)
+                    {
+                        continue;
+                    }
+                    // the tile above (north west) decides the piece, because of the height difference
+                    Dir ctx = DirsOf(x - 1, y - 1);
+                    coast.Add((i, dirs, ctx, IsWater(x - 1, y - 1)));
+                }
+            }
+            int edges = 0, plainCount = 0;
+            var ringSet = new HashSet<int>();
+            foreach (var (i, dirs, ctx0, ctxWater0) in coast)
+            {
+                int x = i % W, y = i / W;
+                float z = w.Alt[i];
+                if (Has(dirs, Dir.West | Dir.Up | Dir.North) || (!Has(dirs, Dir.Up) && SideUpEdge.Any(e => Has(dirs, e))))
+                {
+                    z = waterZ - 10;
+                }
+                else if (dirs == Dir.Up)
+                {
+                    z = waterZ;
+                }
+                else if (Has(dirs, Dir.Up) || SideUpEdge.Any(e => e == dirs))
+                {
+                    z = waterZ - 4;
+                }
+                else if (dirs == Dir.Left || dirs == Dir.Right)
+                {
+                    z = waterZ + 2;
+                }
+                w.Alt[i] = z;
+                ringSet.Add(i);
+
+                Dir ctx = ctx0;
+                bool ctxWater = ctxWater0;
+                if (Has(ctx, Dir.Up) || SideUpEdge.Any(e => e == ctx || e == dirs))
+                {
+                    ctx = dirs;
+                    ctxWater = false;
+                }
+                ushort id = 0;
+                if (ctxWater)
+                {
+                    id = plain[WfMath.Hash(p.Seed + 61, x, y) % plain.Count];
+                    plainCount++;
+                }
+                else
+                {
+                    foreach (var (fullMatch, partial, ids) in Edges)
+                    {
+                        if (Has(ctx, fullMatch) && (ctx & ~(fullMatch | partial)) == Dir.None)
+                        {
+                            ushort[] ok = ids.Where(WfValid.Static).ToArray();
+                            if (ok.Length > 0)
+                            {
+                                id = ok[WfMath.Hash(p.Seed + 67, x, y) % ok.Length];
+                                edges++;
+                            }
+                            break;
+                        }
+                    }
+                }
+                if (id == 0 && z < waterZ)
+                {
+                    // lowered below the water line but no edge piece fits: plain water, so no hole shows
+                    id = plain[WfMath.Hash(p.Seed + 61, x, y) % plain.Count];
+                    plainCount++;
+                }
+                if (id != 0 && full)
+                {
+                    w.Statics.Add(new LayerStatic { X = x, Y = y, Dz = waterZ, Absolute = true, Id = id });
+                }
+            }
+            if (s.CoastClearPlants && full && ringSet.Count > 0)
+            {
+                var keep = new HashSet<ushort>(plain.Concat(Edges.SelectMany(e => e.ids)));
+                int removed = w.Statics.RemoveAll(st => !st.Absolute && ringSet.Contains(st.Y * W + st.X) && !keep.Contains(st.Id));
+                if (removed > 0)
+                {
+                    w.AddLog($"Küste: {removed:N0} Pflanzen auf der Küsten-Reihe entfernt");
+                }
+            }
+            w.CoastRing = ringSet;
+            w.AddLog($"Küste (wie CentrED): {coast.Count:N0} Küsten-Tiles abgesenkt, {edges:N0} Kanten-Statics, {plainCount:N0} Wasser-Statics auf Z {waterZ}");
+            return coast.Count;
         }
 
         /// <summary>Mask → water edge statics from the static transition rules of the water group (as Dragon builds coasts).</summary>

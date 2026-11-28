@@ -84,6 +84,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                         case "SmoothCoast": o.SmoothCoast = bool.TryParse(value, out bool c) && c; break;
                         case "CoastWaterStaticIds": if (value.Length > 0) { o.CoastWaterStaticIds = value; } break;
                         case "WaterSurfaceZ": if (int.TryParse(value, out int z)) { o.WaterSurfaceZ = z; } break;
+                        case "SkipStaticTransitionGroups": o.SkipStaticTransitionGroups = value; break;
+                        case "ExtraHeightsAfterTransitions": o.ExtraHeightsAfterTransitions = bool.TryParse(value, out bool h) && h; break;
                     }
                 }
                 Log($"WorldForge-Karte: Küsten-Einstellungen aus {Path.GetFileName(hint)} (Küsten-Profil {(o.CoastProfile ? "an" : "aus")}).");
@@ -114,7 +116,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             // build hints next to the map: every later build of this map (also via the 'Bauen' tab) uses the WorldForge coast
             var probe = new BuildOptions();
             adjustBuild?.Invoke(probe);
-            File.WriteAllText(HintPath(path), $"CoastProfile={probe.CoastProfile}\nCoastWaterStatics={probe.CoastWaterStatics}\nSmoothCoast={probe.SmoothCoast}\nCoastWaterStaticIds={probe.CoastWaterStaticIds}\nWaterSurfaceZ={probe.WaterSurfaceZ}\n");
+            File.WriteAllText(HintPath(path), $"CoastProfile={probe.CoastProfile}\nCoastWaterStatics={probe.CoastWaterStatics}\nSmoothCoast={probe.SmoothCoast}\nCoastWaterStaticIds={probe.CoastWaterStaticIds}\nWaterSurfaceZ={probe.WaterSurfaceZ}\nSkipStaticTransitionGroups={probe.SkipStaticTransitionGroups}\nExtraHeightsAfterTransitions={probe.ExtraHeightsAfterTransitions}\n");
             map.FilePath = path;
             map.Modified = false;
             SetMap(map);

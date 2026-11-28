@@ -169,6 +169,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Category("6 Küste"), DisplayName("Ufer-Statics feste Höhe"), Description("Statics der Wasser-Übergänge (water2x / x2water) auf eine feste Höhe setzen.")]
         public bool CoastStaticFixed { get; set; } = true;
 
+        /// <summary>Static transitions of these groups (hex, e.g. "02") are not applied – WorldForge sets its own coast statics.</summary>
+        [Browsable(false)]
+        public string SkipStaticTransitionGroups { get; set; } = string.Empty;
+
+        /// <summary>Set the heights of the height layer again after the map transitions / unevenness / coast (WorldForge coastline: exact z).</summary>
+        [Browsable(false)]
+        public bool ExtraHeightsAfterTransitions { get; set; }
+
         [Category("6 Küste"), DisplayName("Ufer-Statics Höhe"), Description("Feste Höhe der Ufer-Statics (Original map0: 1796, 17a9, 17ab, 179f … liegen auf -5 = Wasserhöhe).")]
         public int CoastStaticZ { get; set; } = -5;
 
@@ -396,6 +404,22 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 _log($"Küste geglättet: {smoothed:N0} Tile-Höhen angepasst.");
             }
 
+            if (_o.ExtraHeightsAfterTransitions && _o.ExtraHeights != null && _o.ExtraHeights.Count > 0)
+            {
+                int srcW = source.Width;
+                long again = 0;
+                foreach (KeyValuePair<int, (sbyte z, ushort colour)> kv in _o.ExtraHeights)
+                {
+                    int x = kv.Key % srcW, y = kv.Key / srcW;
+                    if (x < _w && y < _h && map.Pixels[y * _w + x] == kv.Value.colour && _z[y * _w + x] != kv.Value.z)
+                    {
+                        _z[y * _w + x] = kv.Value.z;
+                        again++;
+                    }
+                }
+                _log($"Höhen-Ebene nach den Übergängen: {again:N0} Zellen wieder auf ihre genaue Höhe.");
+            }
+
             bool layerOnly = _o.ExtraStaticsComplete && _o.ExtraStatics != null && _o.ExtraStatics.Count > 0;
             if (layerOnly)
             {
@@ -560,8 +584,23 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         private List<CompiledRule> Compile(TransitionLayer layer)
         {
             var list = new List<CompiledRule>();
+            var skip = new HashSet<int>();
+            if (layer == TransitionLayer.Static)
+            {
+                foreach (string t in (_o.SkipStaticTransitionGroups ?? string.Empty).Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (HexList.TryParseHexAddress(t, out int g))
+                    {
+                        skip.Add(g);
+                    }
+                }
+            }
             foreach (TransitionRule r in _rules.Transitions.Where(t => t.Enabled && t.Layer == layer))
             {
+                if (skip.Count > 0 && (skip.Contains(r.GroupA) || skip.Contains(r.GroupB)))
+                {
+                    continue;
+                }
                 TransitionFile f = _rules.FindTransitionFile(r.File);
                 if (f == null)
                 {

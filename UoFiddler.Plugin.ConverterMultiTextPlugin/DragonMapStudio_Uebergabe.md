@@ -8,7 +8,7 @@
 * **Mein Teil:** nur `UoFiddler.Plugin.ConverterMultiTextPlugin/DragonMapStudio/**` und die `.csproj` des Plugins. Am restlichen UoFiddler ändere ich nichts.
   * Alles bis einschließlich Commit `4120625` („New design“) stammt vom Besitzer selbst.
   * Alles danach stammt von Claude.
-* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 58“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
+* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 59“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
 * **Arbeitsweise:**
   * Antworten auf Deutsch.
   * Nach jeder Änderung `DragonMapStudio_Hoehleneingang.zip` im Repo-Hauptordner neu bauen.
@@ -248,8 +248,26 @@
     * `<karte>.worldforge.txt` neben der übernommenen Karte; `StartBuild` → `ApplyWorldForgeHints` setzt Küsten-Profil, Wasser-Statics und Glätten auch beim normalen Bauen.
     * `WfLearn.ExtractTowns`: Gebäude-Gebiete (Tiles mit ≥ 3 Statics in 16er-Zellen) → Vorlagen. Dafür gibt es eine Frage nach „Stil lernen“.
 
+49. **Neu (WorldForge 59)**
+    * **Küste wie CentrED#** (`WfWater.Coastline`, Port des `CoastlineTool` aus kaczy93/centredsharp):
+      * Land-Tiles am Wasser: Richtungen der Wasser-Nachbarn (N, Right, E, Down, S, Left, W, Up), Kontext-Tile NW.
+      * Absenken auf −15 / −9 / −5 / −3, Static auf −5: Kanten 179d–17ac nach Tabelle, Wasser 1797–179c, wenn das Kontext-Tile Wasser ist oder abgesenkt ohne Kante.
+      * Pflanzen der Reihe werden entfernt; die Reihe steht in `WfWorld.CoastRing`.
+      * Modus `WfWaterSettings.CoastMode` (CentrEd ab Werk, Shelf, Dragon).
+    * **Compiler:** neue Optionen, beide ab Werk aus:
+      * `SkipStaticTransitionGroups` (hex, in `Compile` für Static-Regeln),
+      * `ExtraHeightsAfterTransitions` (Höhen-Ebene nach Land-Übergängen / Unebenheit / Küste noch einmal setzen).
+
+      Beide werden über `<karte>.worldforge.txt` gesetzt.
+    * **Korrektur-Lauf** `WfFix.Run`: `MapFixer.Fix` auf der Farbkarte der Welt, Änderungen zurück in die Welt (Gelände aus der Gruppe, Höhe aus der Farbe), `WfWorld.Fixed`, Protokoll je `MapFixEntry`. Läuft vor der Küstenlinie. Einstellungen in `WfFixSettings`. Die Vorschau „Korrekturen zeigen“ färbt korrigierte Tiles magenta und die Küste türkis.
+    * **Test** (1024², echter Compiler, MUL gelesen):
+      * 14 967 Küsten-Tiles, 97 % genau auf der geplanten Höhe,
+      * 9 429 Küsten-Statics, kein Tile mit doppeltem Wasser-Static,
+      * Korrektur-Lauf 16 717 Tiles (Streifen, Brücken, Sumpf, Berg-Höhe, Sprünge).
+
 ## Offen / als Nächstes
 
+* WorldForge 59 testen lassen: CentrED-Küste im Client (Kanten passend, Sand scheint durch, nichts unter dem Land), Korrektur-Lauf (Berge, Übergänge), 'Korrekturen zeigen'.
 * WorldForge 58 testen lassen: Küsten im Client (Ufer-Kanten 17xx richtig gedreht? keine 'UNUSED' mehr?), Strand-/Seetang-Deko (Namen-Suche in der echten TileData), Felucca laden + Stil lernen (Laufzeit, Muster sinnvoll?), Vorlage aus Felucca in einen Archipel setzen, Bereiche (Strg + Ziehen).
 * WorldForge 56 testen lassen: Fenster, Ziehen der Elemente, Auto-Vorschau, Bauen (F6), Übernehmen + MUL bauen; Häuser aus der echten multi.mul (passen die Größen?), Planken / Laternen aus der TileData, Wasser-Statics des Schelfs im Client; Dichte des Bewuchses nachstellen.
 

@@ -71,6 +71,25 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 59“: Küste wie CentrED#, Korrektur-Lauf
+
+### Küste wie das Coastline-Werkzeug von CentrED#
+Das Video ist mit CentrED# gemacht. Dessen Coastline-Werkzeug ist in WorldForge nachgebaut (Wasser ▸ Küsten-Art = CentrED, ab Werk):
+* **Statics:** Jede Land-Kachel am Wasser (der Strandrand) bekommt ein Wasser-Static auf Z −5. Ob Kante (179d–17ac) oder Wasser-Fläche (1797–179c), hängt davon ab, in welchen Richtungen Wasser liegt.
+* **Absenken:** Die Kachel wird je nach Richtung auf −15, −9, −5 oder −3 abgesenkt. Der Sand scheint durch das Wasser, und die Küste blendet über.
+* **Aufräumen:** Pflanzen auf dieser Reihe werden entfernt. Klippen bleiben, wie sie sind.
+* **Beim Bauen bleiben aus:** das Küsten-Profil des Compilers und Dragons Wasser-Statics (Water2x / x2Water), damit es keine doppelte Küste gibt. Die genauen Höhen werden nach den Land-Übergängen noch einmal gesetzt. Das gilt auch beim Bauen über den Reiter „Bauen“.
+
+### Korrektur-Lauf (wie im Video: noch einmal über die Karte)
+Am Ende geht WorldForge mit der Dragon-Reparatur über die ganze Welt und behebt:
+* Einzel-Tiles und 1-Tile-Streifen,
+* Gruppen ohne Übergang (es wird eine Brücken-Gruppe eingesetzt),
+* Sumpf ohne Gras drumherum,
+* Berge, die nicht wie Berge ansteigen (Höhe steigt in Ringen),
+* zu große Höhensprünge.
+
+Das Protokoll nennt je Art die Anzahl und Beispiel-Koordinaten. Mit **„Korrekturen zeigen“** färbt die Vorschau korrigierte Tiles magenta und die Küstenlinie türkis.
+
 ## Neu in „WorldForge 57“: Küsten, Bereiche, UO-Karten lernen, Vorlagen
 
 ### Küsten wie in der Galerie

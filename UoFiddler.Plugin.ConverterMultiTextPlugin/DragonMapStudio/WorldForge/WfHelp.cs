@@ -65,14 +65,20 @@ GRUNDLAGE (Reiter 'Welt & Phasen')
  Aktuelle Karte  die in Dragon Map Studio offene Karte (Farben → Gelände; unbekannte Farben bleiben).
                  Flüsse, Städte, Wege, Bewuchs und Höhlen kommen darauf – das eigene Gemalte bleibt.
 
-KÜSTEN (seit WorldForge 58)
- Sandstrand flach bis Z 0 am Wasser, davor Flachwasser (Schelf): Sand-Boden auf Z −8, darüber Wasser-Statics auf Z −5,
- nur vor Sandstränden. Die Statics wählt WorldForge wie Dragon: Ufer-Kanten (17xx) aus der Wasser-Übergangsregel der
- Dragon-Regeln (Water2x.txt, 8 Nachbarn), in der Fläche 1797–179c.
+KÜSTEN (seit WorldForge 59: wie das Coastline-Werkzeug von CentrED#)
+ Jede Land-Kachel am Wasser (Strandrand) bekommt ein Wasser-Static auf Z −5: Kante 179d–17ac je nach Richtung des
+ Wassers, sonst 1797–179c. Die Kachel wird nach Richtung abgesenkt (−15 / −9 / −5 / −3), der Sand scheint durch und
+ die Küste blendet über. Pflanzen auf dieser Reihe werden entfernt. Klippen (Land über 'nur bis Land-Höhe') bleiben.
+ Beim Bauen bleiben für diese Welt aus: Küsten-Profil des Compilers, Dragons Wasser-Statics (Water2x / x2Water),
+ und die genauen Höhen werden nach den Land-Übergängen noch einmal gesetzt (Datei <karte>.worldforge.txt).
+ Andere Küsten-Arten: 'Flachwasser-Schelf' (breit, Sand unter Wasser) oder 'Nur Dragon'.
  PRÜFUNG: jedes Static, das es im Client nicht gibt ('unused' / ohne Grafik), wird am Ende entfernt (Protokoll).
- 'Küste beim MUL-Bau' = WorldForge: das Küsten-Profil des Studio-Compilers (Meeresgrund 0064 auf −15) bleibt für
- diese Welt aus – auch beim späteren Bauen über den Reiter 'Bauen' (Datei <karte>.worldforge.txt neben der Karte).
- Deko: Treibholz, Muscheln, trockenes Gras, Steine am Strand; Seetang / Korallen im Flachwasser (Namen in der TileData).
+
+KORREKTUR-LAUF (wie im Video: noch einmal über die Karte)
+ Am Ende geht WorldForge mit der Dragon-Reparatur über die ganze Welt: Einzel-Tiles / 1-Tile-Streifen, Gruppen ohne
+ Übergang (Brücken-Gruppe), Sumpf mit Gras umgeben, Berge zu Bergen (Höhe steigt in Ringen), zu große Sprünge.
+ Das Protokoll nennt je Art die Anzahl und Beispiel-Koordinaten. 'Korrekturen zeigen' färbt in der Vorschau
+ korrigierte Tiles magenta und die Küstenlinie türkis. Einstellungen: Welt & Phasen ▸ Korrektur-Lauf.
 
 BEREICHE MARKIEREN (Strg + Ziehen in der Vorschau, dann Rechtsklick in die Auswahl)
  Bereich: neu würfeln (nur dort anderer Seed, Küste bleibt), Bewuchs entfernen, alle Statics entfernen, zu Meer,

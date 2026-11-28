@@ -46,6 +46,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         private readonly ToolStripStatusLabel _pos = new ToolStripStatusLabel { Width = 120 };
         private readonly ToolStripComboBox _view = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150 };
         private readonly ToolStripButton _auto = new ToolStripButton("Auto-Vorschau") { CheckOnClick = true, Checked = true };
+        private readonly ToolStripButton _showFixes = new ToolStripButton("Korrekturen zeigen") { CheckOnClick = true, ToolTipText = "Magenta = vom Korrektur-Lauf geändert, Türkis = Küstenlinie (abgesenkt, Wasser-Statics)." };
         private readonly ToolStripDropDownButton _phases = new ToolStripDropDownButton("Phasen");
         private readonly ToolStripButton _cancel = new ToolStripButton("Abbrechen") { Enabled = false };
         private ToolStripButton _take;
@@ -189,6 +190,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             viewBar.Items.Add(_view);
             var showFeatures = new ToolStripButton("Elemente zeigen") { CheckOnClick = true, Checked = true };
             showFeatures.CheckedChanged += (s, e) => { _preview.ShowFeatures = showFeatures.Checked; _preview.Invalidate(); };
+            _showFixes.CheckedChanged += (s, e) => RenderWorld();
+            viewBar.Items.Add(_showFixes);
             viewBar.Items.Add(showFeatures);
             var grid = new ToolStripButton("Raster 512") { CheckOnClick = true };
             grid.CheckedChanged += (s, e) => { _preview.ShowGrid = grid.Checked; _preview.Invalidate(); };
@@ -1063,7 +1066,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             try
             {
                 _preview.SetMapSize(_world.Scale >= 0.999 ? _world.Width : _project.Width, _world.Scale >= 0.999 ? _world.Height : _project.Height);
-                _preview.SetImage(WfForge.Render(_world, view, palette, _worldMap, 2400));
+                _preview.SetImage(WfForge.Render(_world, view, palette, _worldMap, 2400, _showFixes.Checked));
             }
             catch (Exception ex)
             {
@@ -1085,10 +1088,20 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             try
             {
                 WfWaterSettings water = _project.Water;
-                string ids = string.Join(" ", WfProject.ParseIds(water.ShelfStatics).Distinct().Select(i => i.ToString("x4")));
+                string ids = string.Join(" ", WfProject.ParseIds(water.ShelfStatics).Where(WfValid.Static).Distinct().Select(i => i.ToString("x4")));
+                string waterGroup = _project.Groups.DeepWater.ToString("x2");
                 _result(_worldMap.Clone(), WfForge.ToLayer(_world, _worldMap, _rules(), _project), SafeName(_project.Name), build, o =>
                 {
-                    if (water.CompilerCoast == WfCompilerCoast.WorldForge)
+                    if (water.CoastMode == WfCoastMode.CentrEd)
+                    {
+                        // WorldForge set the coast (statics on the beach edge, lowered land): no compiler coast, no Dragon water statics
+                        o.CoastProfile = false;
+                        o.CoastWaterStatics = false;
+                        o.SmoothCoast = false;
+                        o.SkipStaticTransitionGroups = waterGroup;
+                        o.ExtraHeightsAfterTransitions = true;
+                    }
+                    else if (water.CoastMode == WfCoastMode.Shelf || water.CompilerCoast == WfCompilerCoast.WorldForge && water.CoastMode != WfCoastMode.Dragon)
                     {
                         o.CoastProfile = false;
                         o.CoastWaterStatics = false;

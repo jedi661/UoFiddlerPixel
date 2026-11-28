@@ -359,6 +359,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         }
     }
 
+    public enum WfCoastMode
+    {
+        [Description("Küstenlinie wie CentrED (Wasser-Statics auf dem Strandrand, Land abgesenkt)")] CentrEd,
+        [Description("Flachwasser-Schelf (Sand unter Wasser-Statics, breit)")] Shelf,
+        [Description("Nur Dragon (Compiler-Küste wie bisher)")] Dragon
+    }
+
     public enum WfCompilerCoast
     {
         [Description("WorldForge (Compiler-Küste aus)")] WorldForge,
@@ -418,6 +425,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DisplayName("Ufer-Breite (Sand)")] public int BankWidth { get; set; } = 2;
         [DisplayName("Mäander (0..1)"), Description("Wie stark der Fluss schlängelt.")] public double Meander { get; set; } = 0.6;
         [DisplayName("See an der Quelle"), Description("Kleiner Bergsee am Anfang jedes Flusses.")] public bool SourceLakes { get; set; } = true;
+        [DisplayName("Küsten-Art"), Description("CentrED = wie das Coastline-Werkzeug von CentrED# (das Video): die äußerste Land-Reihe am Strand bekommt Wasser-Statics auf Z −5 (Kanten 179d–17ac je Richtung, sonst 1797–179c) und wird nach Richtung abgesenkt (−15 / −9 / −5 / −3) – der Sand scheint durch, die Küste blendet über. Schelf = breiter Sand unter Wasser-Statics. Dragon = nur die Compiler-Küste.")]
+        public WfCoastMode CoastMode { get; set; } = WfCoastMode.CentrEd;
+        [DisplayName("Küste: Wasser-Höhe (Z)"), Description("Höhe der Wasseroberfläche / der Küsten-Statics (CentrED: −5).")] public int CoastWaterZ { get; set; } = -5;
+        [DisplayName("Küste: nur bis Land-Höhe"), Description("Höhere Küsten (Klippen) bleiben, wie sie sind.")] public int CoastMaxLandZ { get; set; } = 12;
+        [DisplayName("Küste: Pflanzen weg"), Description("Pflanzen auf der Küsten-Reihe entfernen (CentrED: 'Overwrite Existing Objects').")] public bool CoastClearPlants { get; set; } = true;
         [DisplayName("Schelf-Breite (Tiles)"), Description("Flachwasser vor Sandstränden: Sand-Boden mit Wasser-Statics darüber (wie in der Galerie / im Video). 0 = aus.")] public int ShelfWidth { get; set; } = 6;
         [DisplayName("Schelf: Wasser-Statics"), Description("Statics (hex, mit Komma), zufällig gewählt. Ab Werk die Wasser-Statics 1797–179c (wie Dragon). Die Ufer-Kanten kommen aus den Wasser-Übergängen der Dragon-Regeln. IDs, die es im Client nicht gibt, werden übersprungen.")] public string ShelfStatics { get; set; } = "1797,1798,1799,179a,179b,179c";
         [DisplayName("Schelf: Wasser-Höhe (Z)"), Description("Höhe der Wasser-Statics (Video: −5).")] public int ShelfStaticZ { get; set; } = -5;
@@ -529,6 +541,22 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public override string ToString() => "Höhlen & Dungeons";
     }
 
+    [TypeConverter(typeof(ExpandableObjectConverter))]
+    public sealed class WfFixSettings
+    {
+        [DisplayName("Korrektur-Lauf"), Description("Am Ende über die ganze Welt gehen und Fehler beheben (Dragon-Reparatur: dünne Streifen, fehlende Übergänge, Sumpf mit Gras umgeben, Berg-Profil, zu steile Stufen). Jede korrigierte Stelle wird markiert ('Korrekturen zeigen').")]
+        public bool Enabled { get; set; } = true;
+        [DisplayName("Dünne Streifen entfernen")] public bool RemoveThin { get; set; } = true;
+        [DisplayName("Fehlende Übergänge überbrücken")] public bool BridgeMissing { get; set; } = true;
+        [DisplayName("Berge zu Bergen (Profil)"), Description("Berge steigen in Ringen an (Höhen je Ring unten).")] public bool MountainProfile { get; set; } = true;
+        [DisplayName("Berg-Höhen je Ring")] public string MountainHeights { get; set; } = "20 30 50 60 65 70 80 90";
+        [DisplayName("Stufen begrenzen"), Description("Zu steile Stufen zwischen Nachbarn glätten.")] public bool LimitSteps { get; set; } = true;
+        [DisplayName("Größte Stufe")] public int MaxStep { get; set; } = 10;
+        [DisplayName("Größte Stufe im Berg")] public int MaxMountainStep { get; set; } = 20;
+        [DisplayName("Umgeben-Regeln"), Description("Gruppe:Rand-Gruppe:Breite (hex), z. B. 18:00:2 = Sumpf mit 2 Tiles Gras umgeben.")] public string SurroundRules { get; set; } = "18:00:2";
+        public override string ToString() => Enabled ? "an" : "aus";
+    }
+
     /// <summary>A WorldForge project (saved as *.worldforge.json).</summary>
     public sealed class WfProject
     {
@@ -558,6 +586,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [Category("3 Phasen"), DisplayName("Orte & Wege")] public WfSettlementSettings Settlements { get; set; } = new WfSettlementSettings();
         [Category("3 Phasen"), DisplayName("Bewuchs")] public WfFloraSettings Flora { get; set; } = new WfFloraSettings();
         [Category("3 Phasen"), DisplayName("Höhlen & Dungeons")] public WfDungeonSettings Dungeons { get; set; } = new WfDungeonSettings();
+        [Category("3 Phasen"), DisplayName("Korrektur-Lauf")] public WfFixSettings Fix { get; set; } = new WfFixSettings();
         [Category("4 Dragon"), DisplayName("Gruppen")] public WfGroupMap Groups { get; set; } = new WfGroupMap();
 
         [Browsable(false)] public List<WfFeature> Features { get; set; } = new List<WfFeature>();
@@ -579,6 +608,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             p.Flora.Rules ??= WfFloraSettings.DefaultRules();
             p.Dungeons ??= new WfDungeonSettings();
             p.Groups ??= new WfGroupMap();
+            p.Fix ??= new WfFixSettings();
             p.Features ??= new List<WfFeature>();
             return p;
         }
