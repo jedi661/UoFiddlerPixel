@@ -1494,6 +1494,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
 
         private bool _pasteGhost;
         private int _strokeZ;
+        private Point _strokeStartTile;
 
         /// <summary>Cells painted by the current cave entrance stroke (their height is the stroke height + pattern offset).</summary>
         private readonly HashSet<int> _strokeCells = new HashSet<int>();
@@ -1628,6 +1629,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 BeginBrushStroke(tile);
                 _map.BeginLand();
                 _landStroke = true;
+                _strokeStartTile = tile;
                 _lastLandTile = new Point(-1, -1);
                 _strokeZ = Tool == IsoTool.Cave && CaveUseTargetHeight ? TargetHeight : _map.LandZ(tile.X, tile.Y);
                 _strokeCells.Clear();
@@ -1811,6 +1813,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 EndBrushStroke();
                 int n = _map.EndLand();
                 _map.StrokeGroup = 0;
+                if (Tool == IsoTool.CaveEntrance || Tool == IsoTool.Cave)
+                {
+                    LogCave(Tool == IsoTool.Cave ? "Höhlen-Pinsel (Zug)" : "Eingang-Pinsel (Zug)", _strokeStartTile,
+                        Tool == IsoTool.Cave
+                            ? $"Boden {string.Join(" ", (CaveFloorIds ?? Array.Empty<ushort>()).Select(i => i.ToString("X4")))}, Boden-Höhe z {_strokeZ}, Wand-Höhe +{CaveWallHeight}, Rand → Wand {CaveRaiseWalls}"
+                            : $"Mund {CaveEntranceFillId:X4} auf Boden z {_strokeZ} + {CaveEntranceMouthHeight}, Vorderkante unsichtbar {CaveEntranceFrontNoDraw}, Regeln: " +
+                              (CaveEntrancePatterns != null && CaveEntrancePatterns.Count > 0 ? $"{CaveEntrancePatterns.Count} Muster aus cave-enti2mountain.txt" : "eingebaute Kopie von cave-enti2mountain.txt"),
+                        n);
+                }
                 if (n > 0)
                 {
                     MapChanged?.Invoke(this, EventArgs.Empty);
@@ -2483,9 +2494,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             Rectangle r = CaveEntranceBuilder.Remove(_map, x, y, MountainTiles(), EntranceOptions(0x0002).IsMountain, _rnd, out string message);
             if (!r.IsEmpty && LandTransitions != null && (CaveStamp?.Transitions ?? true))
             {
-                LandTransitions.Apply(_map, r, _rnd);
+                CaveEntranceBuilder.GuardTransitions(_map, r, () => LandTransitions.Apply(_map, r, _rnd), EntranceOptions(0x0002).IsMountain);
             }
             int n = _map.EndLand();
+            LogCave("Eingang entfernen", new Point(x, y), message, n);
             Refresh(true);
             if (n > 0)
             {
@@ -2530,6 +2542,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             return CgiAreaAnalyzer.Analyze(_map, _area, EntranceOptions(0x0002).IsMountain, _map.Source);
         }
 
+        /// <summary>Fields the guarded transitions took back at the last stamp (for the protocol).</summary>
+        private int _guarded;
+
         public void PlaceCaveStamp(int x, int y, Point? dragEnd)
         {
             if (!_map.InBounds(x, y))
@@ -2537,13 +2552,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 return;
             }
             _map.BeginLand();
+            _guarded = 0;
             CaveStampSettings settings = CaveStamp ?? new CaveStampSettings();
             CaveStampResult res = CaveEntranceBuilder.Stamp(_map, x, y, settings, EntranceOptions(0x0002), _rnd, dragEnd);
             if (res.Ok && settings.Transitions && LandTransitions != null)
             {
-                LandTransitions.Apply(_map, res.Region, _rnd);
+                _guarded = CaveEntranceBuilder.GuardTransitions(_map, res.Region, () => LandTransitions.Apply(_map, res.Region, _rnd), EntranceOptions(0x0002).IsMountain);
             }
             int n = _map.EndLand();
+            LogCave(Tool == IsoTool.CaveEntrance ? "Eingang ein Klick (Standard = Stempel)" : dragEnd != null ? "Höhlen-Stempel gezogen" : "Höhlen-Stempel Klick", new Point(x, y),
+                StampDetails(settings) + (dragEnd is Point de ? $"\r\nGezogen bis ({de.X}, {de.Y})" : string.Empty) + $"\r\nErgebnis: {res.Message} Richtung {res.Facing}, Boden {res.GroundZ}, Bereich {res.Region}" +
+                (_guarded > 0 ? $"\r\nÜbergänge: {_guarded} Änderungen an Berg / Eingang zurückgenommen (die Regeln wollten dort Eingangs-Tiles oder anderen Berg setzen)" : string.Empty), n);
             Refresh(true);
             if (n > 0)
             {

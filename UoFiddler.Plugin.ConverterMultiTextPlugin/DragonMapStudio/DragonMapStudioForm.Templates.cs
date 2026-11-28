@@ -146,6 +146,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             int mountain = _settings?.Generator?.MountainGroup ?? 0x06;
             isoView.CaveEntranceMountainIds = new HashSet<ushort>(_rules.EntriesOfGroup(mountain).SelectMany(e => e.GetTileIds()));
             isoView.CaveIsMountain = MountainClassifier(isoView.CaveEntranceMountainIds);
+            CaveLog.RulesWarning = CaveEntranceBuilder.SuspiciousRules(_rules);
+            if (CaveLog.RulesWarning.Length > 0)
+            {
+                Log(CaveLog.RulesWarning);
+            }
             try
             {
                 isoView.LandTransitions = new LandTransitionEngine(_rules);

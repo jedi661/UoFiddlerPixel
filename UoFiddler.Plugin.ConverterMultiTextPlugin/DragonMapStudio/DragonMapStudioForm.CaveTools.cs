@@ -87,6 +87,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             isoView.CoordLines = _settings.ViewCoordLines;
             InitCellarBar();
             isoView.CaveEntranceClick = _settings.CaveEntranceOneClick;
+            isoView.CaveLogging = _settings.CaveLogging;
+            CaveLog.Version = BuildMark;
+            isoView.CaveLogged += CaveLogWritten;
             isoView.CaveToolChanged += (s, e) =>
             {
                 if (_settings.CaveEntranceOneClick != isoView.CaveEntranceClick)

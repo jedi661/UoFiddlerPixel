@@ -1,4 +1,4 @@
-/***************************************************************************
+﻿/***************************************************************************
  *
  *  * Dragon Map Studio – "Höhlen-Werkstatt": everything about caves in one window with pages (tabs) instead of the
  *  *  small folding sections of the side panel. While the window is open, the sections of the tabs "Höhle" and
@@ -66,6 +66,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             form.AddPage("Muster-Liste", Take("cave.patterns"), Take("stamp.saved"));
             form.AddPage("Auswerten & Farben", RebuildSection(), Take("stamp.tools"), Take("stamp.tocolor"));
             form.AddPage("Karten-Editor", EditorCaveSection());
+            form.AddPage("Protokoll & Quellen", LogSection());
             form.AddPage("Hilfe", Take("cave.help"), Take("stamp.help"));
 
             // in the side panel: a note where the sections are now
@@ -129,9 +130,22 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 ApplyCaveEntranceRules();
                 isoView.RebuildEntrances();
             };
+            var holes = new Button { Dock = DockStyle.Top, Height = 32, Text = "🩹 " + L.T("Löcher am Eingang schließen (Bereich)"), FlatStyle = FlatStyle.Flat };
+            new ToolTip().SetToolTip(holes, L.T("Für Eingänge aus jedem Werkzeug (Pinsel, Karten-Editor, Stempel): Eingangs-Tiles mitten im Berg (ohne Mund daneben) werden wieder Berg, Berg-Felder, die eine Eingangs-Textur hochziehen, werden bündig gesetzt. Das Protokoll zeigt vorher / nachher."));
+            holes.Click += (o, e) =>
+            {
+                if (_cgiMap == null)
+                {
+                    SetStatus(L.T("Erst eine CGI-Karte laden oder erzeugen."));
+                    return;
+                }
+                ApplyCaveEntranceRules();
+                isoView.CloseEntranceHoles();
+            };
+            s.Body.Controls.Add(holes);
             s.Body.Controls.Add(go);
             s.Body.Controls.Add(text);
-            s.BodyHeight = 104;
+            s.BodyHeight = 140;
             return s;
         }
 
@@ -170,6 +184,99 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             s.Body.Controls.Add(text);
             s.BodyHeight = 92 + 32 + 32 + 300 + 8;
             return s;
+        }
+
+        private TextBox _caveLogText;
+
+        /// <summary>
+        /// Page "Protokoll & Quellen": every cave edit writes before / after + hole check (file in the settings folder,
+        /// to give to the developer); the marked area can be written as it is; where the cave tools take their tiles from.
+        /// </summary>
+        private Control LogSection()
+        {
+            var p = new Panel { Height = 760 };
+            var auto = new CheckBox { Dock = DockStyle.Top, Height = 26, Text = L.T("Jede Höhlen-Änderung automatisch protokollieren (vorher / nachher + Prüfung auf Löcher)"), Checked = _settings.CaveLogging };
+            auto.CheckedChanged += (s, e) =>
+            {
+                _settings.CaveLogging = auto.Checked;
+                isoView.CaveLogging = auto.Checked;
+                SaveLayoutSoon();
+            };
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 66, Padding = new Padding(2) };
+            Button B(string text, Action a)
+            {
+                var b = new Button { Text = L.T(text), AutoSize = true, Height = 28, Margin = new Padding(2) };
+                b.Click += (s, e) => a();
+                bar.Controls.Add(b);
+                return b;
+            }
+            B("📝 Markierten Bereich jetzt protokollieren", () =>
+            {
+                if (_cgiMap == null)
+                {
+                    SetStatus(L.T("Erst eine CGI-Karte laden oder erzeugen."));
+                    return;
+                }
+                isoView.LogAreaNow();
+            });
+            B("📋 In die Zwischenablage", () =>
+            {
+                if (!string.IsNullOrEmpty(CaveLog.Last))
+                {
+                    Clipboard.SetText(CaveLog.Last);
+                    SetStatus(L.T("Protokoll in der Zwischenablage."));
+                }
+            });
+            B("📂 Protokoll-Ordner", () => OpenPath(CaveLog.Folder));
+            B("📄 cave-enti2mountain.txt", () => OpenPath(System.IO.Path.Combine(_settings.ScriptFolder ?? string.Empty, "map", "cave-enti2mountain.txt")));
+            B("📂 Eingangs-Muster (eigene)", () => OpenPath(CaveEntrancePresets.Folder));
+            B("📂 Eingangs-Muster (mitgeliefert)", () => OpenPath(CaveEntrancePresets.ShippedFolder));
+            var sources = new Label { Dock = DockStyle.Top, Height = 150, Padding = new Padding(4), Font = new Font("Segoe UI", 8.5f), Text = CaveLog.Sources.Replace("\r\n", Environment.NewLine) };
+            _caveLogText = new TextBox
+            {
+                Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, WordWrap = false,
+                Font = new Font("Consolas", 8.5f), BackColor = Color.White,
+                Text = string.IsNullOrEmpty(CaveLog.Last) ? L.T("Noch kein Protokoll – einen Eingang setzen / malen oder 'Markierten Bereich jetzt protokollieren'. Die Datei (Protokoll-Ordner) kannst du so weitergeben.") : CaveLog.Last
+            };
+            p.Controls.Add(_caveLogText);
+            p.Controls.Add(sources);
+            p.Controls.Add(bar);
+            p.Controls.Add(auto);
+            return p;
+        }
+
+        private void CaveLogWritten(string file)
+        {
+            if (_caveLogText != null && !_caveLogText.IsDisposed)
+            {
+                _caveLogText.Text = CaveLog.Last;
+            }
+            Log(L.T("Höhlen-Protokoll") + ": " + (string.IsNullOrEmpty(file) ? L.T("(Datei nicht geschrieben)") : file));
+        }
+
+        private void OpenPath(string path)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(path))
+                {
+                    return;
+                }
+                if (!System.IO.File.Exists(path) && !System.IO.Directory.Exists(path))
+                {
+                    if (System.IO.Path.HasExtension(path))
+                    {
+                        SetStatus(L.T("Nicht gefunden") + ": " + path);
+                        return;
+                    }
+                    System.IO.Directory.CreateDirectory(path);
+                }
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                SetStatus(L.T("Öffnen nicht möglich") + ": " + ex.Message);
+            }
         }
 
         /// <summary>"Vorlage-Werkzeug" of the pattern editor: the pattern with land + heights where one clicks.</summary>

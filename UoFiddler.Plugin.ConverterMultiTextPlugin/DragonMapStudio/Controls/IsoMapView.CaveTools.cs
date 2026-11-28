@@ -187,6 +187,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             {
                 MapChanged?.Invoke(this, EventArgs.Empty);
             }
+            LogCave("Eingangs-Muster '" + t.Name + "'", tile, $"Muster-Datei: {t.File}\r\nAnker auf ({tile.X}, {tile.Y}), Boden z {gz}, Höhe {h:+0;-0;0}, {t.LandWidth}×{t.LandHeight} Land ab ({t.LandX}, {t.LandY}), {t.Statics.Count} Statics", n);
             Message?.Invoke(this, L.T("Eingang gesetzt") + $": '{t.Name}' " + L.T("bei") + $" ({tile.X}, {tile.Y}), " + L.T("Höhe") + $" {h:+0;-0;0} – Strg+Z " + L.T("nimmt ihn zurück") + ".");
         }
 
@@ -239,9 +240,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             int n = CaveEntranceBuilder.RebuildAll(_map, area, CaveStamp ?? new CaveStampSettings(), EntranceOptions(0x0002), MountainTiles(), _rnd, out Rectangle changed);
             if (n > 0 && (CaveStamp?.Transitions ?? true) && LandTransitions != null)
             {
-                LandTransitions.Apply(_map, Rectangle.Inflate(changed, 1, 1), _rnd);
+                Rectangle tr = Rectangle.Inflate(changed, 1, 1);
+                CaveEntranceBuilder.GuardTransitions(_map, tr, () => LandTransitions.Apply(_map, tr, _rnd), EntranceOptions(0x0002).IsMountain);
             }
             int c = _map.EndLand();
+            LogCave("Eingänge nachbauen", new Point(area.X + area.Width / 2, area.Y + area.Height / 2), $"Bereich {area}, {n} Eingänge neu\r\n" + StampDetails(CaveStamp ?? new CaveStampSettings()), c);
             Refresh(true);
             if (c > 0)
             {
@@ -250,6 +253,71 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             Message?.Invoke(this, n > 0
                 ? $"{n} " + L.T("Eingänge mit dem Höhlen-Stempel neu gebaut") + " (" + L.T(_area.IsEmpty ? "sichtbarer Teil" : "markierter Bereich") + ") – Strg+Z " + L.T("nimmt alles zurück") + "."
                 : L.T("Keine Eingänge (01D3–01E7) im") + " " + L.T(_area.IsEmpty ? "sichtbaren Teil" : "markierten Bereich") + ".");
+        }
+
+        /// <summary>Cave edits write a protocol (before / after, hole check) – see <see cref="CaveLog"/>.</summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool CaveLogging { get; set; } = true;
+
+        /// <summary>A protocol was written (file path, empty if it could not be written).</summary>
+        public event Action<string> CaveLogged;
+
+        /// <summary>Protocol of the last edit (<paramref name="n"/> = changes of EndLand; 0 = nothing was changed).</summary>
+        private void LogCave(string operation, Point click, string details, int n)
+        {
+            if (!CaveLogging || _map == null)
+            {
+                return;
+            }
+            try
+            {
+                IList<EditStep> steps = n > 0 ? _map.RecentSteps(1) : new List<EditStep>();
+                string file = CaveLog.Write(_map, steps, operation + (n > 0 ? string.Empty : " (" + L.T("nichts geändert") + ")"), details, click,
+                    EntranceOptions(0x0002).IsMountain, id => UoArtCache.LandName(id));
+                CaveLogged?.Invoke(file);
+            }
+            catch (Exception ex)
+            {
+                Message?.Invoke(this, L.T("Protokoll nicht möglich") + ": " + ex.Message);
+            }
+        }
+
+        /// <summary>Protocol of the marked area (or the tile under the mouse ± 8) as it is now.</summary>
+        public string LogAreaNow()
+        {
+            if (_map == null)
+            {
+                return string.Empty;
+            }
+            Rectangle r = !_area.IsEmpty ? _area : new Rectangle((_map.InBounds(_hover.X, _hover.Y) ? _hover : CameraTile).X - 8, (_map.InBounds(_hover.X, _hover.Y) ? _hover : CameraTile).Y - 8, 17, 17);
+            string file = CaveLog.Snapshot(_map, r, _area.IsEmpty ? L.T("Ausschnitt um die Mitte") : L.T("Markierter Bereich"), EntranceOptions(0x0002).IsMountain, id => UoArtCache.LandName(id));
+            CaveLogged?.Invoke(file);
+            return file;
+        }
+
+        private string StampDetails(CaveStampSettings s) =>
+            $"Stempel-Einstellungen: Variante {s.Variant}, Richtung {s.Facing}, Breite {s.Width}, Mund +{s.MouthHeight}, Rahmen +{s.FrameHeight}, oben +{s.ArchHeight}, Berg dahinter +{s.WallAbove}, " +
+            $"Weg {s.PathLength} (+{s.PathExtraWidth}), NODRAW {s.NoDrawStatics} {s.NoDrawStaticId}, Übergänge {s.Transitions}" +
+            (CaveEntranceHeight != 0 ? $", Umschalt+Mausrad-Höhe {CaveEntranceHeight:+0;-0}" : string.Empty);
+
+        /// <summary>"Löcher schließen" in the marked area (or the visible part) – see <see cref="CaveEntranceBuilder.CloseHoles"/>. One undo step.</summary>
+        public void CloseEntranceHoles()
+        {
+            if (_map == null)
+            {
+                return;
+            }
+            Rectangle area = !_area.IsEmpty ? _area : Rectangle.Round(ViewRect);
+            _map.BeginLand();
+            (int lonely, int flush) = CaveEntranceBuilder.CloseHoles(_map, area, EntranceOptions(0x0002).IsMountain);
+            int c = _map.EndLand();
+            LogCave("Löcher am Eingang schließen", new Point(area.X + area.Width / 2, area.Y + area.Height / 2), $"Bereich {area}: {lonely} Eingangs-Tiles im Berg → Berg, {flush} Berg-Felder bündig gesetzt", c);
+            Refresh(true);
+            if (c > 0)
+            {
+                MapChanged?.Invoke(this, EventArgs.Empty);
+            }
+            Message?.Invoke(this, $"{L.T("Löcher am Eingang")}: {lonely} {L.T("Eingangs-Tiles im Berg wieder Berg")}, {flush} {L.T("Berg-Felder bündig gesetzt")} – Strg+Z {L.T("nimmt alles zurück")}.");
         }
 
         /// <summary>Width of the one-click entrance (mouth + frames).</summary>
