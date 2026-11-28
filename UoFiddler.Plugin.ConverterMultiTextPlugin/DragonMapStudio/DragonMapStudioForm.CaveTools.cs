@@ -493,7 +493,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 },
                 ShowSettings = ShowSettingsWindow,
                 Status = SetStatus,
-                Guide = ShowCaveGuide
+                Guide = ShowCaveGuide,
+                Adopt = AdoptCaveSections,
+                Release = ReleaseCaveSections,
+                UseTemplate = UseCaveTemplate,
+                PatternsChanged = () => FillCavePatterns(null)
             };
             _caveForm = new CaveToolForm(host) { Owner = this };
             _caveForm.FormClosed += (s, e) => _caveForm = null;
@@ -504,7 +508,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         private void CaveQuickItems(IsoTool t)
         {
             AddQuick(new ToolStripSeparator());
-            Cmd("🪟 Höhlen-Fenster", "Fenster mit den Boden-Texturen (Bilder, fest / zufällig, eigene dazu) und den Eingängen (Standard, gespeicherte, Vorschau)", () => OpenCaveWindow(t));
+            Cmd("🪟 Höhlen-Werkstatt", "Alles zu Höhlen in einem eigenen Fenster mit Reitern (Pinsel, Eingang, Stempel, Muster bearbeiten, Karten-Editor) – auf jeden Monitor ziehbar", () => OpenCaveWindow(t));
             if (_settings.CaveWindowAuto && _caveAutoFor != t)
             {
                 _caveAutoFor = t;

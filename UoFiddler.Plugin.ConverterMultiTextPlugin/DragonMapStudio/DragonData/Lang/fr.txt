@@ -2525,3 +2525,51 @@ nach Osten	vers l'est
 wie mit dem Eingang-Pinsel gemalt	peinte comme avec le pinceau d'entrée
 Mund	Bouche
 Keine Eingangs-Muster gefunden. Gesucht in	Aucun modèle d'entrée trouvé. Recherché dans
+# Werkstatt 50
+Alle Höhleneingänge im markierten Bereich (ohne Markierung: im sichtbaren Teil der CGI-Ansicht) werden herausgenommen und mit dem Höhlen-Stempel am Bergfuß neu gebaut – z. B. die Eingänge, die aus dem Karten-Editor (Farben) entstanden sind. Ein Rückgängig-Schritt.	Toutes les entrées de grotte de la zone marquée (sans marque : partie visible de la vue CGI) sont retirées et reconstruites avec le tampon de grotte au pied de la montagne – p. ex. celles issues de l'éditeur de carte (couleurs). Une seule étape d'annulation.
+Auswerten & Farben	Analyse & couleurs
+Bild nicht möglich	Image impossible
+CGI-Ansicht: Werkzeug Eingang (ein Klick) wählen	Vue CGI : choisir l'outil Entrée (un clic)
+Eigenes Muster	Modèle personnel
+Eingang-Pinsel	Pinceau d'entrée
+Eingangs-Muster	Modèles d'entrée
+Eingangs-Muster bearbeiten	Modifier les modèles d'entrée
+Eingangs-Muster gespeichert	Modèle d'entrée enregistré
+Eingangs-Muster löschen?	Supprimer le modèle d'entrée ?
+Eingänge mit dem Höhlen-Stempel neu bauen	Reconstruire les entrées avec le tampon de grotte
+Eingänge mit dem Höhlen-Stempel neu gebaut	entrées reconstruites avec le tampon de grotte
+Eingänge sauber nachbauen	Reconstruire proprement les entrées
+Erst in der CGI-Ansicht mit 'Bereich' einen fertigen Eingang (mit etwas Boden davor) markieren.	Marquez d'abord une entrée terminée (avec un peu de sol devant) avec 'Zone' dans la vue CGI.
+Höhle, Eingang, Stempel und Muster sind gerade in der Höhlen-Werkstatt (eigenes Fenster). Schließen = alles kommt hierher zurück.	Grotte, entrée, tampon et modèles sont dans l'atelier des grottes (fenêtre séparée). Fermer = tout revient ici.
+Höhle, Eingang, Stempel, Muster (ansehen + bearbeiten) und Karten-Editor übersichtlich auf Reitern – das Fenster kann auf einen anderen Monitor	Grotte, entrée, tampon, modèles (voir + modifier) et éditeur de carte sur des onglets – la fenêtre peut aller sur un autre écran
+Höhlen-Pinsel	Pinceau de grotte
+Höhlen-Werkstatt	Atelier des grottes
+Höhlen-Werkstatt zeigen	Afficher l'atelier des grottes
+Höhlen-Werkstatt öffnen (eigenes Fenster, Reiter)	Ouvrir l'atelier des grottes (fenêtre, onglets)
+Höhleneingang im Karten-Editor (Farben)	Entrée de grotte dans l'éditeur de carte (couleurs)
+Karten-Editor: Höhleneingang – Klick neben den Berg = Eingang, Umschalt = unsichtbar, Rechtsklick = wieder Berg.	Éditeur de carte : entrée de grotte – clic à côté de la montagne = entrée, Maj = invisible, clic droit = de nouveau montagne.
+Karten-Editor: Werkzeug Höhleneingang wählen	Éditeur de carte : choisir l'outil entrée de grotte
+Keine Eingänge (01D3–01E7) im	Aucune entrée (01D3–01E7) dans la
+Klick setzt den Anker (Boden vor dem Mund) auf das Feld unter der Maus – Land + Höhen relativ dazu.	Le clic place l'ancre (sol devant la bouche) sur la case sous la souris – terrain + hauteurs relatifs.
+Klick setzt den Anker (Boden vor dem Mund) genau auf das Feld unter der Maus.	Le clic place l'ancre (sol devant la bouche) exactement sur la case sous la souris.
+Klick vor den Berg setzt es (an den Bergfuß), Umschalt+Mausrad = Höhe, Strg+Z = zurück.	Un clic devant la montagne le place (au pied), Maj+molette = hauteur, Ctrl+Z = annuler.
+Land: je Feld 'ID Höhe' (Höhe relativ zum Anker = gelb, der Boden vor dem Mund). Feld anklicken und tippen, z. B. '01DB 22'. Orange = Eingangs-Tile, grau = unsichtbar (0000–0002).	Terrain : par case 'ID hauteur' (hauteur relative à l'ancre = jaune, le sol devant la bouche). Cliquez une case et tapez, p. ex. '01DB 22'. Orange = tuile d'entrée, gris = invisible (0000–0002).
+Mitgeliefert / Vorlagen-Ordner (Speichern legt eine eigene Kopie an)	Fourni / dossier de modèles (enregistrer crée une copie personnelle)
+Mitgelieferte Muster und Muster aus dem Vorlagen-Ordner werden hier nicht gelöscht.	Les modèles fournis et ceux du dossier de modèles ne sont pas supprimés ici.
+Muster-Liste	Liste des modèles
+Neues Muster aus dem Bereich – Name oben ändern und speichern.	Nouveau modèle depuis la zone – changez le nom en haut et enregistrez.
+Nicht lesbar (bleibt wie vorher)	Illisible (reste comme avant)
+Static-Zeile	Ligne de static
+Statics: je Zeile 'ID X Y Z' (relativ zum Anker), z. B. 0001 0 -1 0 = NODRAW	Statics : par ligne 'ID X Y Z' (relatif à l'ancre), p. ex. 0001 0 -1 0 = NODRAW
+Stempel	Tampon
+Werkzeug Eingang	Outil Entrée
+eigene Kopie	copie personnelle
+Änderungen am Muster speichern?	Enregistrer les modifications du modèle ?
+Aus Bereich …	Depuis la zone …
+Bild neu	Redessiner
+▶ Mit einem Klick setzen	▶ Placer en un clic
+Vorlage-Werkzeug	Outil modèle
+sichtbarer Teil	partie visible
+markierter Bereich	zone marquée
+sichtbaren Teil	partie visible
+markierten Bereich	zone marquée

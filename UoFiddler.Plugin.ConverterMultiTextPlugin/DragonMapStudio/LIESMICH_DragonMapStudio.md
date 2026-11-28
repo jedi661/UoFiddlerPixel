@@ -1422,3 +1422,14 @@ Beim Werkzeug **Höhle** oder **Eingang** öffnet sich das **Höhlen-Fenster** (
 * **Gespeicherte Muster mit einem Klick:** kommen ebenfalls an den Bergfuß in der Nähe der Maus (Richtung aus dem Muster).
 * **Ansehen / bearbeiten:** Muster in der Liste wählen → „Muster setzen“ (oder Werkzeug Eingang, Mausrad bis zum Muster, Klick) → in der CGI-Ansicht bearbeiten → mit „Bereich“ markieren → „Bereich → Muster“ unter demselben Namen speichern.
 
+## Höhlen-Werkstatt – alles zu Höhlen in einem Fenster (seit „Werkstatt 50“)
+* **Öffnen:** großer Knopf „⧉ Höhlen-Werkstatt öffnen“ oben in den Reitern **Höhle** und **Stempel** (die Knöpfe heißen jetzt kurz „Höhle“ / „Stempel“ statt „Höhle /“ / „Höhlen-St“), „🪟 Höhlen-Werkstatt“ in der Schnell-Leiste, oder automatisch mit den Werkzeugen Höhle / Eingang (abschaltbar unten im Fenster). Normales Fenster: auf jeden Monitor ziehbar, Lage und Größe werden gemerkt.
+* **Solange die Werkstatt offen ist,** ziehen die Abschnitte der Reiter Höhle und Stempel mit allen Funktionen hinein (dieselben Knöpfe, Listen, Einstellungen); in der Seitenleiste steht ein Hinweis mit „Höhlen-Werkstatt zeigen“. Schließen = alles kommt zurück.
+* **Reiter:**
+  * **Höhle (Boden malen)** – Boden-Sets mit Bildern, fest / zufällig, Höhe.
+  * **Eingang (ein Klick)** – Standard (Stempel) und alle Muster mit Bild, Höhe, Richtung, Klick / Malen.
+  * **Eingangs-Muster bearbeiten** – links die Liste (◆ = mitgeliefert), rechts **das Bild wie im Client** und **das Raster**: jedes Feld zeigt „ID Höhe“ (Höhe relativ zum Anker = gelb, der Boden vor dem Mund; orange = Eingangs-Tile, grau = unsichtbar 0000–0002). Feld anklicken und tippen (z. B. `01DB 22`), Tooltip = Tile-Name; darunter die Statics als Text „ID X Y Z“. „Bild neu“, „💾 Speichern“ (mitgelieferte werden als eigene Kopie gespeichert), „Aus Bereich …“ (markierten Eingang übernehmen), „Löschen“ (nur eigene), „▶ Mit einem Klick setzen“ (Werkzeug Eingang mit diesem Muster, an den Bergfuß), „Vorlage-Werkzeug“ (frei setzen, genau unter der Maus).
+  * **Höhlen-Pinsel**, **Eingang-Pinsel**, **Höhlen-Stempel** (Vorschau, Werkzeug, Einstellungen, Ansicht), **Muster-Liste**, **Auswerten & Farben**, **Hilfe** – die bisherigen Abschnitte, jetzt groß.
+  * **Karten-Editor** – Einstellungen des Farb-Höhleneingangs, „Karten-Editor: Werkzeug Höhleneingang wählen“, „CGI-Ansicht: Werkzeug Eingang (ein Klick) wählen“.
+* **Eingänge sauber nachbauen** (Reiter Auswerten & Farben): alle Eingänge (01D3–01E7) im markierten Bereich – ohne Markierung im sichtbaren Teil – werden herausgenommen und mit dem Höhlen-Stempel **am Bergfuß** neu gebaut. Damit werden die Eingänge aus dem Karten-Editor (Farben → Dragon-Regeln) und alte, falsch oben im Hang gesetzte Eingänge sauber. Ein Rückgängig-Schritt. Getestet: ein Eingang oben im Hang (Reihen 13–14) kommt an den Fuß (Reihen 18–19).
+

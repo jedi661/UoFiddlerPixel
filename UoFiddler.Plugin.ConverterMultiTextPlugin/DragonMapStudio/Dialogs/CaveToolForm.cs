@@ -33,6 +33,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
         public Action<object, string> ShowSettings;
         public Action<string> Status;
         public Action Guide;
+
+        /// <summary>Puts the cave / stamp sections of the side panel into the workshop (pages) – called once after building.</summary>
+        public Action<CaveToolForm> Adopt;
+
+        /// <summary>The workshop closes: the sections go back into the side panel.</summary>
+        public Action Release;
+
+        /// <summary>Pattern editor: "Vorlage-Werkzeug" with this pattern.</summary>
+        public Action<MapTemplate> UseTemplate;
+
+        /// <summary>A pattern was saved / deleted (the side list follows).</summary>
+        public Action PatternsChanged;
     }
 
     public sealed class CaveToolForm : Form
@@ -57,22 +69,73 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
         public CaveToolForm(CaveToolHost host)
         {
             _host = host;
-            Text = L.T("Höhlen-Werkzeug");
-            FormBorderStyle = FormBorderStyle.SizableToolWindow;
-            ShowInTaskbar = false;
+            Text = L.T("Höhlen-Werkstatt") + " – Dragon Map Studio";
+            FormBorderStyle = FormBorderStyle.Sizable;
+            ShowInTaskbar = true;
             StartPosition = FormStartPosition.Manual;
-            Size = new Size(470, 640);
+            Size = new Size(980, 760);
+            MinimumSize = new Size(520, 420);
             Font = new Font("Segoe UI", 9f);
             BuildUi();
             Rectangle r = Parse(host.Settings.CaveWindow);
-            Bounds = r.IsEmpty ? new Rectangle(Screen.PrimaryScreen.WorkingArea.Right - 500, 120, 470, 640) : r;
+            Bounds = r.IsEmpty || r.Width < 700 ? new Rectangle(Math.Max(0, Screen.PrimaryScreen.WorkingArea.Right - 1000), 80, 980, 760) : r;
             ResizeEnd += (s, e) => Remember();
             Move += (s, e) => Remember();
             host.View.CaveToolChanged += ViewChanged;
             FormClosed += (s, e) => host.View.CaveToolChanged -= ViewChanged;
+            // the side panel sections come back before the window (and its controls) is disposed
+            FormClosing += (s, e) => _host.Release?.Invoke();
             FillSets();
             FillEntrances();
+            _host.Adopt?.Invoke(this);
         }
+
+        /// <summary>
+        /// A page of the workshop with the given controls (sections of the side panel, moved here with all their functions)
+        /// one below the other, as wide as the page, scrollable.
+        /// </summary>
+        public TabPage AddPage(string title, params Control[] controls)
+        {
+            var page = new TabPage(L.T(title));
+            var col = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(4) };
+            void Fit()
+            {
+                int w = Math.Max(200, col.ClientSize.Width - col.Padding.Horizontal - 4);
+                foreach (Control c in col.Controls)
+                {
+                    c.Width = w;
+                }
+            }
+            col.Resize += (s, e) => Fit();
+            col.ControlAdded += (s, e) => Fit();
+            foreach (Control c in controls.Where(c => c != null))
+            {
+                c.Dock = DockStyle.None;
+                c.Margin = new Padding(0, 0, 0, 6);
+                col.Controls.Add(c);
+            }
+            page.Controls.Add(col);
+            _tabs.TabPages.Add(page);
+            Fit();
+            return page;
+        }
+
+        /// <summary>Shows the page with this title (if there is one).</summary>
+        public void ShowPage(string title)
+        {
+            foreach (TabPage p in _tabs.TabPages)
+            {
+                if (p.Text == L.T(title))
+                {
+                    _showing = true;
+                    _tabs.SelectedTab = p;
+                    _showing = false;
+                    return;
+                }
+            }
+        }
+
+        private CaveEntranceEditor _editor;
 
         private static Rectangle Parse(string text)
         {
@@ -259,9 +322,19 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
 
             _tabs.TabPages.Add(cave);
             _tabs.TabPages.Add(ent);
+            var patterns = new TabPage(L.T("Eingangs-Muster bearbeiten"));
+            _editor = new CaveEntranceEditor(_host.View, _host.SelectTool, Say, _host.UseTemplate);
+            _editor.Saved += () =>
+            {
+                FillEntrances();
+                _host.PatternsChanged?.Invoke();
+            };
+            patterns.Controls.Add(_editor);
+            _tabs.TabPages.Add(patterns);
             _tabs.SelectedIndexChanged += (s, e) =>
             {
-                if (!_showing)
+                // only the first two pages belong to a tool – the other pages do not change the tool
+                if (!_showing && _tabs.SelectedIndex <= 1)
                 {
                     _host.SelectTool?.Invoke(_tabs.SelectedIndex == 1 ? IsoTool.CaveEntrance : IsoTool.Cave);
                 }
@@ -428,6 +501,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
             if (!IsDisposed)
             {
                 FillEntrances();
+                _editor?.Reload(null);
             }
         }
 
