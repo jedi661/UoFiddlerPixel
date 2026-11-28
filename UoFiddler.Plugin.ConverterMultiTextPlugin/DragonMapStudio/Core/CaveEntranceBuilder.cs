@@ -443,6 +443,73 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             return best < double.MaxValue;
         }
 
+        /// <summary>
+        /// Every entrance in <paramref name="area"/> (groups of 01D3–01E7, e.g. made by the Dragon rules from the colour map)
+        /// is taken out and stamped again with the cave stamp at the foot of the mountain – the same clean entrance as the
+        /// one-click "Standard". Call inside BeginLand / EndLand. Returns the number of entrances.
+        /// </summary>
+        public static int RebuildAll(MapData map, Rectangle area, CaveStampSettings s, CaveEntranceOptions o, ushort[] mountainTiles, Random rnd, out Rectangle changed)
+        {
+            changed = Rectangle.Empty;
+            area.Intersect(new Rectangle(0, 0, map.Width, map.Height));
+            var seen = new HashSet<Point>();
+            var centres = new List<Point>();
+            for (int y = area.Top; y < area.Bottom; y++)
+            {
+                for (int x = area.Left; x < area.Right; x++)
+                {
+                    ushort id = map.LandId(x, y);
+                    if (seen.Contains(new Point(x, y)) || id < 0x01D3 || id > 0x01E7)
+                    {
+                        continue;
+                    }
+                    // one entrance = connected entrance cells (8 neighbours), invisible 0000–0002 included
+                    var q = new Queue<Point>();
+                    var cells = new List<Point>();
+                    q.Enqueue(new Point(x, y));
+                    seen.Add(new Point(x, y));
+                    while (q.Count > 0 && cells.Count < 400)
+                    {
+                        Point p = q.Dequeue();
+                        cells.Add(p);
+                        for (int k = 0; k < 8; k++)
+                        {
+                            var n = new Point(p.X + NbDx[k], p.Y + NbDy[k]);
+                            if (map.InBounds(n.X, n.Y) && !seen.Contains(n) && IsEntrancePart(map.LandId(n.X, n.Y)))
+                            {
+                                seen.Add(n);
+                                q.Enqueue(n);
+                            }
+                        }
+                    }
+                    if (cells.Count >= 3)
+                    {
+                        centres.Add(new Point((int)Math.Round(cells.Average(c => c.X)), (int)Math.Round(cells.Average(c => c.Y))));
+                    }
+                }
+            }
+            int n0 = 0;
+            foreach (Point c in centres)
+            {
+                Rectangle r = Remove(map, c.X, c.Y, mountainTiles, o.IsMountain, rnd, out _);
+                if (r.IsEmpty)
+                {
+                    continue;
+                }
+                CaveStampResult res = Stamp(map, c.X, c.Y, s, o, rnd);
+                if (res.Ok)
+                {
+                    n0++;
+                    changed = changed.IsEmpty ? Rectangle.Union(r, res.Region) : Rectangle.Union(changed, Rectangle.Union(r, res.Region));
+                }
+                else
+                {
+                    changed = changed.IsEmpty ? r : Rectangle.Union(changed, r);
+                }
+            }
+            return n0;
+        }
+
         /// <summary>Entrance cell with a direct (N/E/S/W) neighbour that is open ground (by tile – higher grass is still ground).</summary>
         public static bool IsFrontCell(MapData map, int x, int y, int groundZ, CaveEntranceOptions o)
         {

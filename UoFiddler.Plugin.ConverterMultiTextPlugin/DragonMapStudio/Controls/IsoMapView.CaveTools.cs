@@ -224,6 +224,34 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             return CaveEntranceBuilder.FindFoot(_map, tile.X, tile.Y, s, EntranceOptions(0x0002), out Point foot, out _, 4) ? foot : tile;
         }
 
+        /// <summary>
+        /// All entrances in the marked area (or the visible part of the map) built again with the cave stamp at the foot of
+        /// the mountain – e.g. the entrances the Dragon rules made from the colour map. One undo step.
+        /// </summary>
+        public void RebuildEntrances()
+        {
+            if (_map == null)
+            {
+                return;
+            }
+            Rectangle area = !_area.IsEmpty ? _area : Rectangle.Round(ViewRect);
+            _map.BeginLand();
+            int n = CaveEntranceBuilder.RebuildAll(_map, area, CaveStamp ?? new CaveStampSettings(), EntranceOptions(0x0002), MountainTiles(), _rnd, out Rectangle changed);
+            if (n > 0 && (CaveStamp?.Transitions ?? true) && LandTransitions != null)
+            {
+                LandTransitions.Apply(_map, Rectangle.Inflate(changed, 1, 1), _rnd);
+            }
+            int c = _map.EndLand();
+            Refresh(true);
+            if (c > 0)
+            {
+                MapChanged?.Invoke(this, EventArgs.Empty);
+            }
+            Message?.Invoke(this, n > 0
+                ? $"{n} " + L.T("Eingänge mit dem Höhlen-Stempel neu gebaut") + " (" + L.T(_area.IsEmpty ? "sichtbarer Teil" : "markierter Bereich") + ") – Strg+Z " + L.T("nimmt alles zurück") + "."
+                : L.T("Keine Eingänge (01D3–01E7) im") + " " + L.T(_area.IsEmpty ? "sichtbaren Teil" : "markierten Bereich") + ".");
+        }
+
         /// <summary>Width of the one-click entrance (mouth + frames).</summary>
         private int ClickWidth => Math.Max(1, CaveStamp?.Width ?? 3) + 2;
 

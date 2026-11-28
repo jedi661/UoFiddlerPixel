@@ -2533,3 +2533,51 @@ nach Osten	to the east
 wie mit dem Eingang-Pinsel gemalt	painted like with the entrance brush
 Mund	Mouth
 Keine Eingangs-Muster gefunden. Gesucht in	No entrance patterns found. Searched in
+# Werkstatt 50
+Alle Höhleneingänge im markierten Bereich (ohne Markierung: im sichtbaren Teil der CGI-Ansicht) werden herausgenommen und mit dem Höhlen-Stempel am Bergfuß neu gebaut – z. B. die Eingänge, die aus dem Karten-Editor (Farben) entstanden sind. Ein Rückgängig-Schritt.	All cave entrances in the marked area (without a mark: in the visible part of the CGI view) are taken out and rebuilt with the cave stamp at the foot of the mountain – e.g. the entrances made from the map editor (colours). One undo step.
+Auswerten & Farben	Analyse & colours
+Bild nicht möglich	Picture not possible
+CGI-Ansicht: Werkzeug Eingang (ein Klick) wählen	CGI view: choose tool Entrance (one click)
+Eigenes Muster	Own pattern
+Eingang-Pinsel	Entrance brush
+Eingangs-Muster	Entrance patterns
+Eingangs-Muster bearbeiten	Edit entrance patterns
+Eingangs-Muster gespeichert	Entrance pattern saved
+Eingangs-Muster löschen?	Delete entrance pattern?
+Eingänge mit dem Höhlen-Stempel neu bauen	Rebuild entrances with the cave stamp
+Eingänge mit dem Höhlen-Stempel neu gebaut	entrances rebuilt with the cave stamp
+Eingänge sauber nachbauen	Rebuild entrances cleanly
+Erst in der CGI-Ansicht mit 'Bereich' einen fertigen Eingang (mit etwas Boden davor) markieren.	First mark a finished entrance (with some ground in front) with 'Area' in the CGI view.
+Höhle, Eingang, Stempel und Muster sind gerade in der Höhlen-Werkstatt (eigenes Fenster). Schließen = alles kommt hierher zurück.	Cave, entrance, stamp and patterns are in the cave workshop now (own window). Closing it = everything comes back here.
+Höhle, Eingang, Stempel, Muster (ansehen + bearbeiten) und Karten-Editor übersichtlich auf Reitern – das Fenster kann auf einen anderen Monitor	Cave, entrance, stamp, patterns (view + edit) and map editor clearly on tabs – the window can go to another monitor
+Höhlen-Pinsel	Cave brush
+Höhlen-Werkstatt	Cave workshop
+Höhlen-Werkstatt zeigen	Show cave workshop
+Höhlen-Werkstatt öffnen (eigenes Fenster, Reiter)	Open cave workshop (own window, tabs)
+Höhleneingang im Karten-Editor (Farben)	Cave entrance in the map editor (colours)
+Karten-Editor: Höhleneingang – Klick neben den Berg = Eingang, Umschalt = unsichtbar, Rechtsklick = wieder Berg.	Map editor: cave entrance – click beside the mountain = entrance, Shift = invisible, right click = mountain again.
+Karten-Editor: Werkzeug Höhleneingang wählen	Map editor: choose tool cave entrance
+Keine Eingänge (01D3–01E7) im	No entrances (01D3–01E7) in the
+Klick setzt den Anker (Boden vor dem Mund) auf das Feld unter der Maus – Land + Höhen relativ dazu.	Click puts the anchor (ground in front of the mouth) on the field under the mouse – land + heights relative to it.
+Klick setzt den Anker (Boden vor dem Mund) genau auf das Feld unter der Maus.	Click puts the anchor (ground in front of the mouth) exactly on the field under the mouse.
+Klick vor den Berg setzt es (an den Bergfuß), Umschalt+Mausrad = Höhe, Strg+Z = zurück.	Click in front of the mountain places it (at the foot), Shift+wheel = height, Ctrl+Z = undo.
+Land: je Feld 'ID Höhe' (Höhe relativ zum Anker = gelb, der Boden vor dem Mund). Feld anklicken und tippen, z. B. '01DB 22'. Orange = Eingangs-Tile, grau = unsichtbar (0000–0002).	Land: per field 'ID height' (height relative to the anchor = yellow, the ground in front of the mouth). Click a field and type, e.g. '01DB 22'. Orange = entrance tile, grey = invisible (0000–0002).
+Mitgeliefert / Vorlagen-Ordner (Speichern legt eine eigene Kopie an)	Shipped / template folder (saving makes an own copy)
+Mitgelieferte Muster und Muster aus dem Vorlagen-Ordner werden hier nicht gelöscht.	Shipped patterns and patterns of the template folder are not deleted here.
+Muster-Liste	Pattern list
+Neues Muster aus dem Bereich – Name oben ändern und speichern.	New pattern from the area – change the name above and save.
+Nicht lesbar (bleibt wie vorher)	Not readable (stays as before)
+Static-Zeile	Static line
+Statics: je Zeile 'ID X Y Z' (relativ zum Anker), z. B. 0001 0 -1 0 = NODRAW	Statics: per line 'ID X Y Z' (relative to the anchor), e.g. 0001 0 -1 0 = NODRAW
+Stempel	Stamp
+Werkzeug Eingang	Tool Entrance
+eigene Kopie	own copy
+Änderungen am Muster speichern?	Save changes to the pattern?
+Aus Bereich …	From area …
+Bild neu	Redraw picture
+▶ Mit einem Klick setzen	▶ Place with one click
+Vorlage-Werkzeug	Template tool
+sichtbarer Teil	visible part
+markierter Bereich	marked area
+sichtbaren Teil	visible part
+markierten Bereich	marked area

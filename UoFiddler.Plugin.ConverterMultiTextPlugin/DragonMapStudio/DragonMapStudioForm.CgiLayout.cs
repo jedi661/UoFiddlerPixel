@@ -175,7 +175,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         }
 
         /// <summary>Shown in the window title: which state of the studio is running (to check that a new build is really used).</summary>
-        public const string BuildMark = "Stand 28.11.2026 – Werkstatt 49";
+        public const string BuildMark = "Stand 28.11.2026 – Werkstatt 50";
         private PictureBox _picStampPreview;
         private ToolStripButton _tsbStaticIds;
         private bool _cgiLayoutBuilt;
@@ -221,6 +221,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             };
             AddCategory(nav, "BAUEN", ColBuild, (tabCgiItems, () => UoArtCache.Static(0x0E75, 0)), (tabCgiMulti, () => UoArtCache.Static(0x0006, 0)), (tabCgiTemplates, () => UoArtCache.Static(0x0FAF, 0)));
             AddCategory(nav, "GELÄNDE", ColTerrain, (tabCgiLand, () => UoArtCache.Land(0x0003)), (tabCgiCoast, () => UoArtCache.Land(0x00A8)), (tabCgiMountain, () => UoArtCache.Land(0x022C)));
+            tabCgiCave.Text = L.T("Höhle");
+            tabCgiStamp.Text = L.T("Stempel");
             AddCategory(nav, "HÖHLEN", ColCave, (tabCgiCave, () => UoArtCache.Land(0x0245)), (tabCgiStamp, () => UoArtCache.Land(0x01D4)));
             AddCategory(nav, "PRÜFEN", ColCheck, (tabCgiSelection, null), (tabCgiProblems, null));
             AddCategory(nav, "PINSEL", Color.FromArgb(126, 34, 206), (EnsureBrushTab(), () => ToolIcons.Get("scatter")));
@@ -771,6 +773,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         private void BuildStampTab()
         {
             FlowLayoutPanel col = SectionColumn(tabCgiStamp);
+            AddWorkshopButton(col, "Höhlen-Stempel");
             _picStampPreview = new PictureBox { Height = 200, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(24, 24, 27) };
             AddSection(col, "stamp.preview", "Vorschau – so baut der Stempel", ColCave, () => UoArtCache.Land(0x01DB), Row(_picStampPreview));
             StyleButton(btnCgiStampTool, ColCave, true);
@@ -805,9 +808,29 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             UpdateStampPreview();
         }
 
+        /// <summary>Big button at the top of the cave tabs: everything in the cave workshop (own window, pages).</summary>
+        private void AddWorkshopButton(FlowLayoutPanel col, string page)
+        {
+            var b = new Button
+            {
+                Text = "⧉ " + L.T("Höhlen-Werkstatt öffnen (eigenes Fenster, Reiter)"),
+                Height = 34,
+                Width = col.ClientSize.Width - col.Padding.Horizontal - 2,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = ColCave,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                Margin = new Padding(3, 3, 3, 6)
+            };
+            b.Click += (s, e) => OpenCaveWorkshop(page);
+            new ToolTip().SetToolTip(b, L.T("Höhle, Eingang, Stempel, Muster (ansehen + bearbeiten) und Karten-Editor übersichtlich auf Reitern – das Fenster kann auf einen anderen Monitor"));
+            col.Controls.Add(b);
+        }
+
         private void BuildCaveTab()
         {
             FlowLayoutPanel col = SectionColumn(tabCgiCave);
+            AddWorkshopButton(col, null);
             StyleButton(btnCgiCaveTool, ColCave, true);
             StyleButton(btnCgiCaveBlack, ColView);
             AddSection(col, "cave.brush", "Höhlen-Pinsel (Boden graben, Rand wird Wand)", ColCave, () => UoArtCache.Land(0x0245),
