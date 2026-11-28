@@ -317,14 +317,20 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
 
         private List<MapTemplate> _cavePatterns = new List<MapTemplate>();
 
+        /// <summary>The entrance patterns of the template library (category Höhleneingang).</summary>
+        private List<MapTemplate> _cavePatternTemplates = new List<MapTemplate>();
+
         /// <summary>Templates of the category "Höhleneingang" (sub folder of the template folder).</summary>
         private void FillCavePatterns(string selectFile)
         {
-            if (_templates == null)
+            _cavePatternTemplates = _templates?.Find(CaveEntranceCategory, string.Empty).ToList() ?? new List<MapTemplate>();
+            // one list everywhere: own / shipped entrances, every folder an entrance pattern was saved to, the template library
+            CaveEntrancePresets.Reload();
+            _cavePatterns = CaveEntrancePresets.All.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            if (_cavePatterns.Count == 0)
             {
-                return;
+                SetStatus(L.T("Keine Eingangs-Muster gefunden. Gesucht in") + ": " + string.Join(" · ", CaveEntrancePresets.LookedAt()));
             }
-            _cavePatterns = _templates.Find(CaveEntranceCategory, string.Empty).OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();
             lstCgiCavePatterns.BeginUpdate();
             lstCgiCavePatterns.Items.Clear();
             foreach (MapTemplate t in _cavePatterns)
@@ -339,6 +345,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 lstCgiStampSaved.Items.Add(item);
             }
             lstCgiStampSaved.EndUpdate();
+            _caveForm?.RefreshEntrances();
             int sel = selectFile == null ? -1 : _cavePatterns.FindIndex(t => string.Equals(t.File, selectFile, StringComparison.OrdinalIgnoreCase));
             if (sel >= 0)
             {
@@ -354,7 +361,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 return;
             }
             EnsureTemplateLibrary();
-            MapTemplate t = isoView.CaptureArea(true, true);
+            // anchored on the ground in front of the mouth – the same as the one-click entrances
+            MapTemplate t = isoView.CaptureEntrance() ?? isoView.CaptureArea(true, true);
             SaveTemplate(t, true, "Eingang", CaveEntranceCategory);
         }
 
@@ -750,6 +758,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             try
             {
                 string folder = string.IsNullOrEmpty(dlg.Category) ? _settings.TemplateFolder : Path.Combine(_settings.TemplateFolder, dlg.Category.Replace('/', Path.DirectorySeparatorChar));
+                if (presetCategory == CaveEntranceCategory && string.Equals(dlg.Category, CaveEntranceCategory, StringComparison.OrdinalIgnoreCase))
+                {
+                    // entrance patterns in the settings folder: the program folder (DragonData) is replaced by every new build –
+                    // a pattern saved there was lost with the next update
+                    folder = CaveEntrancePresets.Folder;
+                }
                 string file = TemplateIO.Save(t, folder, dlg.Format);
                 Log("Vorlage gespeichert: " + file);
                 SetStatus($"Vorlage gespeichert: {file}");

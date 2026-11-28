@@ -1,4 +1,4 @@
-/***************************************************************************
+﻿/***************************************************************************
  *
  *  * Dragon Map Studio – quick cave building in the view:
  *  *   Höhle:   while the mouse button is held, the mouse wheel moves the floor of this stroke up / down (±5, Umschalt ±1)
@@ -25,7 +25,23 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
     {
         /// <summary>Eingang: one click places a whole entrance (else: paint the mouth like before).</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public bool CaveEntranceClick { get; set; } = true;
+        public bool CaveEntranceClick
+        {
+            get => _caveEntranceClick;
+            set
+            {
+                if (_caveEntranceClick == value)
+                {
+                    return;
+                }
+                _caveEntranceClick = value;
+                Invalidate();
+                CaveToolChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        // default: paint the mouth by hand (the way that has always worked); the choice is remembered in the settings
+        private bool _caveEntranceClick;
 
         /// <summary>Eingang: 0 = standard (cave stamp), 1… = saved entrance number.</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -127,6 +143,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             int i = Math.Clamp(CaveEntranceIndex, 0, presets.Count);
             if (i == 0)
             {
+                // the cave stamp (variant / width / heights of the tab "Höhlen-Stempel") at the foot of the mountain near the
+                // mouse; Umschalt + Mausrad lifts mouth, frame and top row together
                 CaveStampSettings s = JsonSerializer.Deserialize<CaveStampSettings>(JsonSerializer.Serialize(CaveStamp ?? new CaveStampSettings()));
                 s.MouthHeight += CaveEntranceHeight;
                 s.FrameHeight += CaveEntranceHeight;
@@ -144,6 +162,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 return;
             }
             MapTemplate t = presets[i - 1];
+            tile = PresetAnchor(t, tile);
             int gz = _map.LandZ(tile.X, tile.Y);
             int h = CaveEntranceHeight;
             _map.BeginLand();
@@ -170,6 +189,43 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             }
             Message?.Invoke(this, L.T("Eingang gesetzt") + $": '{t.Name}' " + L.T("bei") + $" ({tile.X}, {tile.Y}), " + L.T("Höhe") + $" {h:+0;-0;0} – Strg+Z " + L.T("nimmt ihn zurück") + ".");
         }
+
+        /// <summary>
+        /// Where a saved entrance goes: its anchor is the ground in front of the mouth, so it is put on the foot of the mountain
+        /// near the mouse (facing from the pattern: mouth north of the anchor = south, west of it = east) – not on the tile the
+        /// mouse hit up on the face. Without a foot nearby: the tile under the mouse.
+        /// </summary>
+        private Point PresetAnchor(MapTemplate t, Point tile)
+        {
+            if (t == null || !t.HasLand)
+            {
+                return tile;
+            }
+            double sx = 0, sy = 0;
+            int n = 0;
+            for (int y = 0; y < t.LandHeight; y++)
+            {
+                for (int x = 0; x < t.LandWidth; x++)
+                {
+                    ushort id = t.LandTiles[y * t.LandWidth + x];
+                    if (id >= 0x01D3 && id <= 0x01DB)
+                    {
+                        sx += t.LandX + x;
+                        sy += t.LandY + y;
+                        n++;
+                    }
+                }
+            }
+            if (n == 0)
+            {
+                return tile;
+            }
+            var s = new CaveStampSettings { Facing = Math.Abs(sy) >= Math.Abs(sx) ? CaveFacing.South : CaveFacing.East, Width = 1 };
+            return CaveEntranceBuilder.FindFoot(_map, tile.X, tile.Y, s, EntranceOptions(0x0002), out Point foot, out _, 4) ? foot : tile;
+        }
+
+        /// <summary>Width of the one-click entrance (mouth + frames).</summary>
+        private int ClickWidth => Math.Max(1, CaveStamp?.Width ?? 3) + 2;
 
         /// <summary>
         /// The marked area as an entrance: land with heights and statics, anchored on the lowest tile at the front
@@ -239,13 +295,45 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             PointF at = CornerAtZ(_hover.X + 1, _hover.Y, gz);
             if (i == 0)
             {
-                int w = Math.Max(1, (CaveStamp?.Width ?? 3)) + 2;
-                using var pen = new Pen(Color.FromArgb(230, 251, 191, 36), 2f) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
-                g.DrawPolygon(pen, LandPoly(_hover.X, _hover.Y));
-                g.DrawString(EntranceName() + $" · {w}× · " + L.T("Höhe") + $" {CaveEntranceHeight:+0;-0;0}", font, text, at.X + 6, at.Y - 18);
+                CaveStampSettings st = CaveStamp ?? new CaveStampSettings();
+                int w = ClickWidth;
+                if (!CaveEntranceBuilder.FindFoot(_map, _hover.X, _hover.Y, st, EntranceOptions(0x0002), out Point foot, out CaveFacing facing))
+                {
+                    using var red = new Pen(Color.FromArgb(230, 239, 68, 68), 2f);
+                    g.DrawPolygon(red, LandPoly(_hover.X, _hover.Y));
+                    g.DrawString(L.T("Kein Bergfuß in der Nähe (Berg mit Boden davor nach Süden / Osten)"), font, text, at.X + 6, at.Y - 18);
+                    return;
+                }
+                // exactly the cells the click will build: front row, mouth row, top row – at their new heights
+                bool south = facing == CaveFacing.South;
+                int gz0 = _map.LandZ(foot.X, foot.Y);
+                int along = south ? foot.X : foot.Y, first = along - (w - 3) / 2 - 1;
+                using var fillMouth = new SolidBrush(Color.FromArgb(110, 0, 0, 0));
+                using var edgePen = new Pen(Color.FromArgb(230, 251, 191, 36), 1.5f);
+                for (int row = 0; row <= 2; row++)
+                {
+                    for (int a = first; a < first + w; a++)
+                    {
+                        Point c = south ? new Point(a, foot.Y - row) : new Point(foot.X - row, a);
+                        bool edge = a == first || a == first + w - 1;
+                        int h = CaveEntranceHeight;
+                        int z = row == 0 ? gz0 : row == 1 ? gz0 + (edge ? st.FrameHeight : st.MouthHeight) + h : gz0 + st.ArchHeight + h;
+                        PointF[] poly = { CornerAtZ(c.X, c.Y, z), CornerAtZ(c.X + 1, c.Y, z), CornerAtZ(c.X + 1, c.Y + 1, z), CornerAtZ(c.X, c.Y + 1, z) };
+                        if (row == 1 && !edge)
+                        {
+                            g.FillPolygon(fillMouth, poly);
+                        }
+                        g.DrawPolygon(edgePen, poly);
+                    }
+                }
+                PointF lab = CornerAtZ(foot.X + 1, foot.Y, gz0);
+                g.DrawString(EntranceName() + $" · {w}× · " + L.T(south ? "nach Süden" : "nach Osten") + " · " + L.T("Höhe") + $" {CaveEntranceHeight:+0;-0;0}", font, text, lab.X + 6, lab.Y - 18);
                 return;
             }
             MapTemplate t = presets[i - 1];
+            Point anchor = PresetAnchor(t, _hover);
+            gz = _map.LandZ(anchor.X, anchor.Y);
+            at = CornerAtZ(anchor.X + 1, anchor.Y, gz);
             if (t.HasLand)
             {
                 using var fill = new SolidBrush(Color.FromArgb(70, 251, 191, 36));
@@ -257,7 +345,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                         int k = y * t.LandWidth + x;
                         int rel = t.LandZ != null && k < t.LandZ.Length ? t.LandZ[k] : 0;
                         int z = gz + rel + (rel > 0 ? CaveEntranceHeight : 0);
-                        int mx = _hover.X + t.LandX + x, my = _hover.Y + t.LandY + y;
+                        int mx = anchor.X + t.LandX + x, my = anchor.Y + t.LandY + y;
                         PointF[] poly = { CornerAtZ(mx, my, z), CornerAtZ(mx + 1, my, z), CornerAtZ(mx + 1, my + 1, z), CornerAtZ(mx, my + 1, z) };
                         if (CaveEntranceBuilder.IsEntranceTile(t.LandTiles[k], 0x01DB))
                         {

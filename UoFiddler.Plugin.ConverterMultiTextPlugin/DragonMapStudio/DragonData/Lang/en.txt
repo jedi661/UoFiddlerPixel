@@ -2523,3 +2523,13 @@ Wieder automatisch: immer die andere Ebene als die Hauptansicht	Automatic again:
 Zweite Ansicht derselben Karte in eigenem Fenster (z. B. auf dem zweiten Monitor): zeigt die andere Ebene – unter der Karte / Oberfläche – und folgt der Hauptansicht. Dort kann auch gebaut werden.	Second view of the same map in its own window (e.g. on the second monitor): shows the other level – below the map / surface – and follows the main view. You can build there too.
 Zweite Ansicht derselben Karte – auf einen anderen Monitor ziehen. Hier bauen geht wie in der Hauptansicht (gleiches Rückgängig).	Second view of the same map – drag it to another monitor. Building here works like in the main view (same undo).
 automatisch andere Ebene	automatically other level
+# Werkstatt 46
+Höhleneingang – Modus 'Klick = ganzer Eingang': ein Klick vor den Berg setzt den gewählten Eingang (Standard = Höhlen-Stempel mit Erdweg davor, oder ein gespeicherter) · Mausrad = anderer, Umschalt+Mausrad = Höhe, R = Richtung · zum Malen 'Klick = ganzer Eingang' ausschalten	Cave entrance – mode 'Click = whole entrance': one click in front of the mountain places the chosen entrance (standard = cave stamp with dirt path in front, or a saved one) · wheel = other one, Shift+wheel = height, R = direction · to paint, switch 'Click = whole entrance' off
+# Werkstatt 47
+Kein Bergfuß in der Nähe (Berg mit Boden davor nach Süden / Osten)	No mountain foot nearby (mountain with ground in front to the south / east)
+nach Süden	to the south
+nach Osten	to the east
+# Werkstatt 48
+wie mit dem Eingang-Pinsel gemalt	painted like with the entrance brush
+Mund	Mouth
+Keine Eingangs-Muster gefunden. Gesucht in	No entrance patterns found. Searched in

@@ -120,6 +120,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
                 _entrances.EnsureVisible(i);
             }
             _facing.SelectedIndex = (int)(_host.View.CaveStamp?.Facing ?? CaveFacing.Auto);
+            _click.Checked = _host.View.CaveEntranceClick;
+            _paint.Checked = !_host.View.CaveEntranceClick;
             _sync = false;
         }
 
@@ -419,6 +421,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
         }
 
         // ================================================================== entrances
+
+        /// <summary>The list of entrances again (after the template library was loaded / changed).</summary>
+        public void RefreshEntrances()
+        {
+            if (!IsDisposed)
+            {
+                FillEntrances();
+            }
+        }
 
         private void FillEntrances()
         {
