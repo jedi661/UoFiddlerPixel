@@ -140,6 +140,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Browsable(false)]
         public bool CaveWindowAuto { get; set; } = true;
 
+        /// <summary>Start level of the cellar levels (levels are start ± 20 · n).</summary>
+        [Browsable(false)]
+        public int ViewLayerStart { get; set; } = -40;
+
         /// <summary>Height of the cellar level (absolute Z).</summary>
         [Browsable(false)]
         public int ViewLayerZ { get; set; } = -40;

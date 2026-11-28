@@ -2494,3 +2494,23 @@ Hauptansicht und Ebenen-Ansicht tauschen (oben ↔ unten) – gebaut wird in bei
 Gitter der Karte ein / aus	Grid of the map on / off
 ↓ lila Rahmen	↓ purple frame
 Statics UNTER der Karte bekommen einen lila Rahmen – sie werden über das Land gezeichnet, damit man sie sieht, liegen aber darunter	Statics UNDER the map get a purple frame – they are drawn over the land so they can be seen, but they lie below
+
+# Werkstatt 44 – Ebenen, Kopie mit Abstand
+Ebenen	Levels
+Stockwerke alle 20 Z ab der Start-Ebene – anklicken = dorthin springen (Keller-Ebene an). Zahl = Statics dort im sichtbaren Teil.	Storeys every 20 Z from the start level – click = jump there (cellar level on). Number = statics there in the visible part.
+Stockwerk	Storey
+ab der Start-Ebene	from the start level
+Start-Ebene = aktuelle Ebene	Start level = current level
+Start-Ebene	Start level
+die Stockwerke liegen jetzt bei	the storeys are now at
+Start	start
+Treppe endet auf	Stairs end at
+Zur Treppen-Ebene	To the stairs level
+Die Treppe endet auf	The stairs end at
+'⇅ Zur Treppen-Ebene' oder 'Ebenen' springt dorthin, dort weiterbauen.	'⇅ To the stairs level' or 'Levels' jumps there, build on there.
+Kopie: aus	Copy: off
+Static setzen / Wand: dasselbe noch einmal so viele Felder weiter – West-Ost oder Nord-Süd, eine oder beide Seiten (z. B. die zwei Wände eines Ganges)	Place static / wall: the same again this many fields further – west-east or north-south, one or both sides (e.g. the two walls of a passage)
+Abstand in Feldern	Distance in fields
+West-Ost (x)	West-east (x)
+Nord-Süd (y)	North-south (y)
+beide Seiten (− und +)	both sides (− and +)

@@ -1678,7 +1678,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                     {
                         var item = new StaticItem { Id = PlaceId, Hue = PlaceHue, X = tile.X, Y = tile.Y, Z = PlaceZ(tile.X, tile.Y) };
                         int landAt = _map.LandZ(tile.X, tile.Y);
-                        Edit(new List<StaticChange> { MapData.Add(item) }, $"{PlaceId:x4} gesetzt auf ({tile.X}, {tile.Y}, {item.Z})" +
+                        Edit(WithCopies(new List<StaticChange> { MapData.Add(item) }), $"{PlaceId:x4} gesetzt auf ({tile.X}, {tile.Y}, {item.Z})" +
                              (item.Z < landAt ? " – " + L.T("UNTER der Karte") + $" ({landAt - item.Z} " + L.T("unter dem Boden") + $" z {landAt}); " + L.T("das Land der Karte bleibt unverändert") : string.Empty));
                         _selection.Clear();
                         _selection.Add(item);

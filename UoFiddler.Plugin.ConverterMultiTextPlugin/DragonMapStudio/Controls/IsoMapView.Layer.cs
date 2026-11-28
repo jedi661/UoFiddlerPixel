@@ -9,6 +9,7 @@
  ***************************************************************************/
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -17,8 +18,72 @@ using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
 {
+    /// <summary>Copy with distance for "Static setzen" / "Wand": none, west – east (x), north – south (y).</summary>
+    public enum PlaceCopyAxis
+    {
+        Off,
+        WestEast,
+        NorthSouth
+    }
+
     public partial class IsoMapView
     {
+        /// <summary>"Kopie mit Abstand": every placed static / wall is set again this many fields away.</summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public PlaceCopyAxis CopyAxis { get; set; }
+
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public int CopyDistance { get; set; } = 4;
+
+        /// <summary>Copies on both sides (− and +), e.g. the two walls of a passage around the clicked middle.</summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool CopyBothSides { get; set; }
+
+        /// <summary>A staircase on the cellar level ended on this height (the studio offers it as a new level).</summary>
+        public event Action<int> StairLevelReached;
+
+        /// <summary>The added statics again at the copy distance (west – east or north – south, one or both sides).</summary>
+        private List<StaticChange> WithCopies(List<StaticChange> changes)
+        {
+            if (CopyAxis == PlaceCopyAxis.Off || CopyDistance == 0 || changes == null)
+            {
+                return changes;
+            }
+            int dx = CopyAxis == PlaceCopyAxis.WestEast ? CopyDistance : 0, dy = CopyAxis == PlaceCopyAxis.NorthSouth ? CopyDistance : 0;
+            int[] sides = CopyBothSides ? new[] { -1, 1 } : new[] { 1 };
+            var result = new List<StaticChange>(changes);
+            foreach (StaticChange c in changes.Where(c => c.Before == null && c.After != null))
+            {
+                foreach (int s in sides)
+                {
+                    int x = c.After.X + s * dx, y = c.After.Y + s * dy;
+                    if (_map.InBounds(x, y))
+                    {
+                        result.Add(MapData.Add(new StaticItem { Id = c.After.Id, Hue = c.After.Hue, X = x, Y = y, Z = c.After.Z }));
+                    }
+                }
+            }
+            return result;
+        }
+
+        /// <summary>After a staircase on the cellar level: the height where it ends (top of the highest / lowest piece).</summary>
+        private void NoteStairLevel(List<StaticChange> changes, bool down)
+        {
+            if (!_layerMode || StairLevelReached == null)
+            {
+                return;
+            }
+            var added = changes.Where(c => c.After != null && c.Before == null).Select(c => c.After).ToList();
+            if (added.Count == 0)
+            {
+                return;
+            }
+            int z = down ? added.Min(s => s.Z) : added.Max(s => s.Z + Math.Max(0, UoArtCache.StackHeight(s.Id)));
+            if (z != _layerZ)
+            {
+                StairLevelReached(Math.Clamp(z, -128, 127));
+            }
+        }
         private bool _layerMode;
         private int _layerZ = -40;
 
@@ -71,6 +136,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             FindMotif = other.FindMotif;
             FindStairModel = other.FindStairModel;
             CaveIsMountain = other.CaveIsMountain;
+            CopyAxis = other.CopyAxis;
+            CopyDistance = other.CopyDistance;
+            CopyBothSides = other.CopyBothSides;
         }
 
         /// <summary>Grid of the cellar level (thin lines on the level).</summary>

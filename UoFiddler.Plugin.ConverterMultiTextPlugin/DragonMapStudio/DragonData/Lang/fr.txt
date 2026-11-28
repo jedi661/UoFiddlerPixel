@@ -2486,3 +2486,23 @@ Hauptansicht und Ebenen-Ansicht tauschen (oben ↔ unten) – gebaut wird in bei
 Gitter der Karte ein / aus	Grille de la carte oui / non
 ↓ lila Rahmen	↓ cadre violet
 Statics UNTER der Karte bekommen einen lila Rahmen – sie werden über das Land gezeichnet, damit man sie sieht, liegen aber darunter	Les statics SOUS la carte ont un cadre violet – dessinés au-dessus du terrain pour être vus, mais ils sont dessous
+
+# Werkstatt 44 – Ebenen, Kopie mit Abstand
+Ebenen	Niveaux
+Stockwerke alle 20 Z ab der Start-Ebene – anklicken = dorthin springen (Keller-Ebene an). Zahl = Statics dort im sichtbaren Teil.	Étages tous les 20 Z depuis le niveau de départ – clic = y aller (niveau de cave activé). Nombre = statics là dans la partie visible.
+Stockwerk	Étage
+ab der Start-Ebene	depuis le niveau de départ
+Start-Ebene = aktuelle Ebene	Niveau de départ = niveau actuel
+Start-Ebene	Niveau de départ
+die Stockwerke liegen jetzt bei	les étages sont maintenant à
+Start	départ
+Treppe endet auf	L'escalier finit à
+Zur Treppen-Ebene	Vers le niveau de l'escalier
+Die Treppe endet auf	L'escalier finit à
+'⇅ Zur Treppen-Ebene' oder 'Ebenen' springt dorthin, dort weiterbauen.	'⇅ Vers le niveau de l'escalier' ou 'Niveaux' y va, continuer là.
+Kopie: aus	Copie : non
+Static setzen / Wand: dasselbe noch einmal so viele Felder weiter – West-Ost oder Nord-Süd, eine oder beide Seiten (z. B. die zwei Wände eines Ganges)	Poser static / mur : la même chose encore autant de cases plus loin – ouest-est ou nord-sud, un ou deux côtés (p. ex. les deux murs d'un couloir)
+Abstand in Feldern	Distance en cases
+West-Ost (x)	Ouest-est (x)
+Nord-Süd (y)	Nord-sud (y)
+beide Seiten (− und +)	les deux côtés (− et +)
