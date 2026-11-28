@@ -143,20 +143,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             int i = Math.Clamp(CaveEntranceIndex, 0, presets.Count);
             if (i == 0)
             {
-                CaveStampSettings s = JsonSerializer.Deserialize<CaveStampSettings>(JsonSerializer.Serialize(CaveStamp ?? new CaveStampSettings()));
-                s.MouthHeight += CaveEntranceHeight;
-                s.FrameHeight += CaveEntranceHeight;
-                s.ArchHeight += CaveEntranceHeight;
-                CaveStampSettings keep = CaveStamp;
-                CaveStamp = s;
-                try
-                {
-                    PlaceCaveStamp(tile.X, tile.Y, null);
-                }
-                finally
-                {
-                    CaveStamp = keep;
-                }
+                PaintEntranceAt(tile);
                 return;
             }
             MapTemplate t = presets[i - 1];
@@ -185,6 +172,36 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 MapChanged?.Invoke(this, EventArgs.Empty);
             }
             Message?.Invoke(this, L.T("Eingang gesetzt") + $": '{t.Name}' " + L.T("bei") + $" ({tile.X}, {tile.Y}), " + L.T("Höhe") + $" {h:+0;-0;0} – Strg+Z " + L.T("nimmt ihn zurück") + ".");
+        }
+
+        /// <summary>Mouth height of the one-click entrance: the one of the entrance brush + Umschalt+Mausrad.</summary>
+        private int ClickMouthHeight => Math.Clamp(CaveEntranceMouthHeight + CaveEntranceHeight, 5, 90);
+
+        /// <summary>Width of the one-click entrance (mouth + frames).</summary>
+        private int ClickWidth => Math.Max(1, CaveStamp?.Width ?? 3) + 2;
+
+        /// <summary>
+        /// "Standard" entrance with one click: the foot of the mountain is searched around the mouse, then the entrance is
+        /// painted there exactly like with the entrance brush (2 rows into the hill) – the mountain around stays as it is.
+        /// </summary>
+        private void PaintEntranceAt(Point tile)
+        {
+            CaveEntranceOptions o = EntranceOptions(CaveEntranceFillId);
+            if (!CaveEntranceBuilder.FindFoot(_map, tile.X, tile.Y, CaveStamp ?? new CaveStampSettings(), o, out Point foot, out CaveFacing facing))
+            {
+                Message?.Invoke(this, L.T("Kein Bergfuß in der Nähe (Berg mit Boden davor nach Süden / Osten)"));
+                return;
+            }
+            _map.BeginLand();
+            CaveEntranceBuilder.PaintEntrance(_map, foot, facing == CaveFacing.South, ClickWidth, 2, ClickMouthHeight, CaveEntranceFillId, CaveEntranceFrontNoDraw, o, _rnd);
+            int n = _map.EndLand();
+            Refresh(true);
+            if (n > 0)
+            {
+                MapChanged?.Invoke(this, EventArgs.Empty);
+            }
+            Message?.Invoke(this, L.T("Eingang gesetzt") + $" ({foot.X}, {foot.Y}) " + L.T(facing == CaveFacing.South ? "nach Süden" : "nach Osten") +
+                                  " – " + L.T("wie mit dem Eingang-Pinsel gemalt") + $", Mund +{ClickMouthHeight} · Strg+Z " + L.T("nimmt ihn zurück") + ".");
         }
 
         /// <summary>
@@ -256,8 +273,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             if (i == 0)
             {
                 CaveStampSettings st = CaveStamp ?? new CaveStampSettings();
-                int w = Math.Max(1, st.Width) + 2;
-                if (!CaveEntranceBuilder.FindFoot(_map, _hover.X, _hover.Y, st, EntranceOptions(0x0002), out Point foot, out CaveFacing facing))
+                int w = ClickWidth;
+                if (!CaveEntranceBuilder.FindFoot(_map, _hover.X, _hover.Y, st, EntranceOptions(CaveEntranceFillId), out Point foot, out CaveFacing facing))
                 {
                     using var red = new Pen(Color.FromArgb(230, 239, 68, 68), 2f);
                     g.DrawPolygon(red, LandPoly(_hover.X, _hover.Y));
@@ -266,8 +283,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 }
                 // exactly the cells the click will build: front row, mouth row, top row – at their new heights
                 bool south = facing == CaveFacing.South;
-                int gz0 = _map.LandZ(foot.X, foot.Y), h = CaveEntranceHeight;
-                int along = south ? foot.X : foot.Y, first = along - (w - 3) / 2 - 1;
+                int gz0 = _map.LandZ(foot.X, foot.Y);
+                int along = south ? foot.X : foot.Y, first = along - (w - 1) / 2;
                 using var fillMouth = new SolidBrush(Color.FromArgb(110, 0, 0, 0));
                 using var edgePen = new Pen(Color.FromArgb(230, 251, 191, 36), 1.5f);
                 for (int row = 0; row <= 2; row++)
@@ -276,9 +293,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                     {
                         Point c = south ? new Point(a, foot.Y - row) : new Point(foot.X - row, a);
                         bool edge = a == first || a == first + w - 1;
-                        int z = row == 0 ? gz0 : row == 1 ? gz0 + (edge ? st.FrameHeight : st.MouthHeight) + h : gz0 + st.ArchHeight + h;
+                        int z = row == 0 ? gz0 : gz0 + ClickMouthHeight;
                         PointF[] poly = { CornerAtZ(c.X, c.Y, z), CornerAtZ(c.X + 1, c.Y, z), CornerAtZ(c.X + 1, c.Y + 1, z), CornerAtZ(c.X, c.Y + 1, z) };
-                        if (row == 1 && !edge)
+                        if (row >= 1 && !edge)
                         {
                             g.FillPolygon(fillMouth, poly);
                         }
@@ -286,7 +303,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                     }
                 }
                 PointF lab = CornerAtZ(foot.X + 1, foot.Y, gz0);
-                g.DrawString(EntranceName() + $" · {w}× · " + L.T(south ? "nach Süden" : "nach Osten") + " · " + L.T("Höhe") + $" {CaveEntranceHeight:+0;-0;0}", font, text, lab.X + 6, lab.Y - 18);
+                g.DrawString(EntranceName() + $" · {w}× · " + L.T(south ? "nach Süden" : "nach Osten") + " · " + L.T("Mund") + $" +{ClickMouthHeight}", font, text, lab.X + 6, lab.Y - 18);
                 return;
             }
             MapTemplate t = presets[i - 1];

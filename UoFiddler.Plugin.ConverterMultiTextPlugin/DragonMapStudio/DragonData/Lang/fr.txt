@@ -2521,3 +2521,7 @@ Höhleneingang – Modus 'Klick = ganzer Eingang': ein Klick vor den Berg setzt 
 Kein Bergfuß in der Nähe (Berg mit Boden davor nach Süden / Osten)	Pas de pied de montagne à proximité (montagne avec sol devant au sud / à l'est)
 nach Süden	vers le sud
 nach Osten	vers l'est
+# Werkstatt 48
+wie mit dem Eingang-Pinsel gemalt	peinte comme avec le pinceau d'entrée
+Mund	Bouche
+Keine Eingangs-Muster gefunden. Gesucht in	Aucun modèle d'entrée trouvé. Recherché dans

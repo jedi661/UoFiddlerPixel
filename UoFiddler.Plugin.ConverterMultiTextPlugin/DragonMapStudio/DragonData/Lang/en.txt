@@ -2529,3 +2529,7 @@ Höhleneingang – Modus 'Klick = ganzer Eingang': ein Klick vor den Berg setzt 
 Kein Bergfuß in der Nähe (Berg mit Boden davor nach Süden / Osten)	No mountain foot nearby (mountain with ground in front to the south / east)
 nach Süden	to the south
 nach Osten	to the east
+# Werkstatt 48
+wie mit dem Eingang-Pinsel gemalt	painted like with the entrance brush
+Mund	Mouth
+Keine Eingangs-Muster gefunden. Gesucht in	No entrance patterns found. Searched in

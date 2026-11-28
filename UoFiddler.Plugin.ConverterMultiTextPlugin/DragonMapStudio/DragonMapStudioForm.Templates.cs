@@ -317,14 +317,20 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
 
         private List<MapTemplate> _cavePatterns = new List<MapTemplate>();
 
+        /// <summary>The entrance patterns of the template library (category Höhleneingang).</summary>
+        private List<MapTemplate> _cavePatternTemplates = new List<MapTemplate>();
+
         /// <summary>Templates of the category "Höhleneingang" (sub folder of the template folder).</summary>
         private void FillCavePatterns(string selectFile)
         {
-            if (_templates == null)
+            _cavePatternTemplates = _templates?.Find(CaveEntranceCategory, string.Empty).ToList() ?? new List<MapTemplate>();
+            // one list everywhere: own / shipped entrances, every folder an entrance pattern was saved to, the template library
+            CaveEntrancePresets.Reload();
+            _cavePatterns = CaveEntrancePresets.All.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            if (_cavePatterns.Count == 0)
             {
-                return;
+                SetStatus(L.T("Keine Eingangs-Muster gefunden. Gesucht in") + ": " + string.Join(" · ", CaveEntrancePresets.LookedAt()));
             }
-            _cavePatterns = _templates.Find(CaveEntranceCategory, string.Empty).OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();
             lstCgiCavePatterns.BeginUpdate();
             lstCgiCavePatterns.Items.Clear();
             foreach (MapTemplate t in _cavePatterns)

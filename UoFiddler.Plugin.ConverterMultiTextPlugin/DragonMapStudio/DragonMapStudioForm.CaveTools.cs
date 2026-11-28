@@ -100,7 +100,23 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 }
             };
             isoView.CaveEntrancePresets = () => CaveEntrancePresets.All;
-            CaveEntrancePresets.Extra = () => _cavePatterns;
+            CaveEntrancePresets.Extra = () => _cavePatternTemplates;
+            CaveEntrancePresets.SearchFolders = () =>
+            {
+                var list = new List<string>();
+                void Add(string root)
+                {
+                    if (!string.IsNullOrEmpty(root))
+                    {
+                        list.Add(System.IO.Path.Combine(root, CaveEntranceCategory));
+                    }
+                }
+                Add(_settings.TemplateFolder);
+                Add(StudioPaths.DataFolder == null ? null : System.IO.Path.Combine(StudioPaths.DataFolder, "Multis"));
+                Add(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DragonMapStudio", "Multis"));
+                Add(System.IO.Path.Combine(StudioSettings.SettingsFolder, "Multis"));
+                return list;
+            };
         }
 
         private ToolStripButton _cellarTextures;

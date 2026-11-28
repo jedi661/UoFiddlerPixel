@@ -175,7 +175,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         }
 
         /// <summary>Shown in the window title: which state of the studio is running (to check that a new build is really used).</summary>
-        public const string BuildMark = "Stand 28.11.2026 – Werkstatt 47";
+        public const string BuildMark = "Stand 28.11.2026 – Werkstatt 48";
         private PictureBox _picStampPreview;
         private ToolStripButton _tsbStaticIds;
         private bool _cgiLayoutBuilt;
@@ -718,6 +718,23 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 s.BodyHeight = y + 2;
             }
             s.Body.Resize += (o, e) => Relayout();
+            // opening a folded section: lay out again – the body may still have the size of before, then no Resize comes and
+            // the section stayed empty (sometimes full, sometimes empty)
+            s.CollapsedChanged += (o, e) =>
+            {
+                if (!s.Collapsed)
+                {
+                    Relayout();
+                    s.Body.Invalidate(true);
+                }
+            };
+            s.Body.VisibleChanged += (o, e) =>
+            {
+                if (s.Body.Visible)
+                {
+                    Relayout();
+                }
+            };
             col.Controls.Add(s);
             Relayout();
             if (icon != null)

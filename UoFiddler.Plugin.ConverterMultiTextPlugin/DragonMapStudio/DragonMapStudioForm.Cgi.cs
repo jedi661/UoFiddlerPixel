@@ -155,6 +155,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 tabCgiSide.SelectedTab = tabCgiCave;
                 EnsureTemplateLibrary(); // the saved entrance patterns (list "Eingangs-Muster")
+                FillCavePatterns(null);
             }
             else if (tool == IsoTool.CaveStamp)
             {
