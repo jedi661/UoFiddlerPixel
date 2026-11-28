@@ -840,9 +840,27 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                     int zMin = Math.Min(Math.Min(zt, zr), Math.Min(zb, zl));
                     if (landVisible && _landHidden)
                     {
-                        // "Oberfläche aus": only the outline of the land – what lies below the map can be seen and built
+                        // "Oberfläche aus": only the outline of the land – what lies below the map can be seen and built.
+                        // The cave entrance (01D3–01E7) and the walkable NoDraw tiles (0000–0002) stay visible, framed in orange.
+                        bool entrance = CaveEntranceBuilder.IsEntrancePart(landId);
                         drawables.Add((x + y, zMin * 4 - 2, order++, () =>
                         {
+                            if (entrance)
+                            {
+                                if (!CaveEntranceBuilder.IsNoDraw(landId))
+                                {
+                                    DrawLand(g, landId, poly, zt, zr, zb, zl, x, y);
+                                }
+                                using var hatch = new System.Drawing.Drawing2D.HatchBrush(System.Drawing.Drawing2D.HatchStyle.BackwardDiagonal,
+                                    Color.FromArgb(150, 251, 146, 60), Color.FromArgb(40, 251, 146, 60));
+                                if (CaveEntranceBuilder.IsNoDraw(landId))
+                                {
+                                    g.FillPolygon(hatch, poly);
+                                }
+                                using var frame = new Pen(Color.FromArgb(230, 251, 146, 60), 1.5f);
+                                g.DrawPolygon(frame, poly);
+                                return;
+                            }
                             using var outline = new Pen(Color.FromArgb(90, 148, 163, 184), 1f);
                             g.DrawPolygon(outline, poly);
                         }));
@@ -879,7 +897,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                         bool noDraw = CaveEntranceBuilder.IsNoDrawStatic(st.Id, UoArtCache.ItemName(st.Id));
                         PointF floor = new PointF(top.X, top.Y + Half - st.Z * ZStep);
                         // "unter der Karte": statics below the land are drawn after everything (else the land hides them)
-                        List<(int depth, int prio, int order, Action draw)> target = ShowBelow && st.Z < zMin && !CaveEntranceBuilder.IsNoDraw(landId) ? below : drawables;
+                        bool isBelow = ShowBelow && st.Z < zMin && !CaveEntranceBuilder.IsNoDraw(landId);
+                        List<(int depth, int prio, int order, Action draw)> target = isBelow ? below : drawables;
                         target.Add((x + y, (st.Z + threshold) * 4 + threshold, order++, () =>
                         {
                             if (noDraw)
@@ -907,6 +926,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                                 using var b = new SolidBrush(UoArtCache.ItemColor(item.Id));
                                 g.FillRectangle(b, rect);
                                 g.DrawRectangle(Pens.Black, rect);
+                            }
+                            if (isBelow && MarkBelow)
+                            {
+                                // under the map: framed in purple – drawn over the land so it can be seen, but it lies below
+                                using var under = new Pen(Color.FromArgb(200, 192, 132, 252), 1f) { DashStyle = DashStyle.Dot };
+                                g.DrawRectangle(under, rect.X, rect.Y, rect.Width - 1, rect.Height - 1);
                             }
                             if (ShowStaticIds)
                             {
@@ -1652,7 +1677,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                     if (_map.InBounds(tile.X, tile.Y))
                     {
                         var item = new StaticItem { Id = PlaceId, Hue = PlaceHue, X = tile.X, Y = tile.Y, Z = PlaceZ(tile.X, tile.Y) };
-                        Edit(new List<StaticChange> { MapData.Add(item) }, $"{PlaceId:x4} gesetzt auf ({tile.X}, {tile.Y}, {item.Z})");
+                        int landAt = _map.LandZ(tile.X, tile.Y);
+                        Edit(new List<StaticChange> { MapData.Add(item) }, $"{PlaceId:x4} gesetzt auf ({tile.X}, {tile.Y}, {item.Z})" +
+                             (item.Z < landAt ? " – " + L.T("UNTER der Karte") + $" ({landAt - item.Z} " + L.T("unter dem Boden") + $" z {landAt}); " + L.T("das Land der Karte bleibt unverändert") : string.Empty));
                         _selection.Clear();
                         _selection.Add(item);
                         SelectionChanged?.Invoke(this, EventArgs.Empty);

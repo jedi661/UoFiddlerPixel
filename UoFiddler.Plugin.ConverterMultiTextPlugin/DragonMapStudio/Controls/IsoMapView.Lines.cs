@@ -80,7 +80,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 string info = $"({_hover.X + off.X}, {_hover.Y + off.Y})  " + L.T("Boden") + $" z {_map.LandZ(_hover.X, _hover.Y)}  0x{_map.LandId(_hover.X, _hover.Y):X4}";
                 if (count > 0)
                 {
-                    info += Environment.NewLine + $"{count} Statics: " + string.Join("  ", items.Select(s => $"{s.Id:X4}@{s.Z}")) + (count > items.Count ? " …" : string.Empty);
+                    int landZ = _map.LandZ(_hover.X, _hover.Y);
+                    info += Environment.NewLine + $"{count} Statics: " + string.Join("  ", items.Select(s => $"{s.Id:X4}@{s.Z}" + (s.Z < landZ ? "↓" : string.Empty))) + (count > items.Count ? " …" : string.Empty);
+                    if (items.Any(s => s.Z < landZ))
+                    {
+                        info += Environment.NewLine + "↓ = " + L.T("unter der Karte (Land bleibt unverändert)");
+                    }
                 }
                 using var hl = new Pen(Color.FromArgb(250, 204, 21), 2f);
                 g.DrawPolygon(hl, LandPoly(_hover.X, _hover.Y));

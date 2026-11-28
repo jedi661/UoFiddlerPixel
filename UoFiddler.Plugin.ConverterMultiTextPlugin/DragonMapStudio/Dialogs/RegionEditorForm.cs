@@ -44,6 +44,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
         public Action ToggleOptions;
         public StudioSettings Settings;
         public Action SaveSoon;
+        public Action OpenObjects;
     }
 
     public sealed class RegionEditorForm : Form
@@ -62,6 +63,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
         private bool _finishing;
         private bool _closingNow;
         private bool _followMain = true;
+
+        /// <summary>The level of the pane was chosen by hand ("⬇ Unter der Karte" in the pane) – no automatic opposite.</summary>
+        private bool _levelManual;
+        private ToolStripButton _levelUnder;
+        private ToolStripButton _levelLand;
+        private ToolStripButton _levelItems;
         private readonly Dictionary<int, Action<Rectangle?>> _floatPane = new Dictionary<int, Action<Rectangle?>>();
         private bool _layoutReady;
 
@@ -462,9 +469,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
                 _followMain = follow.Checked;
                 SyncLevel(true);
             };
-            var swap = new ToolStripButton("⇅ " + L.T("Ebenen tauschen")) { ToolTipText = L.T("Hauptansicht und Ebenen-Ansicht tauschen (oben ↔ unten) – gebaut wird immer in der Hauptansicht") };
+            var swap = new ToolStripButton("⇅ " + L.T("Ebenen tauschen")) { ToolTipText = L.T("Hauptansicht und Ebenen-Ansicht tauschen (oben ↔ unten) – gebaut wird in beiden Ansichten") };
             swap.Click += (s, e) =>
             {
+                _levelManual = false;
                 _host.SetUnder(!_host.MainView.UnderView);
                 SyncLevel(true);
             };
@@ -473,8 +481,81 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
             var zout = new ToolStripButton("Zoom −");
             zout.Click += (s, e) => _level.ZoomStep(-1);
             strip.Items.AddRange(new ToolStripItem[] { follow, swap, zin, zout });
+
+            // ---- building in this pane: own tools, cellar level, what is shown
+            var tools = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, BackColor = Color.FromArgb(237, 233, 254) };
+            var toolButtons = new List<(ToolStripButton b, IsoTool t)>();
+            void Tool(string text, IsoTool t, string tip)
+            {
+                var b = new ToolStripButton(L.T(text)) { ToolTipText = L.T(tip), CheckOnClick = false };
+                b.Click += (s, e) =>
+                {
+                    _level.CopyToolFrom(_host.MainView);
+                    _level.Tool = t;
+                    foreach ((ToolStripButton ob, IsoTool ot) in toolButtons)
+                    {
+                        ob.Checked = ot == t;
+                    }
+                    _level.Focus();
+                    Say(L.T("Ebenen-Ansicht") + ": " + L.T(text) + " – " + L.T("gebaut wird hier auf dieser Ebene (Item, Wand-Set usw. wie in der Hauptansicht gewählt)"));
+                };
+                toolButtons.Add((b, t));
+                tools.Items.Add(b);
+            }
+            Tool("Auswahl", IsoTool.Select, "Statics wählen und verschieben (Pfeile, Bild↑/↓ = Höhe)");
+            Tool("Static setzen", IsoTool.Place, "Das in der Hauptansicht / Objekt-Liste gewählte Item hier setzen");
+            Tool("Löschen", IsoTool.Delete, "Static unter der Maus löschen");
+            Tool("Radierer", IsoTool.Eraser, "Statics unter dem Pinsel löschen");
+            Tool("Wand", IsoTool.Wall, "Wand ziehen (Wand-Set der Hauptansicht)");
+            Tool("Bereich", IsoTool.Area, "Bereich markieren (Strg+C / Strg+V, Entf …)");
+            toolButtons[0].b.Checked = true;
+            tools.Items.Add(new ToolStripSeparator());
+            var objects = new ToolStripButton("🔎 " + L.T("Objekte")) { ToolTipText = L.T("Objekte & Texturen: Item suchen (Name / ID), Doppelklick = wählen – dann hier 'Static setzen'") };
+            objects.Click += (s, e) =>
+            {
+                _host.OpenObjects?.Invoke();
+                Say(L.T("Item in der Liste doppelklicken, dann hier 'Static setzen' und auf die Ebene klicken."));
+            };
+            tools.Items.Add(objects);
+            tools.Items.Add(new ToolStripSeparator());
+            _levelUnder = new ToolStripButton("⬇ " + L.T("Unter der Karte")) { CheckOnClick = true, ToolTipText = L.T("Diese Ansicht unter der Karte (Keller, Höhlen) oder auf der Oberfläche – unabhängig von der Hauptansicht") };
+            _levelUnder.Click += (s, e) =>
+            {
+                _levelManual = true;
+                ShowLevel(_levelUnder.Checked);
+            };
+            var layer = new ToolStripButton(L.T("Keller-Ebene")) { CheckOnClick = true, ToolTipText = L.T("Flache Bau-Ebene: die Maus trifft die Felder auf dieser Höhe (wie in der Hauptansicht)") };
+            var z = new NumericUpDown { Minimum = -128, Maximum = 127, Increment = 5, Width = 52, Value = Math.Clamp(_host.Settings?.ViewLayerZ ?? -40, -128, 127) };
+            var zHost = new ToolStripControlHost(z) { ToolTipText = L.T("Höhe der Keller-Ebene (absolutes Z)") };
+            layer.Click += (s, e) =>
+            {
+                _level.LayerZ = (int)z.Value;
+                _level.LayerMode = layer.Checked;
+                if (layer.Checked && _level.Tool == IsoTool.Select)
+                {
+                    toolButtons[1].b.PerformClick();
+                }
+            };
+            z.ValueChanged += (s, e) => _level.LayerZ = (int)z.Value;
+            var down = new ToolStripButton("▼20");
+            down.Click += (s, e) => z.Value = Math.Max(z.Minimum, z.Value - 20);
+            var up = new ToolStripButton("▲20");
+            up.Click += (s, e) => z.Value = Math.Min(z.Maximum, z.Value + 20);
+            _levelLand = new ToolStripButton(L.T("Land")) { CheckOnClick = true, ToolTipText = L.T("Land-Tiles der Karte zeigen (aus = nur Umriss; Eingang / NoDraw bleiben orange sichtbar)") };
+            _levelLand.Click += (s, e) => _level.LandHidden = !_levelLand.Checked;
+            _levelItems = new ToolStripButton(L.T("Items oben")) { CheckOnClick = true, ToolTipText = L.T("Statics auf / über dem Boden zeigen (Häuser, Bäume)") };
+            _levelItems.Click += (s, e) => _level.SurfaceStaticsHidden = !_levelItems.Checked;
+            var grid = new ToolStripButton(L.T("Gitter")) { CheckOnClick = true, ToolTipText = L.T("Gitter ein / aus") };
+            grid.Click += (s, e) =>
+            {
+                _level.ShowGrid = grid.Checked;
+                _level.LayerGrid = grid.Checked;
+                _level.Refresh(true);
+            };
+            tools.Items.AddRange(new ToolStripItem[] { _levelUnder, layer, zHost, down, up, new ToolStripSeparator(), _levelLand, _levelItems, grid });
             panel.Controls.Add(_level);
             panel.Controls.Add(strip);
+            panel.Controls.Add(tools);
             return panel;
         }
 
@@ -488,6 +569,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
             _level.CoordLines = _host.MainView.CoordLines;
             _level.SetMap(Map);
             _level.Message += (s, t) => Say(t);
+            _level.CopyToolFrom(_host.MainView);
+            _level.MouseEnter += (s, e) => _level.CopyToolFrom(_host.MainView);
+            _level.MapChanged += (s, e) => _host.MainView.Refresh(true);
             _host.MainView.ViewChanged += MainViewChanged;
             _host.MainView.MapChanged += MainMapChanged;
             SyncLevel(true);
@@ -518,11 +602,29 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
             {
                 return;
             }
-            bool wantUnder = !_host.MainView.UnderView;
+            if (_levelManual && !force)
+            {
+                return;
+            }
+            bool wantUnder = _levelManual ? _level.UnderView : !_host.MainView.UnderView;
             if (force || _level.UnderView != wantUnder)
+            {
+                ShowLevel(wantUnder);
+            }
+        }
+
+        /// <summary>The pane shows below the map (land as outline, entrance / NoDraw orange, items above hidden) or the surface.</summary>
+        private void ShowLevel(bool wantUnder)
+        {
             {
                 _level.UnderView = wantUnder;
                 _level.SurfaceHidden = wantUnder;
+                if (_levelUnder != null)
+                {
+                    _levelUnder.Checked = wantUnder;
+                    _levelLand.Checked = !wantUnder;
+                    _levelItems.Checked = !wantUnder;
+                }
                 _levelTitle.Text = "  " + (wantUnder ? L.T("Unter der Karte: Keller, Kanalisation, Höhlen") : L.T("Oberfläche: das Haus / die Stadt darüber"));
                 _levelTitle.BackColor = wantUnder ? Color.FromArgb(126, 34, 206) : Color.FromArgb(22, 128, 61);
                 if (_followMain)

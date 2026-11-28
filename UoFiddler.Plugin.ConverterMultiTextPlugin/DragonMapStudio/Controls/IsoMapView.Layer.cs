@@ -46,6 +46,33 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             }
         }
 
+        /// <summary>Statics below the ground get a purple dotted frame (they are drawn over the land so they can be seen).</summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool MarkBelow { get; set; } = true;
+
+        /// <summary>
+        /// A second view (region window "Andere Ebene") takes over what the main view would place: item, hue, stacking,
+        /// Z +, brushes, wall / stair / bridge sets, motif and stair model lookup.
+        /// </summary>
+        public void CopyToolFrom(IsoMapView other)
+        {
+            if (other == null || other == this)
+            {
+                return;
+            }
+            PlaceId = other.PlaceId;
+            PlaceHue = other.PlaceHue;
+            StackOnStatics = other.StackOnStatics;
+            ZOffset = other.ZOffset;
+            BrushSettings = other.BrushSettings;
+            WallSet = other.WallSet;
+            StairSet = other.StairSet;
+            BridgeSet = other.BridgeSet;
+            FindMotif = other.FindMotif;
+            FindStairModel = other.FindStairModel;
+            CaveIsMountain = other.CaveIsMountain;
+        }
+
         /// <summary>Grid of the cellar level (thin lines on the level).</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool LayerGrid { get; set; } = true;

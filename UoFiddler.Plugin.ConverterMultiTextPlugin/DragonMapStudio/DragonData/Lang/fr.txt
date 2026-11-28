@@ -2459,3 +2459,30 @@ Mausrad = nächster	molette = suivante
 🪟 Höhlen-Fenster	🪟 Fenêtre grotte
 Fenster mit den Boden-Texturen (Bilder, fest / zufällig, eigene dazu) und den Eingängen (Standard, gespeicherte, Vorschau)	Fenêtre avec les textures de sol (images, fixe / aléatoire, ajouter les vôtres) et les entrées (standard, enregistrées, aperçu)
 An = ein Klick setzt den gewählten Eingang (Mausrad = anderer, Umschalt+Mausrad = Höhe). Aus = Mund von Hand malen.	Oui = un clic pose l'entrée choisie (molette = autre, Maj+molette = hauteur). Non = peindre la bouche à la main.
+
+# Werkstatt 43 – Bauen in der Ebenen-Ansicht, unter der Karte sichtbar
+UNTER der Karte	SOUS la carte
+unter dem Boden	sous le sol
+das Land der Karte bleibt unverändert	le terrain de la carte reste inchangé
+unter der Karte (Land bleibt unverändert)	sous la carte (le terrain reste inchangé)
+Ebenen-Ansicht	Vue de niveau
+gebaut wird hier auf dieser Ebene (Item, Wand-Set usw. wie in der Hauptansicht gewählt)	on construit ici sur ce niveau (objet, jeu de murs etc. comme choisi dans la vue principale)
+Statics wählen und verschieben (Pfeile, Bild↑/↓ = Höhe)	Choisir et déplacer des statics (flèches, PgHaut/PgBas = hauteur)
+Das in der Hauptansicht / Objekt-Liste gewählte Item hier setzen	Poser ici l'objet choisi dans la vue principale / la liste
+Static unter der Maus löschen	Supprimer le static sous la souris
+Statics unter dem Pinsel löschen	Supprimer les statics sous le pinceau
+Wand ziehen (Wand-Set der Hauptansicht)	Tirer un mur (jeu de murs de la vue principale)
+Bereich markieren (Strg+C / Strg+V, Entf …)	Marquer une zone (Ctrl+C / Ctrl+V, Suppr …)
+Objekte & Texturen: Item suchen (Name / ID), Doppelklick = wählen – dann hier 'Static setzen'	Objets & textures : chercher un objet (nom / ID), double-clic = choisir – puis 'Poser static' ici
+Item in der Liste doppelklicken, dann hier 'Static setzen' und auf die Ebene klicken.	Double-cliquer l'objet dans la liste, puis 'Poser static' ici et cliquer sur le niveau.
+Unter der Karte	Sous la carte
+Diese Ansicht unter der Karte (Keller, Höhlen) oder auf der Oberfläche – unabhängig von der Hauptansicht	Cette vue sous la carte (caves, grottes) ou en surface – indépendante de la vue principale
+Flache Bau-Ebene: die Maus trifft die Felder auf dieser Höhe (wie in der Hauptansicht)	Niveau de construction plat : la souris vise les cases à cette hauteur (comme dans la vue principale)
+Land-Tiles der Karte zeigen (aus = nur Umriss; Eingang / NoDraw bleiben orange sichtbar)	Afficher les tuiles de la carte (non = contour ; entrée / NoDraw restent visibles en orange)
+Items oben	Objets au-dessus
+Statics auf / über dem Boden zeigen (Häuser, Bäume)	Afficher les statics sur / au-dessus du sol (maisons, arbres)
+Gitter ein / aus	Grille oui / non
+Hauptansicht und Ebenen-Ansicht tauschen (oben ↔ unten) – gebaut wird in beiden Ansichten	Échanger vue principale et vue de niveau (haut ↔ bas) – on construit dans les deux vues
+Gitter der Karte ein / aus	Grille de la carte oui / non
+↓ lila Rahmen	↓ cadre violet
+Statics UNTER der Karte bekommen einen lila Rahmen – sie werden über das Land gezeichnet, damit man sie sieht, liegen aber darunter	Les statics SOUS la carte ont un cadre violet – dessinés au-dessus du terrain pour être vus, mais ils sont dessous
