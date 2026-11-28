@@ -2514,3 +2514,12 @@ Abstand in Feldern	Distance in fields
 West-Ost (x)	West-east (x)
 Nord-Süd (y)	North-south (y)
 beide Seiten (− und +)	both sides (− and +)
+# Werkstatt 45
+= Hauptansicht	= main view
+Dieselbe Keller-Ebene wie in der Hauptansicht	Same cellar level as in the main view
+Ebenen-Fenster	Level window
+Erst eine CGI-Karte laden oder erzeugen.	First load or create a CGI map.
+Wieder automatisch: immer die andere Ebene als die Hauptansicht	Automatic again: always the other level than the main view
+Zweite Ansicht derselben Karte in eigenem Fenster (z. B. auf dem zweiten Monitor): zeigt die andere Ebene – unter der Karte / Oberfläche – und folgt der Hauptansicht. Dort kann auch gebaut werden.	Second view of the same map in its own window (e.g. on the second monitor): shows the other level – below the map / surface – and follows the main view. You can build there too.
+Zweite Ansicht derselben Karte – auf einen anderen Monitor ziehen. Hier bauen geht wie in der Hauptansicht (gleiches Rückgängig).	Second view of the same map – drag it to another monitor. Building here works like in the main view (same undo).
+automatisch andere Ebene	automatically other level

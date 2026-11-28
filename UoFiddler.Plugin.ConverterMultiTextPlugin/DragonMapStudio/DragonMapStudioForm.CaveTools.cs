@@ -78,7 +78,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             picker.Click += (s, e) => OpenCavePicker();
             var guide = new ToolStripMenuItem(L.T("Anleitung Höhle / Eingang …"));
             guide.Click += (s, e) => ShowCaveGuide();
-            view.DropDownItems.AddRange(new ToolStripItem[] { _viewSurface, scale, info, lines, new ToolStripSeparator(), picker, guide });
+            var levelWin = new ToolStripMenuItem("⧉ " + L.T("Ebenen-Fenster") + " …") { ToolTipText = L.T("Zweite Ansicht derselben Karte in eigenem Fenster (z. B. auf dem zweiten Monitor): zeigt die andere Ebene – unter der Karte / Oberfläche – und folgt der Hauptansicht. Dort kann auch gebaut werden.") };
+            levelWin.Click += (s, e) => OpenLevelWindow();
+            view.DropDownItems.AddRange(new ToolStripItem[] { _viewSurface, scale, info, lines, new ToolStripSeparator(), levelWin, picker, guide });
             toolStripCgi.Items.Add(view);
             isoView.HeightScale = _settings.ViewHeightScale;
             isoView.TileInfo = _settings.ViewTileInfo;
@@ -88,6 +90,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         }
 
         private ToolStripButton _cellarTextures;
+        private LevelViewForm _levelWindow;
         private ToolStripButton _cellarItems;
 
         private ObjectBrowserHost ObjectHost() => new ObjectBrowserHost
@@ -122,6 +125,38 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         /// Own bar for building below the map (above the view, also in the region window): cellar level on / off with
         /// its height, textures and surface items on / off, grid of the level, object list, walkable NoDraw passage.
         /// </summary>
+        /// <summary>Opens (or brings to front) the level window: a second view of the CGI map for a second monitor.</summary>
+        private void OpenLevelWindow()
+        {
+            if (_levelWindow != null && !_levelWindow.IsDisposed)
+            {
+                if (_levelWindow.WindowState == FormWindowState.Minimized)
+                {
+                    _levelWindow.WindowState = FormWindowState.Normal;
+                }
+                _levelWindow.Activate();
+                return;
+            }
+            if (_cgiMap == null)
+            {
+                SetStatus(L.T("Erst eine CGI-Karte laden oder erzeugen."));
+                return;
+            }
+            _levelWindow = new LevelViewForm(new LevelViewHost
+            {
+                MainView = isoView,
+                Map = () => _cgiMap,
+                Origin = () => _region != null ? _regionOrigin : Point.Empty,
+                Configure = ConfigureLikeMain,
+                Settings = _settings,
+                SaveSoon = SaveLayoutSoon,
+                OpenObjects = () => ObjectBrowserForm.ShowShared(this, ObjectHost()),
+                Status = SetStatus
+            }) { Owner = this };
+            _levelWindow.FormClosed += (s, e) => _levelWindow = null;
+            _levelWindow.Show(this);
+        }
+
         private void InitCellarBar()
         {
             var bar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, BackColor = Color.FromArgb(237, 233, 254) };
@@ -341,7 +376,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 isoView.CopyDistance = (int)cd.Value;
                 CopyText();
             };
-            bar.Items.AddRange(new ToolStripItem[] { levels, toStair, new ToolStripSeparator(), copy, cdHost, new ToolStripSeparator() });
+            var levelWin = new ToolStripButton("⧉ " + L.T("Ebenen-Fenster")) { Font = new Font("Segoe UI", 9f, FontStyle.Bold), ToolTipText = L.T("Zweite Ansicht derselben Karte in eigenem Fenster (z. B. auf dem zweiten Monitor): zeigt die andere Ebene – unter der Karte / Oberfläche – und folgt der Hauptansicht. Dort kann auch gebaut werden.") };
+            levelWin.Click += (s, e) => OpenLevelWindow();
+            bar.Items.AddRange(new ToolStripItem[] { levelWin, new ToolStripSeparator(), levels, toStair, new ToolStripSeparator(), copy, cdHost, new ToolStripSeparator() });
             bar.Items.AddRange(new ToolStripItem[] { layer, zHost, fromGround, down, up, grid, new ToolStripSeparator(), _cellarTextures, _cellarItems, mainGrid, markBelow, new ToolStripSeparator(), objects, caveItems, passage, guide });
             ShowLayerItems();
             tabCgi.Controls.Add(bar);
