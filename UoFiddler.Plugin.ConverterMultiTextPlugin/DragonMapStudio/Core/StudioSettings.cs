@@ -144,6 +144,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Browsable(false)]
         public bool CaveWindowAuto { get; set; } = true;
 
+        /// <summary>Tool "Eingang": true = one click places a whole entrance, false = paint the mouth (default).</summary>
+        [Browsable(false)]
+        public bool CaveEntranceOneClick { get; set; }
+
         /// <summary>Start level of the cellar levels (levels are start ± 20 · n).</summary>
         [Browsable(false)]
         public int ViewLayerStart { get; set; } = -40;

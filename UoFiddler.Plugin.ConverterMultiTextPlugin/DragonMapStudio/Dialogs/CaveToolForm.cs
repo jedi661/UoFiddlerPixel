@@ -120,6 +120,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs
                 _entrances.EnsureVisible(i);
             }
             _facing.SelectedIndex = (int)(_host.View.CaveStamp?.Facing ?? CaveFacing.Auto);
+            _click.Checked = _host.View.CaveEntranceClick;
+            _paint.Checked = !_host.View.CaveEntranceClick;
             _sync = false;
         }
 

@@ -1,4 +1,4 @@
-/***************************************************************************
+﻿/***************************************************************************
  *
  *  * Dragon Map Studio – quick cave building in the view:
  *  *   Höhle:   while the mouse button is held, the mouse wheel moves the floor of this stroke up / down (±5, Umschalt ±1)
@@ -25,7 +25,23 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
     {
         /// <summary>Eingang: one click places a whole entrance (else: paint the mouth like before).</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public bool CaveEntranceClick { get; set; } = true;
+        public bool CaveEntranceClick
+        {
+            get => _caveEntranceClick;
+            set
+            {
+                if (_caveEntranceClick == value)
+                {
+                    return;
+                }
+                _caveEntranceClick = value;
+                Invalidate();
+                CaveToolChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        // default: paint the mouth by hand (the way that has always worked); the choice is remembered in the settings
+        private bool _caveEntranceClick;
 
         /// <summary>Eingang: 0 = standard (cave stamp), 1… = saved entrance number.</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

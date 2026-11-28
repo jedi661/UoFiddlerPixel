@@ -677,9 +677,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             double v0 = (s.Y - SceneH / 2.0 + Half) / Half + (_camX + _camY);
             double v = v0;
             int tx = 0, ty = 0;
-            if (_layerMode)
+            if (_layerMode && !IsLandTool(Tool))
             {
-                // the mouse hits the flat cellar level, not the surface
+                // the mouse hits the flat cellar level, not the surface (land tools – cave, entrance, mountain … – always the land)
                 v = v0 + _layerZ * ZStep / (double)Half;
                 return new Point((int)Math.Floor((u + v) / 2), (int)Math.Floor((v - u) / 2));
             }
@@ -3074,7 +3074,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                         tool = L.T("Höhle: am Eingang anfangen und in den Berg ziehen – Boden auf der Höhe des ersten Klicks (oder 'Höhe ='), der Rand wird Wand (Reiter Höhle / Weg) · Pinsel oben · ein Zug = ein Rückgängig-Schritt");
                         break;
                     case IsoTool.CaveEntrance:
-                        tool = L.T("Höhleneingang: am Fuß des Berges klicken / ein Stück in den Hang ziehen (mind. 2×2) – Mund 01DB (schwarz) oder 0002 (unsichtbar) liegt 'Mund-Höhe' über dem Boden und wird als steile Wand in den Hang gezogen – sichtbar nur, wenn der Eingang nach Süden / Osten zeigt; der Rand zum Berg bekommt automatisch 01D3–01DA (Reiter Höhle / Weg) · ein Zug = ein Rückgängig-Schritt");
+                        tool = CaveEntranceClick
+                            ? L.T("Höhleneingang – Modus 'Klick = ganzer Eingang': ein Klick vor den Berg setzt den gewählten Eingang (Standard = Höhlen-Stempel mit Erdweg davor, oder ein gespeicherter) · Mausrad = anderer, Umschalt+Mausrad = Höhe, R = Richtung · zum Malen 'Klick = ganzer Eingang' ausschalten")
+                            : L.T("Höhleneingang: am Fuß des Berges klicken / ein Stück in den Hang ziehen (mind. 2×2) – Mund 01DB (schwarz) oder 0002 (unsichtbar) liegt 'Mund-Höhe' über dem Boden und wird als steile Wand in den Hang gezogen – sichtbar nur, wenn der Eingang nach Süden / Osten zeigt; der Rand zum Berg bekommt automatisch 01D3–01DA (Reiter Höhle / Weg) · ein Zug = ein Rückgängig-Schritt");
                         break;
                     case IsoTool.PatternBrush:
                         tool = L.T("Muster-Pinsel: Freihand = ziehen, das Muster läuft wie eine Textur weiter (Straßen, Flüsse) · Einmal = Klick setzt das ganze Muster · Pinselgröße oben · Übergänge zum Rand danach · Strg+Z = Schritt / Strich, Strg+Umschalt+Z = ganzer Strich");

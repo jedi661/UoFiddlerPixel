@@ -86,11 +86,25 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             isoView.TileInfo = _settings.ViewTileInfo;
             isoView.CoordLines = _settings.ViewCoordLines;
             InitCellarBar();
+            isoView.CaveEntranceClick = _settings.CaveEntranceOneClick;
+            isoView.CaveToolChanged += (s, e) =>
+            {
+                if (_settings.CaveEntranceOneClick != isoView.CaveEntranceClick)
+                {
+                    _settings.CaveEntranceOneClick = isoView.CaveEntranceClick;
+                    SaveLayoutSoon();
+                }
+                if (_quickEntranceClick != null && !_quickEntranceClick.IsDisposed && _quickEntranceClick.Checked != isoView.CaveEntranceClick)
+                {
+                    _quickEntranceClick.Checked = isoView.CaveEntranceClick;
+                }
+            };
             isoView.CaveEntrancePresets = () => CaveEntrancePresets.All;
         }
 
         private ToolStripButton _cellarTextures;
         private LevelViewForm _levelWindow;
+        private ToolStripButton _quickEntranceClick;
         private ToolStripButton _cellarItems;
 
         private ObjectBrowserHost ObjectHost() => new ObjectBrowserHost
@@ -483,6 +497,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 var click = new ToolStripButton(L.T("Klick = ganzer Eingang")) { CheckOnClick = true, Checked = isoView.CaveEntranceClick, ToolTipText = L.T("An = ein Klick setzt den gewählten Eingang (Mausrad = anderer, Umschalt+Mausrad = Höhe). Aus = Mund von Hand malen.") };
                 click.CheckedChanged += (s, e) => isoView.CaveEntranceClick = click.Checked;
+                _quickEntranceClick = click;
                 AddQuick(click);
             }
             if (t == IsoTool.Cave)

@@ -1395,3 +1395,8 @@ Beim Werkzeug **Höhle** oder **Eingang** öffnet sich das **Höhlen-Fenster** (
 * **„folgt der Hauptansicht“**: zeigt immer dieselbe Stelle wie die Hauptansicht.
 * **Bauen im Fenster:** Auswahl, Static setzen, Löschen, Radierer, Wand, Bereich (Item, Hue, Wand-Set, Kopie mit Abstand aus der Hauptansicht), 🔎 Objekte, **Keller-Ebene** mit Z, ▼20 / ▲20, „= Hauptansicht“, **Land**, **Items oben**, **Gitter**, Zoom ±. Gleiche Karte, gleiches Rückgängig (Strg+Z / Strg+Y auch im Fenster).
 * Im Bereichs-Fenster gibt es weiter die eingebaute „Andere Ebene“; das Ebenen-Fenster folgt dort automatisch der Bereichs-Kopie (mit den Koordinaten der großen Karte).
+
+## Korrekturen „Werkstatt 46“
+* **Eingang malt wieder standardmäßig.** Seit Werkstatt 42 stand das Werkzeug „Eingang“ beim Start immer auf „Klick = ganzer Eingang“ – ein Klick / Zug setzte dann den **Standard-Eingang (Höhlen-Stempel, Variante „Original“ mit schwarzem Mund, Übergangsreihe und Erdweg 0071–0078 davor)** statt den Mund zu malen. Jetzt ist **Malen** der Normalfall; die Wahl (Schnell-Leiste oder Höhlen-Fenster) wird in den Einstellungen gemerkt. Wer einen gespeicherten Eingang in der Liste anklickt, schaltet bewusst auf „Klick“. Die Hilfe-Zeile unten sagt, welcher Modus gerade an ist.
+* **Keller-Ebene und Land-Werkzeuge:** ist die Keller-Ebene an, treffen Höhle, Eingang, Berg, Land, Küste … trotzdem **das Land unter der Maus** (vorher traf die Maus die flache Keller-Ebene – der Pinsel landete viele Felder daneben). Statics, Wand, Vorlage usw. bauen weiter auf der Ebene.
+* Speichern ändert an Eingängen nichts – der braune Erdweg vor dem Mund gehört zur Stempel-Variante „Original“ (Reiter Höhlen-Stempel: Variante „Ohne Weg“ / „Unsichtbar“, Weg-Länge 0).
