@@ -8,7 +8,7 @@
 * **Mein Teil:** nur `UoFiddler.Plugin.ConverterMultiTextPlugin/DragonMapStudio/**` und die `.csproj` des Plugins. Am restlichen UoFiddler ändere ich nichts.
   * Alles bis einschließlich Commit `4120625` („New design“) stammt vom Besitzer selbst.
   * Alles danach stammt von Claude.
-* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 63“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
+* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 64“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
 * **Arbeitsweise:**
   * Antworten auf Deutsch.
   * Nach jeder Änderung `DragonMapStudio_Hoehleneingang.zip` im Repo-Hauptordner neu bauen.
@@ -304,6 +304,16 @@
     * `CheckWorld`: Einzel-Kacheln, Stufen, Nachbarn ohne Übergang. `FetchGallery`: 4 Galerie-Küsten (Ebene 9, 3×3).
     * Ausgabe in `WorldForge/Pruefung/<Zeit>/` (bericht.txt, stellen_raster.txt, PNGs) + ZIP.
     * Test ohne Oberfläche (1024²): 11 Küsten-Stellen mit Höhe falsch 0, Static fehlt 0, verdeckt 0, 0064 = 0.
+
+54. **Fix (WorldForge 64)** nach dem ersten Selbsttest-Paket des Besitzers (Bilder mit seinen Grafiken):
+    * Zahlen alle in Ordnung (Höhe, Statics, kein 0064), aber die Küsten-**Form** war zerfranst: Sandzungen, Ein-Tile-Wasserlöcher, eckige Einschnitte.
+      * Neu `WfGround.SmoothCoastline`: Box-Filter (Summed-Area) über die Land/Wasser-Maske, Schwelle 0,5, 2 Durchgänge, Radius `CoastSmooth` = 3.
+      * Dann `RemoveSmall` für Land < 4r² und Wasserlöcher < 8r².
+      * Feines Küsten-Rauschen von 0,35 auf 0,12 und Maßstab 26 → 60.
+    * Quadrate im Sand = Strand-Deko „rock“ fand bodenartige Statics. „rock;rocks“ raus („boulder“ statt dessen), dazu `WfFlora.LooksLikeFloor` (Art 42–46 px breit, ≤ 46 hoch = Boden-Raute).
+    * Fels-Klippen mit Stufen am Meer: Berg-Tiles nahe dem Meer höchstens Basis + 4·Abstand.
+    * Flüsse in Geraden: Schlängel-Versatz quer (Perlin, Amplitude 14·Mäander, an Quelle und Mündung gedämpft).
+    * Galerie-Bilder fehlten: Cloudflare lehnt Anfragen ohne User-Agent ab (403). User-Agent gesetzt, Fehlertext im Bericht.
 
 ## Offen / als Nächstes
 

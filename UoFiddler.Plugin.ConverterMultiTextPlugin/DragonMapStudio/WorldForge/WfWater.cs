@@ -306,8 +306,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             WfGroundSettings g = p.Ground;
             float spacing = 0.7f;
             bool first = true;
-            foreach (var (px, py, t) in WfPath.Walk(path, spacing))
+            // the grid path runs in straight lines: a soft wiggle across it (weaker at the source and the mouth)
+            var wiggleX = new PerlinNoise(p.Seed + 47);
+            var wiggleY = new PerlinNoise(p.Seed + 48);
+            double amp = Math.Clamp(s.Meander, 0, 1) * 14 * w.Scale, freq = 26 * w.Scale;
+            foreach (var (px0, py0, t) in WfPath.Walk(path, spacing))
             {
+                double damp = Math.Min(1, Math.Min(t * 6, (1 - t) * 6));
+                float px = (float)(px0 + (wiggleX.Fbm(px0 / freq, py0 / freq, 2, 0.5, 2) - 0.5) * 2 * amp * damp);
+                float py = (float)(py0 + (wiggleY.Fbm(px0 / freq, py0 / freq, 2, 0.5, 2) - 0.5) * 2 * amp * damp);
                 double width = (s.RiverWidthStart + (s.RiverWidthEnd - s.RiverWidthStart) * t) * w.Scale;
                 double r = Math.Max(0.5, width / 2);
                 double bank = r + Math.Max(0, s.BankWidth) * w.Scale;

@@ -307,7 +307,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         }
 
         /// <summary>Coast pictures of the gallery ("Sundered Sea") to compare – level 9 tiles, 3×3 stitched. Failures are skipped.</summary>
-        public static async Task<List<string>> FetchGallery(string folder, CancellationToken cancel)
+        public static async Task<List<string>> FetchGallery(string folder, CancellationToken cancel, List<string> errors = null)
         {
             var files = new List<string>();
             // spots on the overview (level 3 pixels) with beach + shallow water
@@ -319,6 +319,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) })
                 {
+                    // the gallery (Cloudflare) refuses requests without a browser-like user agent (403)
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) WorldForge-Selbsttest");
                     foreach (var (name, px, py) in spots)
                     {
                         int cx = px * 64 / 256, cy = py * 64 / 256;
@@ -341,9 +343,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                                             ok++;
                                         }
                                     }
-                                    catch (Exception) when (!cancel.IsCancellationRequested)
+                                    catch (Exception ex) when (!cancel.IsCancellationRequested)
                                     {
-                                        // tile missing
+                                        if (errors != null && errors.Count < 3)
+                                        {
+                                            errors.Add(ex.Message);
+                                        }
                                     }
                                 }
                             }
@@ -357,9 +362,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     }
                 }
             }
-            catch (Exception) when (!cancel.IsCancellationRequested)
+            catch (Exception ex) when (!cancel.IsCancellationRequested)
             {
-                // no internet – no comparison pictures
+                errors?.Add(ex.Message);
             }
             return files;
         }

@@ -1337,8 +1337,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 report.Add(string.Empty);
                 report.Add($"Probleme an den Stellen gesamt: {totalProblems:N0}");
                 SetStatus("Selbsttest: Galerie-Bilder zum Vergleich …");
-                List<string> gallery = await WfSelfCheck.FetchGallery(folder, CancellationToken.None);
-                report.Add(gallery.Count > 0 ? $"Galerie-Vergleich: {gallery.Count} Bilder (galerie_*.png)" : "Galerie-Vergleich: keine Bilder (kein Internet?)");
+                var galleryErrors = new List<string>();
+                List<string> gallery = await WfSelfCheck.FetchGallery(folder, CancellationToken.None, galleryErrors);
+                report.Add(gallery.Count > 0 ? $"Galerie-Vergleich: {gallery.Count} Bilder (galerie_*.png)" : "Galerie-Vergleich: keine Bilder – " + string.Join(" | ", galleryErrors));
                 File.WriteAllLines(Path.Combine(folder, "bericht.txt"), report);
                 File.WriteAllText(Path.Combine(folder, "stellen_raster.txt"), text.ToString());
                 string zip = WfSelfCheck.Pack(folder);
