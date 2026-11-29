@@ -367,6 +367,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [Description("Nur Dragon (Compiler-Küste wie bisher)")] Dragon
     }
 
+    public enum WfCoastDepth
+    {
+        [Description("Sanft (knapp unter dem Wasser, kein Braun)")] Soft,
+        [Description("Wie CentrED (−15 / −9 / −5 / −3)")] CentrEd
+    }
+
     public enum WfCompilerCoast
     {
         [Description("WorldForge (Compiler-Küste aus)")] WorldForge,
@@ -430,6 +436,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public WfCoastMode CoastMode { get; set; } = WfCoastMode.CentrEd;
         [DisplayName("Küste: Wasser-Höhe (Z)"), Description("Höhe der Wasseroberfläche / der Küsten-Statics (CentrED: −5).")] public int CoastWaterZ { get; set; } = -5;
         [DisplayName("Küste: nur bis Land-Höhe"), Description("Höhere Küsten (Klippen) bleiben, wie sie sind.")] public int CoastMaxLandZ { get; set; } = 12;
+        [DisplayName("Küste: Absenken"), Description("Sanft = die Küsten-Reihe liegt knapp unter den Wasser-Statics (Wasser-Höhe − 1): das Static deckt die Kachel, kein Braun, keine Zacken. CentrED = die Werte des CentrED-Werkzeugs (−15 / −9 / −5 / −3).")]
+        public WfCoastDepth CoastDepth { get; set; } = WfCoastDepth.Soft;
+        [DisplayName("Küste: Dragon-Ufer-Kacheln"), Description("Aus = unter der Küste bleibt Sand (Dragons braune Sand/Wasser-Übergänge werden für diese Welt nicht gesetzt). An = Dragon-Übergänge wie gewohnt.")]
+        public bool CoastDragonShoreTiles { get; set; }
         [DisplayName("Küste: Pflanzen weg"), Description("Pflanzen auf der Küsten-Reihe entfernen (CentrED: 'Overwrite Existing Objects').")] public bool CoastClearPlants { get; set; } = true;
         [DisplayName("Schelf-Breite (Tiles)"), Description("Flachwasser vor Sandstränden: Sand-Boden mit Wasser-Statics darüber (wie in der Galerie / im Video). 0 = aus.")] public int ShelfWidth { get; set; } = 6;
         [DisplayName("Schelf: Wasser-Statics"), Description("Statics (hex, mit Komma), zufällig gewählt. Ab Werk die Wasser-Statics 1797–179c (wie Dragon). Die Ufer-Kanten kommen aus den Wasser-Übergängen der Dragon-Regeln. IDs, die es im Client nicht gibt, werden übersprungen.")] public string ShelfStatics { get; set; } = "1797,1798,1799,179a,179b,179c";

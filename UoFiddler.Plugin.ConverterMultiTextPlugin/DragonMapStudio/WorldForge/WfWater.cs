@@ -638,7 +638,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 for (int x = 1; x < W - 1; x++)
                 {
                     int i = y * W + x;
-                    if (!w.IsLand(i) || w.Alt[i] > s.CoastMaxLandZ || (w.Flags[i] & (WfFlag.Protected | WfFlag.Building)) != 0)
+                    if (!w.IsLand(i) || (s.CoastDepth == WfCoastDepth.CentrEd && w.Alt[i] > s.CoastMaxLandZ) || (w.Flags[i] & (WfFlag.Protected | WfFlag.Building)) != 0)
                     {
                         continue;
                     }
@@ -675,6 +675,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 else if (dirs == Dir.Left || dirs == Dir.Right)
                 {
                     z = waterZ + 2;
+                }
+                if (s.CoastDepth == WfCoastDepth.Soft)
+                {
+                    // just below the water statics: the static covers the tile, no stretched sand / brown faces show
+                    z = Math.Min(w.Alt[i], waterZ - 1);
                 }
                 w.Alt[i] = z;
                 ringSet.Add(i);

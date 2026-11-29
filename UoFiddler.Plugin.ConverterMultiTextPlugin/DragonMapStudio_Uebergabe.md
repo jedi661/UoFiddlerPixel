@@ -8,7 +8,7 @@
 * **Mein Teil:** nur `UoFiddler.Plugin.ConverterMultiTextPlugin/DragonMapStudio/**` und die `.csproj` des Plugins. Am restlichen UoFiddler ändere ich nichts.
   * Alles bis einschließlich Commit `4120625` („New design“) stammt vom Besitzer selbst.
   * Alles danach stammt von Claude.
-* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 61“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
+* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 62“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
 * **Arbeitsweise:**
   * Antworten auf Deutsch.
   * Nach jeder Änderung `DragonMapStudio_Hoehleneingang.zip` im Repo-Hauptordner neu bauen.
@@ -288,8 +288,18 @@
       * Nach „Aus Editor-Karte bauen“ (`Cgi.cs` → `CheckWorldForgeCoast`) wird verglichen: Höhe, Tile-ID, Static, Meeresgrund 0064, Wasser-Statics, aktive Compiler-Optionen → `<karte>.worldforge-pruefung.txt` + Log.
     * `WfFix.RemovePonds`: Wasserflächen ≤ 4 Tiles ohne Fluss/See-Flag werden Land (sonst Dragon-Übergangskachel mit Wasser-Static = blaue Raute am Strand).
 
+52. **Neu (WorldForge 62)** Text-Umgebung zum Fehler-Markieren, Küste ohne braune Zacken:
+    * **Marker:** `WfInspect.Describe` gibt für ein (2r+1)²-Feld als Text-Raster aus: gebaut Land-ID / Z / Anzahl Statics, Farbkarte Farbe / Gruppe / Farb-Höhe, Höhen-Ebene, Küsten-Plan Z / Static, WorldForge Gelände / Höhe, alle Statics mit Z und Namen, Statics-Ebene, Compiler-Optionen.
+      * Studio: CGI-Rechtsklick ▸ „WorldForge: Fehler hier markieren …“ (Notiz) → `<karte>.worldforge-fehler.txt` + Zwischenablage. Menü WorldForge ▸ Fehler-Datei öffnen / leeren.
+      * WorldForge: Auswahl ▸ „In CGI ansehen“ (`WfCgiForm`, IsoMapView, Ausschnitt ≤ 512² mit dem echten Compiler und `AdjustBuild`, Hover-Info mit Plan + WorldForge-Daten, Rechtsklick-Marker) und „Als Text auswerten“ → `WorldForge/Protokolle/worldforge-fehler.txt`.
+    * **Küste:** neue Option `CoastDepth` (Soft ab Werk: Küsten-Reihe = Wasser-Höhe − 1, also −6, Klippen eingeschlossen; CentrEd = −15/−9/−5/−3) und `CoastDragonShoreTiles` (ab Werk aus).
+      * Neue Compiler-Option `SkipMapTransitionGroups` (ab Werk leer, über die Hinweise auf „02“). Unter den Wasser-Statics bleibt Sand, Dragons braune Sand/Wasser-Kacheln kommen nicht darunter.
+      * Test (CGI-Weg): Küsten-Reihe 0016–0019 auf −6, Statics 17a3/17a8/17ab… auf −5, 100 % Höhe wie geplant, kein 0064.
+    * `AdjustBuild` / `CoastPlan` aus `TakeOver` herausgezogen (auch für die CGI-Ansicht in WorldForge).
+
 ## Offen / als Nächstes
 
+* WorldForge 62 testen lassen: Welt neu übernehmen, CGI bauen, Küste ohne Braun / Zacken? Fehler per Rechtsklick markieren und die Datei <karte>.worldforge-fehler.txt schicken lassen.
 * WorldForge 61 testen lassen: Karte NEU aus WorldForge übernehmen (sonst fehlen die Dateien .worldforge.txt / -kueste.txt), CGI bauen, Bericht <karte>.worldforge-pruefung.txt schicken lassen.
 * WorldForge 60 testen lassen: keine Wasser-Flecken am Strand, Schnee-Inseln ohne Gras-Ring, Berge ohne schwarze Streifen, Küsten-Art 'Galerie', kein UNUSED (Platzhalter-Erkennung).
 * WorldForge 59 testen lassen: CentrED-Küste im Client (Kanten passend, Sand scheint durch, nichts unter dem Land), Korrektur-Lauf (Berge, Übergänge), 'Korrekturen zeigen'.

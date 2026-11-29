@@ -726,6 +726,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
                 menu.Items.Add("Dungeon-Bereich hier", null, (s, e) => AddRect(WfFeatureKind.DungeonArea, sel, "Dungeons"));
                 menu.Items.Add("Vorlage aus der Auswahl speichern …", null, (s, e) => SaveTemplate(sel));
+                menu.Items.Add("In CGI ansehen (Ausschnitt mit dem Compiler bauen)", null, (s, e) => ShowCgi(sel));
+                menu.Items.Add("Als Text auswerten (Gelände, Höhe, Statics) …", null, (s, e) => ExportAreaText(sel));
                 menu.Items.Add("Auswahl aufheben", null, (s, e) => { _preview.Selection = Rectangle.Empty; _preview.Invalidate(); });
                 menu.Items.Add(new ToolStripSeparator());
             }
@@ -1087,56 +1089,145 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             try
             {
-                WfWaterSettings water = _project.Water;
-                string ids = string.Join(" ", WfProject.ParseIds(water.ShelfStatics).Where(WfValid.Static).Distinct().Select(i => i.ToString("x4")));
-                string waterGroup = _project.Groups.DeepWater.ToString("x2");
-                // plan of the coastline (x, y, land z, static id) – the studio compares the built map with it
-                var plan = new List<int[]>();
-                if (_world.CoastRing != null)
-                {
-                    var waterStatic = new Dictionary<int, ushort>();
-                    foreach (LayerStatic st in _world.Statics)
-                    {
-                        if (st.Absolute && st.Dz == water.CoastWaterZ)
-                        {
-                            waterStatic[st.Y * _world.Width + st.X] = st.Id;
-                        }
-                    }
-                    foreach (int i in _world.CoastRing.OrderBy(i => i))
-                    {
-                        waterStatic.TryGetValue(i, out ushort sid);
-                        plan.Add(new[] { i % _world.Width, i / _world.Width, (int)Math.Round(_world.Alt[i]), sid });
-                    }
-                }
-                _result(_worldMap.Clone(), WfForge.ToLayer(_world, _worldMap, _rules(), _project), SafeName(_project.Name), build, o =>
-                {
-                    if (water.CoastMode == WfCoastMode.CentrEd || water.CoastMode == WfCoastMode.Gallery)
-                    {
-                        // WorldForge set the coast (statics on the beach edge, lowered land): no compiler coast, no Dragon water statics
-                        o.CoastProfile = false;
-                        o.CoastWaterStatics = false;
-                        o.SmoothCoast = false;
-                        o.SkipStaticTransitionGroups = waterGroup;
-                        o.ExtraHeightsAfterTransitions = true;
-                    }
-                    else if (water.CoastMode == WfCoastMode.Shelf || water.CompilerCoast == WfCompilerCoast.WorldForge && water.CoastMode != WfCoastMode.Dragon)
-                    {
-                        o.CoastProfile = false;
-                        o.CoastWaterStatics = false;
-                        o.SmoothCoast = false;
-                    }
-                    else if (ids.Length > 0)
-                    {
-                        o.CoastWaterStaticIds = ids;
-                        o.WaterSurfaceZ = water.ShelfStaticZ;
-                    }
-                }, plan);
+                _result(_worldMap.Clone(), WfForge.ToLayer(_world, _worldMap, _rules(), _project), SafeName(_project.Name), build, AdjustBuild, CoastPlan());
                 Log(build ? "An Dragon Map Studio übergeben, MUL-Bau gestartet." : "An Dragon Map Studio übergeben.");
             }
             catch (Exception ex)
             {
                 MessageBox.Show(this, "Übernehmen fehlgeschlagen: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+
+
+        /// <summary>Plan of the coastline (x, y, land z, static id) – the studio compares the built map with it.</summary>
+        private List<int[]> CoastPlan()
+        {
+            var plan = new List<int[]>();
+            if (_world?.CoastRing == null)
+            {
+                return plan;
+            }
+            var waterStatic = new Dictionary<int, ushort>();
+            foreach (LayerStatic st in _world.Statics)
+            {
+                if (st.Absolute && st.Dz == _project.Water.CoastWaterZ)
+                {
+                    waterStatic[st.Y * _world.Width + st.X] = st.Id;
+                }
+            }
+            foreach (int i in _world.CoastRing.OrderBy(i => i))
+            {
+                waterStatic.TryGetValue(i, out ushort sid);
+                plan.Add(new[] { i % _world.Width, i / _world.Width, (int)Math.Round(_world.Alt[i]), sid });
+            }
+            return plan;
+        }
+
+        /// <summary>Compiler settings for a WorldForge world (coast by WorldForge, no compiler coast / Dragon water statics …).</summary>
+        private void AdjustBuild(BuildOptions o)
+        {
+            WfWaterSettings water = _project.Water;
+            string ids = string.Join(" ", WfProject.ParseIds(water.ShelfStatics).Where(WfValid.Static).Distinct().Select(i => i.ToString("x4")));
+            string waterGroup = _project.Groups.DeepWater.ToString("x2");
+            if (water.CoastMode == WfCoastMode.CentrEd || water.CoastMode == WfCoastMode.Gallery)
+            {
+                // WorldForge set the coast (statics on the beach edge, lowered land): no compiler coast, no Dragon water statics
+                o.CoastProfile = false;
+                o.CoastWaterStatics = false;
+                o.SmoothCoast = false;
+                o.SkipStaticTransitionGroups = waterGroup;
+                o.ExtraHeightsAfterTransitions = true;
+                if (!water.CoastDragonShoreTiles)
+                {
+                    // plain sand under the water statics: no brown shore tiles (Dragon sand/water land transitions)
+                    o.SkipMapTransitionGroups = waterGroup;
+                }
+            }
+            else if (water.CoastMode == WfCoastMode.Shelf || water.CompilerCoast == WfCompilerCoast.WorldForge && water.CoastMode != WfCoastMode.Dragon)
+            {
+                o.CoastProfile = false;
+                o.CoastWaterStatics = false;
+                o.SmoothCoast = false;
+            }
+            else if (ids.Length > 0)
+            {
+                o.CoastWaterStaticIds = ids;
+                o.WaterSurfaceZ = water.ShelfStaticZ;
+            }
+        }
+
+        /// <summary>Builds the selected part of the built world with the real compiler and shows it in a CGI window (with error markers).</summary>
+        /// <summary>The WorldForge world of the selection as text (terrain, height, statics) to the error file + clipboard.</summary>
+        private void ExportAreaText(Rectangle r)
+        {
+            if (_world == null)
+            {
+                return;
+            }
+            int cx = (int)((r.X + r.Width / 2) * _world.Scale), cy = (int)((r.Y + r.Height / 2) * _world.Scale);
+            int radius = Math.Clamp((int)(Math.Max(r.Width, r.Height) / 2 * _world.Scale), 3, 20);
+            string text = WfInspect.Describe(Prompt("Notiz (was ist falsch?):", string.Empty), cx, cy, radius, null, _worldIsFull ? _worldMap : null, _rules(),
+                _worldIsFull ? WfForge.ToLayer(_world, _worldMap, _rules(), _project) : null, null, _world, null, _project.Name + (_worldIsFull ? string.Empty : " (Vorschau-Maßstab)"));
+            WfCgiForm.AppendError(text);
+            Log("Text-Auswertung gespeichert: " + WfCgiForm.ErrorFile + " (auch in der Zwischenablage).");
+        }
+
+        private void ShowCgi(Rectangle r)
+        {
+            if (!_worldIsFull || _world == null || _worldMap == null)
+            {
+                MessageBox.Show(this, "Zuerst die Welt bauen (F6) – die CGI-Ansicht zeigt die gebaute Welt mit allen Statics.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            r = Rectangle.Intersect(r, new Rectangle(0, 0, _world.Width, _world.Height));
+            if (r.Width < 8 || r.Height < 8)
+            {
+                return;
+            }
+            // whole 8×8 blocks, at most 512×512
+            int x0 = r.X / 8 * 8, y0 = r.Y / 8 * 8;
+            int w = Math.Min(512, (r.Right - x0 + 7) / 8 * 8), h = Math.Min(512, (r.Bottom - y0 + 7) / 8 * 8);
+            var crop = Rectangle.Intersect(new Rectangle(x0, y0, w, h), new Rectangle(0, 0, _world.Width, _world.Height));
+            DragonRuleSet rules = _rules();
+            StaticsLayer layer = WfForge.ToLayer(_world, _worldMap, rules, _project);
+            IndexedMap part = _worldMap.Crop(crop);
+            var o = new BuildOptions { WriteReport = false };
+            AdjustBuild(o);
+            o.ExtraStatics = layer.Items.Where(s => crop.Contains(s.X, s.Y)).Select(s => { s.X -= crop.X; s.Y -= crop.Y; return s; }).ToList();
+            o.ExtraHeights = new Dictionary<int, (sbyte z, ushort colour)>();
+            foreach (var kv in layer.Heights)
+            {
+                if (crop.Contains(kv.Key.x, kv.Key.y))
+                {
+                    o.ExtraHeights[(kv.Key.y - crop.Y) * crop.Width + kv.Key.x - crop.X] = kv.Value;
+                }
+            }
+            var plan = new Dictionary<(int x, int y), (int z, int id)>();
+            foreach (int[] a in CoastPlan())
+            {
+                plan[(a[0], a[1])] = (a[2], a[3]);
+            }
+            SetStatus($"CGI-Ausschnitt {crop} wird gebaut …");
+            var compileLog = new List<string>();
+            Task.Run(() => new DragonCompiler(rules, o, line => { lock (compileLog) { compileLog.Add(line); } }).BuildInMemory(part, null, CancellationToken.None)).ContinueWith(t =>
+            {
+                if (IsDisposed)
+                {
+                    return;
+                }
+                if (t.Exception != null)
+                {
+                    SetStatus("CGI-Ausschnitt: " + (t.Exception.InnerException ?? t.Exception).Message);
+                    return;
+                }
+                foreach (string line in compileLog)
+                {
+                    Log("  Compiler: " + line);
+                }
+                var win = new WfCgiForm(t.Result, crop, _worldMap, rules, layer, plan, _world, o, _project.Name);
+                win.Show(this);
+                SetStatus($"CGI-Ausschnitt {crop.Width}×{crop.Height} bei {crop.X},{crop.Y} gebaut – Rechtsklick in der Ansicht: Fehler markieren.");
+            }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
         // ================================================================== extras
