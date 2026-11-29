@@ -1189,6 +1189,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             var log = new List<string>();
             MapData data = await Task.Run(() => new DragonCompiler(rules, o, line => { lock (log) { log.Add(line); } }).BuildInMemory(part, null, CancellationToken.None));
+            // patterns of the quick bar marked 'use with WorldForge'
+            WfAutomation.ApplyActive(data, new Rectangle(0, 0, data.Width, data.Height), _project.Seed, log.Add);
             return (data, crop, o, layer, log);
         }
 

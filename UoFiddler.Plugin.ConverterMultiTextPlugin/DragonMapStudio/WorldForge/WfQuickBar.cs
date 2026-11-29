@@ -1,8 +1,12 @@
 // /***************************************************************************
 //  *
-//  * WorldForge – quick bar for the CGI view: a small window that can be placed anywhere (second screen too) with the
-//  * most used edit buttons (statics z ± / copy / delete / show, land of the area ±, tools, undo) and the correction
-//  * patterns (remember – correct by hand – learn – apply to an area / the whole map).
+//  * WorldForge – quick bar for the CGI view: an independent, wide window that can be placed anywhere (second screen too).
+//  * Row 1: save / art save / undo / redo, statics (z ±, move, copy, paste, delete, same in area, see-through, show)
+//  * Row 2: texture (current, catalogue, pipette, paint, fill), land of the area ± (with / without statics), smooth
+//  * Row 3: automation – remember, learn a correction, learn a population, apply to area / whole map (step by step with
+//          marks), use with WorldForge, export.
+//  * The layout is in WfQuickBar.Designer.cs (editable in the Visual Studio designer). Every item with a Tag gets the drawn
+//  * symbol of that key (WfQuickIcons) and runs the action of that key (Run).
 //  *
 //  * "THE BEER-WINE-WARE LICENSE"
 //  * As long as you retain this notice you can do whatever you want with
@@ -13,6 +17,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -23,23 +28,24 @@ using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 {
-    public sealed class WfQuickBar : Form
+    public partial class WfQuickBar : Form
     {
-        private readonly IsoMapView _view;
-        private readonly Action<IsoTool> _selectTool;
-        private readonly Action<string> _log;
-        private readonly ComboBox _patterns = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 250 };
-        private readonly Label _info = new Label { AutoSize = false, Width = 270, Height = 44, ForeColor = Color.DimGray };
+        private readonly WfQuickBarHost _host;
+        private IsoMapView View => _host.View;
         private Dictionary<int, WfTileState> _before;
         private Rectangle _beforeArea;
+        private bool _pickLand;
+        private ushort _shownLand = 0xFFFF;
+        private readonly Timer _poll = new Timer { Interval = 400 };
 
         private sealed class Placement
         {
             public int X { get; set; } = -1;
             public int Y { get; set; } = -1;
-            public int W { get; set; } = 300;
-            public int H { get; set; } = 640;
+            public int W { get; set; } = 980;
+            public int H { get; set; } = 150;
             public bool Visible { get; set; }
+            public bool Follow { get; set; } = true;
         }
 
         private static string PlacementFile => Path.Combine(WfProject.Folder, "schnellleiste.json");
@@ -56,82 +62,37 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
         }
 
-        public WfQuickBar(IsoMapView view, Action<IsoTool> selectTool, Action<string> log)
+        /// <summary>For the Visual Studio designer only.</summary>
+        public WfQuickBar()
         {
-            _view = view;
-            _selectTool = selectTool;
-            _log = log;
-            Text = "Schnellleiste";
-            FormBorderStyle = FormBorderStyle.SizableToolWindow;
-            ShowInTaskbar = false;
-            StartPosition = FormStartPosition.Manual;
-            KeyPreview = true;
-            var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoScroll = true, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, Padding = new Padding(4) };
-            Controls.Add(flow);
+            InitializeComponent();
+        }
 
-            void Head(string text)
+        public WfQuickBar(WfQuickBarHost host)
+        {
+            _host = host;
+            InitializeComponent();
+            foreach (ToolStrip strip in new[] { tsMain, tsLand, tsAuto })
             {
-                flow.SetFlowBreak(flow.Controls.Count > 0 ? flow.Controls[flow.Controls.Count - 1] : flow, true);
-                var l = new Label { Text = text, AutoSize = false, Width = 270, Height = 18, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(2, 8, 2, 2) };
-                flow.Controls.Add(l);
-                flow.SetFlowBreak(l, true);
-            }
-
-            void Btn(string text, string tip, Action click, int width = 64)
-            {
-                var b = new Button { Text = text, Width = width, Height = 28, Margin = new Padding(2) };
-                new ToolTip().SetToolTip(b, tip);
-                b.Click += (s, e) =>
+                foreach (ToolStripItem item in strip.Items)
                 {
-                    try
+                    if (item.Tag is string key && !(item is ToolStripComboBox))
                     {
-                        click();
+                        item.Image = WfQuickIcons.Get(key);
                     }
-                    catch (Exception ex)
-                    {
-                        Say("Fehler: " + ex.Message);
-                    }
-                    _view.Focus();
-                };
-                flow.Controls.Add(b);
+                }
             }
-
-            Head("Statics (Auswahl)");
-            Btn("Z +1", "Gewählte Statics 1 höher", () => _view.MoveSelection(0, 0, 1, false));
-            Btn("Z −1", "Gewählte Statics 1 tiefer", () => _view.MoveSelection(0, 0, -1, false));
-            Btn("Z +5", "Gewählte Statics 5 höher", () => _view.MoveSelection(0, 0, 5, false));
-            Btn("Z −5", "Gewählte Statics 5 tiefer", () => _view.MoveSelection(0, 0, -5, false));
-            Btn("Kopieren", "Auswahl kopieren (dann 'Einfügen' und klicken)", () => _view.CopySelection(), 84);
-            Btn("Einfügen", "Kopiertes einfügen: klicken setzt, Rechtsklick / Esc beendet", () => _view.BeginPaste(), 84);
-            Btn("Löschen", "Gewählte Statics löschen", () => _view.DeleteSelection(), 84);
-            Btn("Kopie →", "Kopie der Auswahl 1 Tile nach Osten", () => _view.MoveSelection(1, 0, 0, true), 64);
-            Btn("Kopie ↓", "Kopie der Auswahl 1 Tile nach Süden", () => _view.MoveSelection(0, 1, 0, true), 64);
-            Btn("Gleiche im Bereich", "Alle Statics im markierten Bereich wählen, die dieselbe ID wie die Auswahl haben (dann gemeinsam Z ± / Löschen)", () => _view.SelectSameInArea(), 134);
-            Btn("Statics ein/aus", "Statics zeigen / verstecken", () => { _view.ShowStatics = !_view.ShowStatics; _view.Refresh(true); }, 130);
-
-            Head("Land im markierten Bereich");
-            Btn("Land +1", "Land und Statics im Bereich 1 höher", () => _view.RaiseArea(1), 84);
-            Btn("Land −1", "Land und Statics im Bereich 1 tiefer", () => _view.RaiseArea(-1), 84);
-            Btn("Nur Land +1", "Nur das Land 1 höher, Statics bleiben", () => _view.RaiseAreaLandOnly(1), 100);
-            Btn("Nur Land −1", "Nur das Land 1 tiefer, Statics bleiben", () => _view.RaiseAreaLandOnly(-1), 100);
-
-            Head("Werkzeug");
-            Btn("Auswählen", "Werkzeug Auswählen (Statics anklicken, Strg = dazu)", () => _selectTool(IsoTool.Select), 84);
-            Btn("Bereich", "Werkzeug Bereich (Rechteck aufziehen)", () => _selectTool(IsoTool.Area), 84);
-            Btn("↶ Zurück", "Rückgängig", () => _view.Undo(), 84);
-            Btn("↷ Wieder", "Wiederholen", () => _view.Redo(), 84);
-
-            Head("Korrektur-Muster (lernen → überall anwenden)");
-            Btn("1 Vorher merken", "Den markierten Bereich merken – danach von Hand korrigieren", Remember, 132);
-            Btn("2 Korrektur lernen", "Vergleicht mit 'vorher' und speichert, was du je Lage geändert hast", LearnPattern, 132);
-            flow.Controls.Add(_patterns);
-            Btn("Auf Bereich anwenden", "Gewähltes Muster im markierten Bereich anwenden (z. B. die ganze Insel)", () => Apply(false), 134);
-            Btn("Auf ganze Karte", "Gewähltes Muster auf der ganzen CGI-Karte anwenden", () => Apply(true), 130);
-            Btn("Löschen", "Gewähltes Muster löschen", DeletePattern, 84);
-            flow.Controls.Add(_info);
-
             FillPatterns();
             LoadPlacement();
+            View.MouseDown += View_MouseDown;
+            _poll.Tick += (s, e) => SyncState();
+            Disposed += (s, e) =>
+            {
+                _poll.Dispose();
+                View.MouseDown -= View_MouseDown;
+            };
+            _poll.Start();
+            SyncState();
             FormClosing += (s, e) =>
             {
                 // closing only hides – the bar keeps its place
@@ -149,7 +110,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 if (e.Control && e.KeyCode == Keys.Z)
                 {
-                    _view.Undo();
+                    Run("undo");
+                    e.Handled = true;
+                }
+                else if (e.Control && e.KeyCode == Keys.Y)
+                {
+                    Run("redo");
+                    e.Handled = true;
+                }
+                else if (e.KeyCode == Keys.Delete)
+                {
+                    Run("delete");
                     e.Handled = true;
                 }
             };
@@ -157,57 +128,223 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
         private void Say(string text)
         {
-            _info.Text = text;
-            _log?.Invoke("Schnellleiste: " + text);
+            lblInfo.Text = text;
+            _host?.Log?.Invoke("Schnellleiste: " + text);
         }
 
-        private void FillPatterns()
+        /// <summary>Keeps the check buttons and the current texture in step with the CGI view.</summary>
+        private void SyncState()
         {
-            _patterns.Items.Clear();
-            foreach (string f in WfCorrectionPattern.All())
+            if (View == null || !Visible)
             {
-                _patterns.Items.Add(new PatternItem(f));
+                return;
             }
-            if (_patterns.Items.Count > 0)
+            tsbEye.Checked = View.ShowStatics;
+            tsbWaterview.Checked = View.TranslucentWater;
+            if (View.PlaceLandId != _shownLand)
             {
-                _patterns.SelectedIndex = _patterns.Items.Count - 1;
+                _shownLand = View.PlaceLandId;
+                tsbLandcurrent.Text = _shownLand.ToString("x4");
+                Bitmap art = UoArtCache.Land(_shownLand);
+                tsbLandcurrent.Image = art == null ? WfQuickIcons.Get("landcatalog") : new Bitmap(art, 24, 24);
+                tsbLandcurrent.ToolTipText = $"Aktuelle Textur {_shownLand:x4} {UoArtCache.LandName(_shownLand)} – klicken öffnet den Katalog";
+            }
+            bool busy = View.AutoRunning;
+            tsAuto.Enabled = !busy;
+            tsLand.Enabled = !busy;
+            tsMain.Enabled = !busy;
+        }
+
+        private void Item_Click(object sender, EventArgs e)
+        {
+            if (sender is ToolStripItem item && item.Tag is string key)
+            {
+                Run(key);
             }
         }
 
-        private sealed class PatternItem
+        /// <summary>The action of a button (by its key / Tag).</summary>
+        public void Run(string key)
         {
-            public PatternItem(string file)
+            if (View == null)
             {
-                File = file;
+                return;
             }
+            try
+            {
+                switch (key)
+                {
+                    case "save":
+                        if (_host.Save?.Invoke() == true)
+                        {
+                            Say("Karte gespeichert.");
+                        }
+                        break;
+                    case "artsave":
+                        if (MessageBox.Show(this, "art.mul / artidx.mul und tiledata.mul in den Ausgabe-Ordner schreiben?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                        {
+                            Cursor = Cursors.WaitCursor;
+                            try
+                            {
+                                Say("Grafiken gespeichert in " + WfSeeThrough.SaveFiles());
+                            }
+                            finally
+                            {
+                                Cursor = Cursors.Default;
+                            }
+                        }
+                        break;
+                    case "undo": View.Undo(); break;
+                    case "redo": View.Redo(); break;
+                    case "select": _host.SelectTool(IsoTool.Select); Say("Werkzeug Auswählen."); break;
+                    case "zup": View.MoveSelection(0, 0, 1, false); break;
+                    case "zdown": View.MoveSelection(0, 0, -1, false); break;
+                    case "zup5": View.MoveSelection(0, 0, 5, false); break;
+                    case "zdown5": View.MoveSelection(0, 0, -5, false); break;
+                    case "north": View.MoveSelection(0, -1, 0, false); break;
+                    case "south": View.MoveSelection(0, 1, 0, false); break;
+                    case "west": View.MoveSelection(-1, 0, 0, false); break;
+                    case "east": View.MoveSelection(1, 0, 0, false); break;
+                    case "copy": View.CopySelection(); Say("Kopiert – 'Einfügen' und in die Karte klicken."); break;
+                    case "paste": View.BeginPaste(); break;
+                    case "copyeast": View.MoveSelection(1, 0, 0, true); break;
+                    case "copysouth": View.MoveSelection(0, 1, 0, true); break;
+                    case "delete": View.DeleteSelection(); break;
+                    case "same": View.SelectSameInArea(); break;
+                    case "seethrough": SeeThrough(true); break;
+                    case "opaque": SeeThrough(false); break;
+                    case "eye": View.ShowStatics = tsbEye.Checked; View.Refresh(true); break;
+                    case "waterview": View.TranslucentWater = tsbWaterview.Checked; View.Refresh(true); break;
+                    case "itemcatalog": _host.PickItem?.Invoke(); break;
+                    case "landcurrent":
+                    case "landcatalog": _host.PickLand?.Invoke(); break;
+                    case "picker":
+                        _host.SelectTool(IsoTool.Select);
+                        _pickLand = true;
+                        Say("Pipette: in die Karte klicken – die Textur dort wird übernommen.");
+                        break;
+                    case "landset": _host.SelectTool(IsoTool.LandSet); Say($"Textur {View.PlaceLandId:x4} malen."); break;
+                    case "fill": View.FillArea(new[] { View.PlaceLandId }, View.PlaceLandId.ToString("x4")); break;
+                    case "area": _host.SelectTool(IsoTool.Area); Say("Bereich aufziehen."); break;
+                    case "landup": View.RaiseArea(1); break;
+                    case "landdown": View.RaiseArea(-1); break;
+                    case "landonlyup": View.RaiseAreaLandOnly(1); break;
+                    case "landonlydown": View.RaiseAreaLandOnly(-1); break;
+                    case "smooth": View.SmoothArea(); break;
+                    case "remember": Remember(); break;
+                    case "learn": LearnCorrection(); break;
+                    case "population": LearnPopulation(); break;
+                    case "apply": Apply(false); break;
+                    case "applymap": Apply(true); break;
+                    case "active": ToggleActive(); break;
+                    case "follow": SavePlacement(); break;
+                    case "marks": View.ClearAutoMarks(); Say("Markierungen entfernt."); break;
+                    case "export": Export(); break;
+                    case "folder":
+                        Directory.CreateDirectory(WfProject.Folder);
+                        Process.Start(new ProcessStartInfo { FileName = WfProject.Folder, UseShellExecute = true });
+                        break;
+                    case "deletepattern": DeletePattern(); break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Say("Fehler: " + ex.Message);
+            }
+            if (key != "folder" && key != "export")
+            {
+                View.Focus();
+            }
+        }
 
-            public string File { get; }
+        private void View_MouseDown(object sender, MouseEventArgs e)
+        {
+            if (!_pickLand || e.Button != MouseButtons.Left || View.MapShown == null)
+            {
+                return;
+            }
+            _pickLand = false;
+            Point t = View.TileAt(e.Location);
+            if (!View.MapShown.InBounds(t.X, t.Y))
+            {
+                return;
+            }
+            ushort id = View.MapShown.LandId(t.X, t.Y);
+            _host.SetLand?.Invoke(id);
+            Say($"Textur aufgenommen: {id:x4} {UoArtCache.LandName(id)} bei ({t.X}, {t.Y}).");
+        }
 
-            public override string ToString() => Path.GetFileName(File).Replace(".wfkorrektur.json", string.Empty);
+        // ------------------------------------------------------------------ see-through
+
+        private void SeeThrough(bool on)
+        {
+            if (View.SelectedStatics.Count == 0)
+            {
+                Say("Erst die Statics wählen, die durchsichtig werden sollen (Werkzeug Auswählen, Strg = mehrere, oder 'Gleiche im Bereich').");
+                return;
+            }
+            var notes = new List<string>();
+            int Map(ushort id)
+            {
+                if (!on)
+                {
+                    return WfSeeThrough.OriginalOf(id);
+                }
+                int twin = WfSeeThrough.TwinOf(id, out string note);
+                if (note != null && !notes.Contains(note))
+                {
+                    notes.Add(note);
+                }
+                return twin;
+            }
+            int n = View.ReplaceSelectionIds(Map, on ? "Durchsichtig" : "Wieder deckend");
+            string extra = notes.Count > 0 ? " " + string.Join(" ", notes) : string.Empty;
+            if (WfSeeThrough.Unsaved)
+            {
+                extra += " Danach 'Grafiken speichern' (art + tiledata) und die Karte speichern.";
+            }
+            Say($"{(on ? "Durchsichtig" : "Deckend")}: {n} Statics.{extra}");
+        }
+
+        // ------------------------------------------------------------------ patterns
+
+        private void FillPatterns(string select = null)
+        {
+            cmbAuto.Items.Clear();
+            foreach (WfAutoItem item in WfAutomation.All())
+            {
+                cmbAuto.Items.Add(item);
+            }
+            if (cmbAuto.Items.Count == 0)
+            {
+                return;
+            }
+            int at = select == null ? -1 : cmbAuto.Items.Cast<WfAutoItem>().ToList().FindIndex(i => string.Equals(i.File, select, StringComparison.OrdinalIgnoreCase));
+            cmbAuto.SelectedIndex = at >= 0 ? at : cmbAuto.Items.Count - 1;
         }
 
         private void Remember()
         {
-            MapData map = _view.MapShown;
-            if (map == null || _view.Area.IsEmpty)
+            MapData map = View.MapShown;
+            if (map == null || View.Area.IsEmpty)
             {
                 Say("Erst mit 'Bereich' ein Stück markieren (z. B. ein Küstenstück), dann 'Vorher merken'.");
                 return;
             }
-            _before = WfCorrection.Snapshot(map, _view.Area);
-            _beforeArea = _view.Area;
-            Say($"Gemerkt: {_beforeArea.Width}×{_beforeArea.Height}. Jetzt von Hand korrigieren, dann '2 Korrektur lernen'.");
+            _before = WfCorrection.Snapshot(map, View.Area);
+            _beforeArea = View.Area;
+            Say($"Gemerkt: {_beforeArea.Width}×{_beforeArea.Height} ab ({_beforeArea.X}, {_beforeArea.Y}). Jetzt von Hand korrigieren, dann '2 Korrektur lernen'.");
         }
 
-        private void LearnPattern()
+        private void LearnCorrection()
         {
-            MapData map = _view.MapShown;
+            MapData map = View.MapShown;
             if (map == null || _before == null)
             {
                 Say("Erst '1 Vorher merken'.");
                 return;
             }
-            string name = Ask("Name des Korrektur-Musters (z. B. 'Küste Sand Wasserkante')", "Korrektur " + DateTime.Now.ToString("HHmm"));
+            string name = Ask("Name der Korrektur (z. B. 'Küste Sand Wasserkante')", "Korrektur " + DateTime.Now.ToString("HHmm"));
             if (string.IsNullOrWhiteSpace(name))
             {
                 return;
@@ -218,38 +355,113 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 Say("Keine Änderung gefunden – im gemerkten Bereich korrigieren, dann lernen.");
                 return;
             }
-            p.Source = map.Source + " " + _beforeArea;
+            p.Source = $"{Path.GetFileName(map.Source)} {_beforeArea.X},{_beforeArea.Y} {_beforeArea.Width}×{_beforeArea.Height}";
             string file = p.Save();
-            FillPatterns();
-            Say($"Gelernt: {report}. Gespeichert: {Path.GetFileName(file)}");
+            FillPatterns(file);
+            Say($"Korrektur gelernt: {report}. Datei {Path.GetFileName(file)}");
+        }
+
+        private void LearnPopulation()
+        {
+            MapData map = View.MapShown;
+            if (map == null || View.Area.IsEmpty)
+            {
+                Say("Erst einen Bereich markieren, der so aussieht, wie es werden soll (z. B. ein Stück Wald).");
+                return;
+            }
+            string name = Ask("Name der Besetzung (z. B. 'Dschungel dicht', 'Strand Treibgut')", "Besetzung " + DateTime.Now.ToString("HHmm"));
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return;
+            }
+            WfPopulationPattern p = WfPopulation.Learn(map, View.Area, name, out string report);
+            if (p.Rules.Count == 0)
+            {
+                Say("Im Bereich stehen keine Statics (außer Wasser) – nichts zu lernen.");
+                return;
+            }
+            p.Source = $"{Path.GetFileName(map.Source)} {View.Area.X},{View.Area.Y} {View.Area.Width}×{View.Area.Height}";
+            string file = p.Save();
+            FillPatterns(file);
+            Say($"Besetzung gelernt: {report}. Angewendet wird sie nur auf leere Tiles mit derselben Textur.");
         }
 
         private void Apply(bool wholeMap)
         {
-            MapData map = _view.MapShown;
-            if (map == null || !(_patterns.SelectedItem is PatternItem item))
+            MapData map = View.MapShown;
+            if (map == null || !(cmbAuto.SelectedItem is WfAutoItem item))
             {
                 Say("Kein Muster gewählt.");
                 return;
             }
-            Rectangle area = wholeMap ? new Rectangle(0, 0, map.Width, map.Height) : _view.Area;
+            Rectangle area = wholeMap ? new Rectangle(0, 0, map.Width, map.Height) : View.Area;
             if (area.IsEmpty)
             {
                 Say("Erst einen Bereich markieren (oder 'Auf ganze Karte').");
                 return;
             }
-            WfCorrectionPattern p = WfCorrectionPattern.Load(item.File);
-            var (statics, land, tiles) = WfCorrection.Plan(p, map, area);
-            _view.ApplyChanges(statics, land, $"Korrektur '{p.Name}': {tiles} Tiles angepasst");
-            Say($"'{p.Name}' angewendet: {tiles} Tiles ({statics.Count} Static-Änderungen, {land.Count} Land). Strg+Z / '↶ Zurück' nimmt es zurück.");
+            Cursor = Cursors.WaitCursor;
+            (List<StaticChange> statics, List<LandChange> land, int tiles, string name) plan;
+            try
+            {
+                plan = WfAutomation.Plan(item, map, area, Environment.TickCount);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+            string message = $"'{plan.name}': {plan.tiles} Tiles angepasst ({plan.statics.Count} Static-Änderungen, {plan.land.Count} Land). Strg+Z nimmt alles zurück.";
+            if (tsbFollow.Checked)
+            {
+                Say($"'{plan.name}' läuft durch den Bereich …");
+                View.ApplyStepwise(plan.statics, plan.land, area, wholeMap || area.Width > 60 || area.Height > 60, message, () => Say(message));
+                return;
+            }
+            var marks = new HashSet<int>(plan.statics.Select(c => (c.Before ?? c.After)).Select(s => s.Y * map.Width + s.X).Concat(plan.land.Select(l => l.Index)));
+            View.ApplyChanges(plan.statics, plan.land, message);
+            View.SetAutoMarks(marks);
+            Say(message);
+        }
+
+        private void ToggleActive()
+        {
+            if (!(cmbAuto.SelectedItem is WfAutoItem item))
+            {
+                Say("Kein Muster gewählt.");
+                return;
+            }
+            WfAutomation.SetActive(item, !item.Active);
+            FillPatterns(item.File);
+            Say(item.Active
+                ? $"'{item.Name}' wird jetzt nach jedem Bau einer WorldForge-Karte angewendet (CGI im Studio und Ausschnitte / Selbsttest in WorldForge)."
+                : $"'{item.Name}' wird bei WorldForge nicht mehr angewendet.");
+        }
+
+        private void Export()
+        {
+            string zip = WfAutomation.Export();
+            Say("Exportiert: " + zip);
+            try
+            {
+                Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = "/select,\"" + zip + "\"", UseShellExecute = true });
+            }
+            catch (Exception)
+            {
+                // not on Windows
+            }
         }
 
         private void DeletePattern()
         {
-            if (_patterns.SelectedItem is PatternItem item && MessageBox.Show(this, item + " löschen?", Text, MessageBoxButtons.YesNo) == DialogResult.Yes)
+            if (cmbAuto.SelectedItem is WfAutoItem item && MessageBox.Show(this, item.Name + " löschen?", Text, MessageBoxButtons.YesNo) == DialogResult.Yes)
             {
+                if (item.Active)
+                {
+                    WfAutomation.SetActive(item, false);
+                }
                 File.Delete(item.File);
                 FillPatterns();
+                Say(item.Name + " gelöscht.");
             }
         }
 
@@ -268,6 +480,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
         }
 
+        // ------------------------------------------------------------------ placement
+
+        private bool _loading = true;
+
         private void LoadPlacement()
         {
             Placement p = null;
@@ -283,13 +499,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 p = null;
             }
             p ??= new Placement();
-            Size = new Size(Math.Max(220, p.W), Math.Max(200, p.H));
+            // the old narrow bar (version 66) becomes the wide one
+            if (p.W < 400 && p.H > 300)
+            {
+                p.W = 980;
+                p.H = 150;
+            }
+            Size = new Size(Math.Max(260, p.W), Math.Max(120, p.H));
+            tsbFollow.Checked = p.Follow;
             var pos = new Point(p.X, p.Y);
             bool onScreen = Screen.AllScreens.Any(s => s.WorkingArea.Contains(pos.X + 40, pos.Y + 10));
-            Location = p.X >= 0 && onScreen ? pos : new Point(Screen.PrimaryScreen.WorkingArea.Right - Width - 20, Screen.PrimaryScreen.WorkingArea.Top + 80);
+            Location = p.X >= 0 && onScreen ? pos : new Point(Screen.PrimaryScreen.WorkingArea.Left + 60, Screen.PrimaryScreen.WorkingArea.Top + 60);
         }
-
-        private bool _loading = true;
 
         protected override void OnShown(EventArgs e)
         {
@@ -299,14 +520,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
         private void SavePlacement()
         {
-            if (_loading)
+            if (_loading || _host == null)
             {
                 return;
             }
             try
             {
                 Directory.CreateDirectory(WfProject.Folder);
-                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible };
+                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked };
                 File.WriteAllText(PlacementFile, JsonSerializer.Serialize(p));
             }
             catch (Exception)
@@ -314,5 +535,25 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 // not important
             }
         }
+    }
+
+    /// <summary>What the quick bar needs from the studio.</summary>
+    public sealed class WfQuickBarHost
+    {
+        public IsoMapView View { get; set; }
+        public Action<IsoTool> SelectTool { get; set; }
+        public Action<string> Log { get; set; }
+
+        /// <summary>Opens the land catalogue of the studio (the chosen texture goes to the CGI view).</summary>
+        public Action PickLand { get; set; }
+
+        /// <summary>Opens the item catalogue of the studio.</summary>
+        public Action PickItem { get; set; }
+
+        /// <summary>Sets the texture of the CGI land tools (id list text of the studio).</summary>
+        public Action<ushort> SetLand { get; set; }
+
+        /// <summary>Saves the CGI map (MUL files).</summary>
+        public Func<bool> Save { get; set; }
     }
 }

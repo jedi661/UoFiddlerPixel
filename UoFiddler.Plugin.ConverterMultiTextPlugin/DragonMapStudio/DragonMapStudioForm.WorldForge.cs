@@ -16,6 +16,8 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
+using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls;
+using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge;
 
@@ -128,7 +130,20 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         {
             if (_quickBar == null || _quickBar.IsDisposed)
             {
-                _quickBar = new WfQuickBar(isoView, SelectCgiTool, Log);
+                _quickBar = new WfQuickBar(new WfQuickBarHost
+                {
+                    View = isoView,
+                    SelectTool = SelectCgiTool,
+                    Log = Log,
+                    PickLand = () => OpenCatalog(TileCatalogMode.Land),
+                    PickItem = () => OpenCatalog(TileCatalogMode.Items),
+                    SetLand = id =>
+                    {
+                        txtCgiLandId.Text = id.ToString("x4");
+                        SelectCgiTool(IsoTool.LandSet);
+                    },
+                    Save = () => SaveCgi(null)
+                });
                 _quickBar.Show(this);
                 return;
             }
@@ -350,6 +365,31 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         /// After building the CGI map of a WorldForge map: compares the planned coastline (land z, water static) with what the
         /// compiler built and writes a report next to the map (&lt;map&gt;.worldforge-pruefung.txt).
         /// </summary>
+        /// <summary>After the CGI build of a WorldForge map: applies the patterns marked 'use with WorldForge' (quick bar) and marks the changed tiles.</summary>
+        private void ApplyWorldForgeAutomation(MapData data)
+        {
+            try
+            {
+                string mapFile = _map?.FilePath;
+                if (string.IsNullOrEmpty(mapFile) || !File.Exists(HintPath(mapFile)) || !WfAutomation.All().Any(i => i.Active))
+                {
+                    return;
+                }
+                HashSet<int> changed = WfAutomation.ApplyActive(data, new Rectangle(0, 0, data.Width, data.Height), 1234, line => Log("WorldForge-" + line));
+                isoView.SetAutoMarks(changed);
+                if (changed.Count > 0)
+                {
+                    _cgiUserEdits = true;
+                    isoView.Refresh(true);
+                    Log($"WorldForge-Automatik: {changed.Count:N0} Tiles angepasst (magenta markiert, Schnellleiste ▸ 'Markierungen weg'). 'Speichern' schreibt sie in die MUL.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log("WorldForge-Automatik: " + ex.Message);
+            }
+        }
+
         private void CheckWorldForgeCoast(MapData data, BuildOptions o)
         {
             try

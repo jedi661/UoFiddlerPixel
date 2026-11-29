@@ -1337,6 +1337,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             DrawEntranceGhost(g);
             DrawCoordLines(g);
             DrawToolOverlay(g);
+            DrawAutoMarks(g);
             if (_areaPaste && _areaClip != null && _map.InBounds(_hover.X, _hover.Y))
             {
                 using var pen = new Pen(Color.Orange, 2) { DashStyle = DashStyle.Dash };

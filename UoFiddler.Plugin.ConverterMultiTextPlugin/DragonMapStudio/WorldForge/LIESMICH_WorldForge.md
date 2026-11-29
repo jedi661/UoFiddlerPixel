@@ -71,6 +71,52 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 67“: breite Schnellleiste mit Symbolen, Besetzung, Durchsichtig, Automatik
+
+Die Schnellleiste ist jetzt ein eigenes, breites Fenster mit Symbol-Knöpfen. Hältst du die Maus auf einen Knopf, steht im Tooltip, was er macht.
+* **Fenster:** frei verschiebbar und in der Größe änderbar. Lage, Größe und „Schrittweise“ bleiben nach dem Neustart erhalten.
+* **Designer:** Das Layout steht in `WfQuickBar.Designer.cs` und lässt sich im Visual-Studio-Designer ändern.
+  * Jeder Knopf hat im Feld `Tag` einen Schlüssel, zum Beispiel `zup`, `seethrough` oder `apply`.
+  * Über den Schlüssel bekommt der Knopf sein Symbol (`WfQuickIcons`) und seine Aktion (`Run`).
+  * Einen Knopf kannst du verschieben, entfernen oder mit einem bekannten Schlüssel neu anlegen.
+
+**Zeile 1 – Datei und Statics**
+* Speichern (Karte → MUL), Grafiken speichern (art + tiledata), Rückgängig, Wiederholen.
+* Auswählen, Z +1 / −1 / +5 / −5, 1 Tile nach Norden / Süden / Westen / Osten schieben.
+* Kopieren, Einfügen, Kopie nach Ost / Süd, Löschen, Gleiche im Bereich.
+* **Durchsichtig / Deckend** (siehe unten), Statics zeigen, Wasser durchsichtig zeigen (nur Ansicht), Static-Katalog.
+
+**Zeile 2 – Textur und Land**
+* Aktuelle Textur (Bild + ID, klicken öffnet den Katalog), Textur-Katalog.
+* Pipette: der nächste Klick in die Karte übernimmt die Textur.
+* Textur malen, Bereich füllen, Werkzeug Bereich.
+* Land ±1 (mit Statics), Nur Land ±1, Glätten.
+
+**Zeile 3 – Automatik**
+* **1 Vorher merken → von Hand korrigieren → 2 Korrektur lernen.** Gelernt werden Statics, Höhen und jetzt auch **Texturen**.
+  * Hast du nur das Land geändert (Höhe oder Textur), unterscheidet WorldForge die Lage an den Statics, die dort standen. Die Statics selbst bleiben.
+* **Besetzung lernen:** Markiere einen Bereich, der so aussieht, wie es werden soll, zum Beispiel ein Stück Dschungel oder einen Strand mit Treibgut.
+  * WorldForge merkt sich je Textur, wie viele Tiles belegt sind, wie stark die Statics in Gruppen stehen und welche Static-Sätze es gibt.
+  * Beim Anwenden werden nur **leere** Tiles mit derselben Textur besetzt.
+  * Test: Ein dichtes Waldstück wurde geleert. Mit der Besetzung aus dem Nachbarstück standen danach 1 678 Statics darauf, vorher waren es 2 086.
+* **Liste der Muster:** Korrekturen und Besetzungen stehen gemeinsam darin. Danach kommen:
+  * **Auf Bereich** und **Auf ganze Karte**.
+  * **Bei WorldForge** (✔ in der Liste): Das Muster wird nach jedem Bau einer WorldForge-Karte angewendet. Das gilt für die CGI im Studio und für Ausschnitte und den Selbsttest in WorldForge.
+* **Schrittweise:** Das Anwenden läuft sichtbar Zeile für Zeile durch (orange Linie). Die Kamera folgt, geänderte Tiles werden magenta umrandet. Alles zusammen ist ein Rückgängig-Schritt.
+  * „Markierungen weg“ entfernt die Rahmen.
+  * Die Automatik nach dem Bau markiert ihre Änderungen genauso.
+* **Exportieren:** Erstellt ein ZIP unter `WorldForge\Export` mit allen Mustern, `uebersicht.txt` (lesbar: welche Lage wird wie geändert) und den Einstellungen der Leiste. Das kannst du mir schicken.
+
+### Durchsichtig – für einzelne Statics
+Der Client zeichnet ein Static nur durchsichtig, wenn seine Grafik in der TileData das Flag **Translucent** hat. Das gilt dann für jedes Static mit dieser ID.
+
+Damit nur die gewählten Statics durchsichtig werden, macht „Durchsichtig“ Folgendes:
+1. Es legt eine **Kopie der Grafik** auf einem freien Platz in Art und TileData an: gleiches Bild, gleiche Werte, zusätzlich das Flag Translucent.
+2. Es setzt diese Kopie nur auf den gewählten Statics ein.
+* Welche ID zu welcher Kopie gehört, steht in `WorldForge\durchsichtig.json`. Die Kopie wird nur einmal angelegt.
+* Danach **„Grafiken speichern“** (art.mul / artidx.mul / tiledata.mul in den Ausgabe-Ordner von UO Fiddler) und die Karte speichern. Der Client braucht die neuen art- und tiledata-Dateien.
+* „Deckend“ setzt die gewählten Statics wieder auf die Original-ID.
+
 ## Neu in „WorldForge 66“: Schnellleiste und Korrektur-Muster
 
 ### Schnellleiste (CGI-Ansicht)

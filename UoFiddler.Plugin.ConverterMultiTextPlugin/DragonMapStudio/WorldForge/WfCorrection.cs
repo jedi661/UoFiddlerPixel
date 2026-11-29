@@ -33,6 +33,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     {
         public string Key { get; set; }
         public int LandDz { get; set; }
+
+        /// <summary>New land tile (texture) or -1 = the land tile stays.</summary>
+        public int NewLand { get; set; } = -1;
         public List<int[]> Statics { get; set; } = new List<int[]>();   // id, z above the (old) land, hue
         public int Count { get; set; }
     }
@@ -113,7 +116,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         private static bool IsWaterStatic(ushort id) => id >= 0x1797 && id <= 0x17B2;
 
         /// <summary>Kind of ground: water / the land id group of 4 (sand 0016–0019 are one kind) – coarse enough to repeat.</summary>
-        private static string GroundOf(ushort land) => IsWaterLand(land) ? "W" : (land / 4).ToString("x3");
+        internal static string GroundOf(ushort land) => IsWaterLand(land) ? "W" : (land / 4).ToString("x3");
 
         /// <summary>Exact situation (ground kind, water around, statics with height) or coarse (land / water, water around, static ids).</summary>
         private static string Key(Func<int, int, WfTileState> at, int x, int y, HashSet<int> relevant, bool coarse = false)
@@ -165,7 +168,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     }
                     var a = old.Statics.OrderBy(s => s.id).ThenBy(s => s.z).ToList();
                     var b = now.Statics.OrderBy(s => s.id).ThenBy(s => s.z).ToList();
-                    bool same = now.Z == old.Z && a.SequenceEqual(b);
+                    bool same = now.Z == old.Z && now.Land == old.Land && a.SequenceEqual(b);
                     if (same)
                     {
                         continue;
@@ -177,8 +180,19 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     }
                 }
             }
-            pattern.RelevantIds = relevant.OrderBy(i => i).ToList();
             WfTileState Before(int x, int y) => before.TryGetValue(y * W + x, out WfTileState t) ? t : null;
+            if (relevant.Count == 0)
+            {
+                // only land changed (height / texture): the statics that stood on those tiles tell the situation apart
+                foreach (var (x, y, _) in changedTiles)
+                {
+                    foreach (var st in Before(x, y)?.Statics ?? new List<(ushort, int, ushort)>())
+                    {
+                        relevant.Add(st.Item1);
+                    }
+                }
+            }
+            pattern.RelevantIds = relevant.OrderBy(i => i).ToList();
             var votes = new Dictionary<string, Dictionary<string, (WfCorrectionRule rule, int count)>>();
             foreach (var (x, y, now) in changedTiles)
             foreach (bool coarse in new[] { false, true })
@@ -191,10 +205,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 WfTileState old = Before(x, y);
                 var rule = new WfCorrectionRule
                 {
-                    Key = key, LandDz = now.Z - old.Z,
+                    Key = key, LandDz = now.Z - old.Z, NewLand = now.Land != old.Land ? now.Land : -1,
                     Statics = now.Statics.Where(s => relevant.Contains(s.id)).OrderBy(s => s.id).ThenBy(s => s.z).Select(s => new[] { (int)s.id, s.z - old.Z, (int)s.hue }).ToList()
                 };
-                string value = rule.LandDz + ";" + string.Join(",", rule.Statics.Select(q => $"{q[0]}@{q[1]}h{q[2]}"));
+                string value = rule.LandDz + ";" + rule.NewLand + ";" + string.Join(",", rule.Statics.Select(q => $"{q[0]}@{q[1]}h{q[2]}"));
                 if (!votes.TryGetValue(key, out var byValue))
                 {
                     votes[key] = byValue = new Dictionary<string, (WfCorrectionRule, int)>();
@@ -241,21 +255,27 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     int z0 = map.LandZ(x, y);
                     var current = map.StaticsAt(x, y).Where(s => relevant.Contains(s.Id)).ToList();
                     var wanted = r.Statics.Select(q => (id: (ushort)q[0], z: z0 + q[1], hue: (ushort)q[2])).ToList();
-                    bool same = r.LandDz == 0 && current.Count == wanted.Count
+                    bool newLand = r.NewLand >= 0 && map.Tiles[y * W + x] != r.NewLand;
+                    bool same = r.LandDz == 0 && !newLand && current.Count == wanted.Count
                                 && current.OrderBy(s => s.Id).ThenBy(s => s.Z).Select(s => (s.Id, s.Z, s.Hue)).SequenceEqual(wanted.OrderBy(s => s.id).ThenBy(s => s.z));
                     if (same)
                     {
                         continue;
                     }
                     tiles++;
-                    if (r.LandDz != 0)
+                    if (r.LandDz != 0 || newLand)
                     {
-                        land.Add(new LandChange { Index = i, OldId = map.Tiles[i], OldZ = map.Z[i], NewId = map.Tiles[i], NewZ = (sbyte)Math.Clamp(z0 + r.LandDz, -128, 127) });
+                        land.Add(new LandChange { Index = i, OldId = map.Tiles[i], OldZ = map.Z[i], NewId = newLand ? (ushort)r.NewLand : map.Tiles[i], NewZ = (sbyte)Math.Clamp(z0 + r.LandDz, -128, 127) });
                     }
-                    statics.AddRange(current.Select(MapData.Remove));
-                    foreach (var (id, z, hue) in wanted)
+                    bool staticsSame = current.Count == wanted.Count
+                                       && current.OrderBy(s => s.Id).ThenBy(s => s.Z).Select(s => (s.Id, s.Z, s.Hue)).SequenceEqual(wanted.OrderBy(s => s.id).ThenBy(s => s.z));
+                    if (!staticsSame)
                     {
-                        statics.Add(MapData.Add(new StaticItem { Id = id, X = x, Y = y, Z = Math.Clamp(z, -128, 127), Hue = hue }));
+                        statics.AddRange(current.Select(MapData.Remove));
+                        foreach (var (id, z, hue) in wanted)
+                        {
+                            statics.Add(MapData.Add(new StaticItem { Id = id, X = x, Y = y, Z = Math.Clamp(z, -128, 127), Hue = hue }));
+                        }
                     }
                 }
             }

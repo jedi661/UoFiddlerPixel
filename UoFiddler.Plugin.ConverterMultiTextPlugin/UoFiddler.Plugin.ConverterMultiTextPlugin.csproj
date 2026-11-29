@@ -106,6 +106,12 @@
 		<Compile Update="DragonMapStudio\DragonMapStudioForm.Tools.cs">
 			<DependentUpon>DragonMapStudioForm.cs</DependentUpon>
 		</Compile>
+		<Compile Update="DragonMapStudio\WorldForge\WfQuickBar.cs">
+			<SubType>Form</SubType>
+		</Compile>
+		<Compile Update="DragonMapStudio\WorldForge\WfQuickBar.Designer.cs">
+			<DependentUpon>WfQuickBar.cs</DependentUpon>
+		</Compile>
 		<Compile Update="DragonMapStudio\DragonMapStudioForm.WorldForge.cs">
 			<DependentUpon>DragonMapStudioForm.cs</DependentUpon>
 		</Compile>

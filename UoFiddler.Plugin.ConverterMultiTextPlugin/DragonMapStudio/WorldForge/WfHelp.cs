@@ -65,7 +65,16 @@ GRUNDLAGE (Reiter 'Welt & Phasen')
  Aktuelle Karte  die in Dragon Map Studio offene Karte (Farben → Gelände; unbekannte Farben bleiben).
                  Flüsse, Städte, Wege, Bewuchs und Höhlen kommen darauf – das eigene Gemalte bleibt.
 
-SCHNELLLEISTE UND KORREKTUR-MUSTER (seit WorldForge 66)
+SCHNELLLEISTE (seit WorldForge 67: breit, Symbole mit Tooltip, Layout im Designer: WfQuickBar.Designer.cs)
+ Zeile 1: Speichern, Grafiken speichern, Rückgängig / Wieder · Statics: Z ±1 / ±5, schieben N/S/W/O, Kopieren, Einfügen,
+          Kopie Ost / Süd, Löschen, Gleiche im Bereich, Durchsichtig / Deckend (nur die gewählten Statics: Kopie der Grafik
+          mit TileData-Flag Translucent, danach 'Grafiken speichern'), Statics zeigen, Wasser durchsichtig zeigen.
+ Zeile 2: Textur (Katalog, Pipette, malen, Bereich füllen), Land ±1, Nur Land ±1, Glätten.
+ Zeile 3: Automatik – Korrektur lernen (Statics, Höhen, Texturen), Besetzung lernen (Wald, Büsche, Steine je Textur),
+          auf Bereich / ganze Karte, 'Bei WorldForge' (✔ = nach jedem Bau anwenden), Schrittweise (sichtbar, magenta
+          markiert), Exportieren (ZIP mit Übersicht zum Schicken).
+
+KORREKTUR-MUSTER (seit WorldForge 66)
  WorldForge ▸ Schnellleiste (CGI) ein / aus, oder Rechtsklick in der CGI-Ansicht. Das Fenster ist frei verschiebbar,
  Lage und Größe bleiben gemerkt. Knöpfe: Z ±1 / ±5, Kopieren, Einfügen, Löschen, Kopie → / ↓, Gleiche im Bereich,
  Statics ein/aus, Land ±1 (mit Statics), Nur Land ±1, Auswählen, Bereich, Zurück / Wieder.
