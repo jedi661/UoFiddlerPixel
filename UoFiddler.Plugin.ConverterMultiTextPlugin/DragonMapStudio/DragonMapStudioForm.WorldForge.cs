@@ -31,6 +31,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 var item = new ToolStripMenuItem(L.T("&WorldForge"));
                 item.DropDownItems.Add(L.T("WorldForge öffnen …"), null, (s, e) => OpenWorldForge());
+                item.DropDownItems.Add(L.T("Schnellleiste (CGI) ein / aus"), null, (s, e) => ToggleQuickBar());
                 item.DropDownItems.Add(L.T("Fehler-Datei der Karte öffnen"), null, (s, e) => OpenWorldForgeErrorFile());
                 item.DropDownItems.Add(L.T("Fehler-Datei der Karte leeren"), null, (s, e) =>
                 {
@@ -46,6 +47,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                         "WorldForge", MessageBoxButtons.OK, MessageBoxIcon.Information));
                 int at = menuStrip.Items.IndexOf(mnuHelp);
                 menuStrip.Items.Insert(at < 0 ? menuStrip.Items.Count : at, item);
+                if (WfQuickBar.WasVisible())
+                {
+                    BeginInvoke(new Action(ToggleQuickBar));
+                }
             }
             catch (Exception ex)
             {
@@ -115,6 +120,28 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
 
         /// <summary>Saves the world next to the project (map + statics layer) and opens it in the editor.</summary>
         private static string PlanPath(string mapFile) => mapFile + ".worldforge-kueste.txt";
+
+        private WfQuickBar _quickBar;
+
+        /// <summary>Shows / hides the quick bar of the CGI view (a small window that can be placed anywhere).</summary>
+        private void ToggleQuickBar()
+        {
+            if (_quickBar == null || _quickBar.IsDisposed)
+            {
+                _quickBar = new WfQuickBar(isoView, SelectCgiTool, Log);
+                _quickBar.Show(this);
+                return;
+            }
+            if (_quickBar.Visible)
+            {
+                _quickBar.Hide();
+            }
+            else
+            {
+                _quickBar.Show(this);
+                _quickBar.Activate();
+            }
+        }
 
         private string AskWorldForgeName(string title, string value)
         {

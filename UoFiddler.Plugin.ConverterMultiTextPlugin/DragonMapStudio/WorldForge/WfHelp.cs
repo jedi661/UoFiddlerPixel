@@ -65,6 +65,15 @@ GRUNDLAGE (Reiter 'Welt & Phasen')
  Aktuelle Karte  die in Dragon Map Studio offene Karte (Farben → Gelände; unbekannte Farben bleiben).
                  Flüsse, Städte, Wege, Bewuchs und Höhlen kommen darauf – das eigene Gemalte bleibt.
 
+SCHNELLLEISTE UND KORREKTUR-MUSTER (seit WorldForge 66)
+ WorldForge ▸ Schnellleiste (CGI) ein / aus, oder Rechtsklick in der CGI-Ansicht. Das Fenster ist frei verschiebbar,
+ Lage und Größe bleiben gemerkt. Knöpfe: Z ±1 / ±5, Kopieren, Einfügen, Löschen, Kopie → / ↓, Gleiche im Bereich,
+ Statics ein/aus, Land ±1 (mit Statics), Nur Land ±1, Auswählen, Bereich, Zurück / Wieder.
+ Korrektur-Muster: Bereich markieren ▸ '1 Vorher merken' ▸ von Hand korrigieren ▸ '2 Korrektur lernen' (Name) ▸
+ Muster wählen ▸ 'Auf Bereich anwenden' (z. B. um eine Insel) oder 'Auf ganze Karte'. Wo dieselbe Lage vorkommt
+ (Wasser-Richtungen + dieselben Statics), wird genauso geändert. Nur die beim Lernen geänderten Statics werden angefasst.
+ Gespeichert in WorldForge\Korrekturen\*.wfkorrektur.json. Jede Anwendung ist ein Rückgängig-Schritt.
+
 KÜSTEN (seit WorldForge 59: wie das Coastline-Werkzeug von CentrED#)
  Jede Land-Kachel am Wasser (Strandrand) bekommt ein Wasser-Static auf Z −5: Kante 179d–17ac je nach Richtung des
  Wassers, sonst 1797–179c. Die Kachel wird nach Richtung abgesenkt (−15 / −9 / −5 / −3), der Sand scheint durch und

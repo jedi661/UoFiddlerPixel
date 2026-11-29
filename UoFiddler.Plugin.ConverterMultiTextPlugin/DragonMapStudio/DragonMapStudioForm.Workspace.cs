@@ -735,6 +735,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 items.Add(new ToolStripMenuItem($"{L.T("Land")} {land:x4} {UoArtCache.LandName(land)}  (z {_cgiMap.LandZ(e.X, e.Y)}) · {e.X}, {e.Y}") { Enabled = false });
                 items.Add(L.T("Land-Tile + Höhe übernehmen"), null, (s, a) => IsoView_LandPicked(isoView, new MapPointEventArgs(e.X, e.Y, land)));
                 items.Add(L.T("WorldForge: Fehler hier markieren …"), null, (s, a) => MarkWorldForgeError(e.X, e.Y));
+                items.Add(L.T("Schnellleiste ein / aus"), null, (s, a) => ToggleQuickBar());
                 if (!isoView.Area.IsEmpty)
                 {
                     items.Add(L.T("WorldForge: Bereich als Vorlage speichern (Muster) …"), null, (s, a) => SaveAreaAsWorldForgeTemplate(isoView.Area));

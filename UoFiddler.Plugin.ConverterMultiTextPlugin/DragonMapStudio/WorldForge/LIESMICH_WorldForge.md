@@ -71,6 +71,35 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 66“: Schnellleiste und Korrektur-Muster
+
+### Schnellleiste (CGI-Ansicht)
+Einschalten über **WorldForge ▸ Schnellleiste (CGI) ein / aus** oder per Rechtsklick in die CGI-Ansicht: **„Schnellleiste ein / aus“**.
+* Die Leiste ist ein eigenes kleines Fenster. Du kannst sie überall hinschieben und in der Größe ändern.
+* Lage, Größe und ob sie offen war, merkt sie sich in `WorldForge\schnellleiste.json`. Beim nächsten Start ist sie wieder an derselben Stelle.
+* Das Kreuz versteckt sie nur.
+* **Statics (Auswahl):** Z +1 / Z −1 / Z +5 / Z −5, Kopieren, Einfügen (klicken setzt, Rechtsklick / Esc beendet), Löschen, Kopie → / Kopie ↓ (eine Kachel weiter), **Gleiche im Bereich** (wählt im markierten Bereich alle Statics mit der ID der Auswahl), Statics ein/aus.
+* **Land im markierten Bereich:** Land +1 / −1 (Statics gehen mit), Nur Land +1 / −1 (Statics bleiben).
+* **Werkzeug:** Auswählen, Bereich, Zurück, Wieder (auch Strg+Z / Strg+Y). Jeder Knopf ist ein Rückgängig-Schritt.
+
+### Korrektur-Muster: einmal von Hand, dann überall automatisch
+1. Mit dem Werkzeug „Bereich“ ein Stück Küste markieren, dann **„1 Vorher merken“** drücken.
+2. Das Stück von Hand korrigieren: Statics tauschen, löschen, Z ändern, Land heben oder senken.
+3. **„2 Korrektur lernen“** drücken und einen Namen geben.
+   * WorldForge vergleicht vorher und nachher und merkt sich je Lage, was du geändert hast.
+   * Eine Lage ist: Wasser oder Land, in welchen der 8 Richtungen Wasser liegt, und welche der betroffenen Statics dort stehen.
+   * Gespeichert wird das Muster in `WorldForge\Korrekturen\<Name>.wfkorrektur.json`.
+4. Muster in der Liste wählen und anwenden:
+   * **„Auf Bereich anwenden“** geht durch den markierten Bereich, zum Beispiel einmal um die Insel.
+   * **„Auf ganze Karte“** geht durch die ganze CGI-Karte.
+   * Wo dieselbe Lage vorkommt, werden die Statics und die Land-Höhe genauso angepasst.
+
+Was dabei gilt:
+* Nur die Statics, die du beim Lernen geändert hast, werden angefasst. Bäume, Häuser und anderes bleiben.
+* Zuerst wird eine genaue Lage gesucht (Bodenart, Höhe der Statics über dem Land). Fehlt sie, gilt eine grobe Lage (Wasser oder Land, Wasser-Richtungen, Static-IDs).
+* Test: 10 Kacheln von Hand korrigiert (17a8 → 17a5, Land −1). Auf der ganzen Karte wurden danach 825 Kacheln angepasst; von 872 Kacheln mit 17a8 blieben 37.
+* Das helle Flachwasser der Galerie sind dieselben Wasser-Statics, nur durchscheinend gezeichnet. Mit den Mustern stellst du die Höhen und Kanten ein; wie durchscheinend es aussieht, entscheidet der Client.
+
 ## Neu in „WorldForge 63“: Selbsttest mit Bildern
 
 Der Knopf **„Selbsttest (Bilder + Bericht)“** in der Werkzeugleiste:

@@ -326,8 +326,17 @@
     * `WfLearn`: Wasser-Statics 1797–17b2 und nasse Teile zählen nicht als Pflanzen. Kleine Bereiche (< 40 000 Tiles) lernen ab 20 Tiles je Gelände.
     * `WfGround` ist jetzt public (Studio nutzt `FromColorMap`).
     * Galerie-Abruf beim Besitzer scheitert an der Windows-Firewall („Zugriff auf einen Socket … unzulässig“).
+56. **Neu (WorldForge 66)** Schnellleiste und Korrektur-Muster (Wunsch des Besitzers: Statics schnell anpassen, Korrekturen merken und automatisch anwenden):
+    * `WfQuickBar` (SizableToolWindow, Lage in `WorldForge\schnellleiste.json`, beim Start wieder offen, wenn sie offen war). Menü WorldForge ▸ „Schnellleiste (CGI) ein / aus“, CGI-Kontextmenü „Schnellleiste ein / aus“ (`ToggleQuickBar`).
+    * `IsoMapView.QuickBar.cs`: `MapShown`, `ApplyChanges` (ein Undo-Schritt), `RaiseAreaLandOnly`, `SelectSameInArea`. Sonst werden vorhandene Funktionen genutzt (MoveSelection, CopySelection, BeginPaste, DeleteSelection, RaiseArea …).
+    * `WfCorrection`: `Snapshot` (Bereich + 1 Rand), `Learn` (Vergleich vorher/nachher, relevante IDs = geänderte Statics, Abstimmung je Lage), `Plan` (StaticChange/LandChange).
+      * Genaue Lage: `Boden/4|Wasser-Maske|id@relZ`. Grobe Lage: `~W/L|Maske|ids`. Erst genau, dann grob.
+    * Test: 10 Tiles von Hand (17a8 → 17a5, Land −1) → ganze Karte 825 Tiles, 17a8 von 872 auf 37.
+    * Besitzer: das helle Flachwasser der Galerie sind dieselben Statics, nur transparent gezeichnet (kein eigenes Grafik-Set).
 
 ## Offen / als Nächstes
+
+* WorldForge 66 testen lassen: Schnellleiste verschieben und neu starten (Lage gemerkt?), Korrektur-Muster an einer echten Küste lernen und um eine Insel anwenden. Werden zu viele oder zu wenige Kacheln angepasst?
 
 * WorldForge 63: Besitzer soll 'Selbsttest' drücken und das ZIP schicken (Bilder der CGI-Ansicht mit seinen Grafiken + bericht.txt + stellen_raster.txt + Galerie-Bilder).
 * WorldForge 62 testen lassen: Welt neu übernehmen, CGI bauen, Küste ohne Braun / Zacken? Fehler per Rechtsklick markieren und die Datei <karte>.worldforge-fehler.txt schicken lassen.
