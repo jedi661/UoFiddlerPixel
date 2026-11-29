@@ -333,9 +333,20 @@
       * Genaue Lage: `Boden/4|Wasser-Maske|id@relZ`. Grobe Lage: `~W/L|Maske|ids`. Erst genau, dann grob.
     * Test: 10 Tiles von Hand (17a8 → 17a5, Land −1) → ganze Karte 825 Tiles, 17a8 von 872 auf 37.
     * Besitzer: das helle Flachwasser der Galerie sind dieselben Statics, nur transparent gezeichnet (kein eigenes Grafik-Set).
+57. **Neu (WorldForge 67)** Wunsch des Besitzers: breite, unabhängige Schnellleiste mit Symbolen und Tooltips, Textur-Zeile, Automatik-Skripte (auch bei der Erstellung), Wasser durchsichtig je Static, Speichern / Undo / Redo, sichtbares Abarbeiten:
+    * `WfQuickBar` + `WfQuickBar.Designer.cs` (ToolStrips mit Flow-Layout, Tag = Schlüssel für Symbol + Aktion `Run`), `WfQuickIcons` (gezeichnete 24×24-Symbole, sonst `ToolIcons`), `WfQuickBarHost` (Studio-Funktionen: Katalog, Textur setzen, SaveCgi).
+    * `WfAutomation.cs`:
+      * `WfPopulation` (Besetzung: je Boden `GroundOf`, Chance belegt bei 0/1/2 belegten Nachbarn West/Nord, Static-Sätze).
+      * `WfAutomation` (Liste, aktiv-Datei `automatik-aktiv.txt`, `ApplyActive`, `Describe`, `Export`).
+      * `WfSeeThrough` (Zwilling mit Translucent in Art + TileData, `durchsichtig.json`, `SaveFiles`).
+    * `WfCorrection`: `NewLand` (Textur) je Regel. Nur Land geändert → die Statics auf den Tiles sind die Lage. Statics werden nicht neu gesetzt, wenn sie gleich bleiben.
+    * `IsoMapView.QuickBar.cs`: `SelectedStatics`, `ReplaceSelectionIds`, Markierungen (`SetAutoMarks`, `DrawAutoMarks` – eine Zeile in `OnPaint`), `ApplyStepwise` (BeginLand / EndLand = ein Undo-Schritt, Timer, orange Linie, Kamera folgt).
+    * Automatik nach dem Bau: `ApplyWorldForgeAutomation` nach `CheckWorldForgeCoast` (nur Karten mit .worldforge.txt), `WorldForgeForm.BuildCutAsync`.
+    * Test: Besetzung 2 086 → geleert → 1 678 Statics; Textur-Korrektur aus 10 Tiles → 839 von 872 Küsten-Tiles (17a8) bekommen 0019.
 
 ## Offen / als Nächstes
 
+* WorldForge 67 testen lassen: Symbole und Tooltips gut lesbar? Durchsichtig im Client (art + tiledata gespeichert, freier Platz richtig)? Besetzung an echtem Wald, „Bei WorldForge“ nach dem Bau.
 * WorldForge 66 testen lassen: Schnellleiste verschieben und neu starten (Lage gemerkt?), Korrektur-Muster an einer echten Küste lernen und um eine Insel anwenden. Werden zu viele oder zu wenige Kacheln angepasst?
 
 * WorldForge 63: Besitzer soll 'Selbsttest' drücken und das ZIP schicken (Bilder der CGI-Ansicht mit seinen Grafiken + bericht.txt + stellen_raster.txt + Galerie-Bilder).
