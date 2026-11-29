@@ -362,6 +362,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     case "rings": RingSettings(); break;
                     case "alwaystex": View.AlwaysTextures = tsbAlwaystex.Checked; View.Refresh(true); SavePlacement(); Say(tsbAlwaystex.Checked ? "Immer Textur: auch flache Kacheln mit Textur – einheitliches Bild (nur Ansicht; der Client zeichnet flache Kacheln mit dem Kachelbild)." : "Wie der Client: flache Kacheln mit Kachelbild, schräge mit Textur."); break;
                     case "texreplace": ReplaceTexture(); break;
+                    case "waterswitch": SwitchWater(); break;
                     case "ringsapply": ApplyRings(); break;
                     case "watertwins": WaterTwins(); break;
                     case "example": SaveExample(); break;
@@ -610,6 +611,82 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         }
 
         private string _ringProfile = "Kueste-Keil";
+
+        /// <summary>
+        /// All water statics of the selection (drawn region / marked area, else the whole map) to their see-through copies and back,
+        /// one click, one undo step. Missing copies are made in memory (art + tiledata); the CGI view shows it at once. Only the client
+        /// needs 'Grafiken speichern' + saving the map.
+        /// </summary>
+        private void SwitchWater()
+        {
+            MapData map = View.MapShown;
+            if (map == null)
+            {
+                Say("Erst eine CGI-Karte bauen oder laden.");
+                return;
+            }
+            Rectangle area = Selection(map, out bool whole);
+            HashSet<int> mask = View.Mask;
+            bool IsWater(ushort id)
+            {
+                int o = WfSeeThrough.OriginalOfSafe(id);
+                return (o >= 0x1796 && o <= 0x17B2) || UoArtCache.ItemIsWet(id);
+            }
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                var water = new List<StaticItem>();
+                foreach (StaticItem st in whole ? map.AllStatics() : Enumerable.Range(area.Top, area.Height).SelectMany(y => Enumerable.Range(area.Left, area.Width).SelectMany(x => map.StaticsAt(x, y))))
+                {
+                    if ((mask == null || mask.Contains(st.Y * map.Width + st.X)) && IsWater(st.Id))
+                    {
+                        water.Add(st);
+                    }
+                }
+                if (water.Count == 0)
+                {
+                    Say("Keine Wasser-Statics in der Auswahl.");
+                    return;
+                }
+                // majority already see-through → back to opaque, else → see-through
+                int clear = water.Count(st => UoArtCache.IsTranslucent(st.Id));
+                bool toClear = clear * 2 < water.Count;
+                var map2 = new Dictionary<ushort, ushort>();
+                var notes = new List<string>();
+                foreach (ushort id in water.Select(st => st.Id).Distinct())
+                {
+                    if (toClear)
+                    {
+                        string note = null;
+                        int twin = UoArtCache.IsTranslucent(id) ? id : WfSeeThrough.TwinOf(id, out note);
+                        if (note != null && twin < 0 && !notes.Contains(note))
+                        {
+                            notes.Add(note);
+                        }
+                        if (twin >= 0)
+                        {
+                            map2[id] = (ushort)twin;
+                        }
+                    }
+                    else
+                    {
+                        map2[id] = (ushort)WfSeeThrough.OriginalOfSafe(id);
+                    }
+                }
+                var changes = water.Where(st => map2.TryGetValue(st.Id, out ushort to) && to != st.Id)
+                                   .Select(st => MapData.Modify(st, a => a.Id = map2[st.Id])).ToList();
+                string msg = (toClear ? $"Wasser durchsichtig: {changes.Count:N0} Statics" : $"Wasser wieder deckend: {changes.Count:N0} Statics") +
+                             (whole ? " (ganze Karte)" : " (Auswahl)") + ". Strg+Z nimmt es zurück." +
+                             (toClear && WfSeeThrough.Unsaved ? " Für den Client: 'Grafiken speichern' und die Karte speichern." : string.Empty) +
+                             (notes.Count > 0 ? " " + string.Join(" ", notes) : string.Empty);
+                View.ApplyChanges(changes, null, msg);
+                Say(msg);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+        }
 
         /// <summary>Replaces land tiles (a list of ids, e.g. all sand variants) by the current texture – in the selection or on the whole map.</summary>
         private void ReplaceTexture()

@@ -71,6 +71,17 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 77“: Wasser umschalten, Absturz behoben
+
+* **Wasser umschalten** (Schnellleiste, Zeile Statics):
+  * Ein Klick macht **alle Wasser-Statics** der Auswahl (gezeichnete Region / Bereich, sonst ganze Karte) durchsichtig. Ein zweiter Klick macht sie wieder deckend. Es ist ein Rückgängig-Schritt.
+  * Fehlende durchsichtige Kopien werden im Speicher angelegt, und die CGI-Ansicht zeigt das sofort, ohne vorher zu speichern.
+  * Nur für den Client danach „Grafiken speichern“ (art + tiledata) und die Karte speichern.
+* „Wasser durchsichtig zeigen“ bleibt die reine Ansicht: Es ändert nichts an der Karte.
+* **Absturz behoben** (`ArgumentException: Parameter is not valid` in `IsoMapView.RenderScene`):
+  * Beim Anlegen einer durchsichtigen Kopie wurde der ganze Bild-Cache geleert und dabei auch die Original-Bilder aus dem Art-Speicher von UO Fiddler freigegeben. Die CGI-Ansicht zeichnete danach ein freigegebenes Bild.
+  * Jetzt gibt der Cache nur seine eigenen eingefärbten Kopien frei, und eine neue Kopie vergisst nur die Bilder ihrer eigenen IDs (`UoArtCache.Forget`).
+
 ## Neu in „WorldForge 76“: Licht in der CGI-Ansicht wie CentrED#
 
 Nachgebaut aus CentrED# (`CentrED/Map/LandObject.cs`, `Renderer/Shaders/MapEffect.fx`, `Lights/LightsManager.cs`), das die Karte wie der Client zeigt:

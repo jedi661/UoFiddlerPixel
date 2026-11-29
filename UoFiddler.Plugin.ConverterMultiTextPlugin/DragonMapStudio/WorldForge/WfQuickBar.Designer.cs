@@ -49,6 +49,7 @@
             tsbSame = new System.Windows.Forms.ToolStripButton();
             tsbSeethrough = new System.Windows.Forms.ToolStripButton();
             tsbOpaque = new System.Windows.Forms.ToolStripButton();
+            tsbWaterswitch = new System.Windows.Forms.ToolStripButton();
             tsbEye = new System.Windows.Forms.ToolStripButton();
             tsbWaterview = new System.Windows.Forms.ToolStripButton();
             tsbItemcatalog = new System.Windows.Forms.ToolStripButton();
@@ -121,7 +122,7 @@
             tsMain.GripStyle = System.Windows.Forms.ToolStripGripStyle.Hidden;
             tsMain.ImageScalingSize = new System.Drawing.Size(24, 24);
             tsMain.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.Flow;
-            tsMain.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblMain0, tsbSave, tsbArtsave, tsbUndo, tsbRedo, sepMain5, lblMain6, tsbSelect, tsbZup, tsbZdown, tsbZup5, tsbZdown5, tsbNorth, tsbSouth, tsbWest, tsbEast, tsbCopy, tsbPaste, tsbCopyeast, tsbCopysouth, tsbDelete, tsbSame, tsbSeethrough, tsbOpaque, tsbEye, tsbWaterview, tsbItemcatalog });
+            tsMain.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblMain0, tsbSave, tsbArtsave, tsbUndo, tsbRedo, sepMain5, lblMain6, tsbSelect, tsbZup, tsbZdown, tsbZup5, tsbZdown5, tsbNorth, tsbSouth, tsbWest, tsbEast, tsbCopy, tsbPaste, tsbCopyeast, tsbCopysouth, tsbDelete, tsbSame, tsbSeethrough, tsbOpaque, tsbWaterswitch, tsbEye, tsbWaterview, tsbItemcatalog });
             tsMain.Name = "tsMain";
             tsMain.Padding = new System.Windows.Forms.Padding(4, 2, 4, 2);
             tsMain.TabIndex = 0;
@@ -354,6 +355,16 @@
             tsbOpaque.ToolTipText = "Wieder deckend: gewählte durchsichtige Statics zurück auf ihre Original-Grafik";
             tsbOpaque.Click += Item_Click;
             // 
+            // tsbWaterswitch
+            // 
+            tsbWaterswitch.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbWaterswitch.Name = "tsbWaterswitch";
+            tsbWaterswitch.Size = new System.Drawing.Size(28, 28);
+            tsbWaterswitch.Tag = "waterswitch";
+            tsbWaterswitch.Text = "Wasser umschalten";
+            tsbWaterswitch.ToolTipText = "Wasser umschalten: ALLE Wasser-Statics der Auswahl (gezeichnete Region / Bereich, sonst ganze Karte) mit einem Klick auf durchsichtig – nochmal klicken = wieder deckend. Fehlende durchsichtige Kopien werden im Speicher angelegt; die CGI zeigt es sofort. Für den Client danach 'Grafiken speichern' und die Karte speichern";
+            tsbWaterswitch.Click += Item_Click;
+            // 
             // tsbEye
             // 
             tsbEye.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
@@ -373,7 +384,7 @@
             tsbWaterview.Size = new System.Drawing.Size(28, 28);
             tsbWaterview.Tag = "waterview";
             tsbWaterview.Text = "Wasser durchsichtig";
-            tsbWaterview.ToolTipText = "Alle Wasser-Statics durchsichtig zeigen (nur Ansicht, ändert nichts)";
+            tsbWaterview.ToolTipText = "Wasser durchsichtig ZEIGEN: alle Wasser-Statics in der CGI-Ansicht durchsichtig zeichnen – nur Ansicht, ändert nichts an der Karte";
             tsbWaterview.Click += Item_Click;
             // 
             // tsbItemcatalog
@@ -966,6 +977,7 @@
         private System.Windows.Forms.ToolStripButton tsbSame;
         private System.Windows.Forms.ToolStripButton tsbSeethrough;
         private System.Windows.Forms.ToolStripButton tsbOpaque;
+        private System.Windows.Forms.ToolStripButton tsbWaterswitch;
         private System.Windows.Forms.ToolStripButton tsbEye;
         private System.Windows.Forms.ToolStripButton tsbWaterview;
         private System.Windows.Forms.ToolStripButton tsbItemcatalog;

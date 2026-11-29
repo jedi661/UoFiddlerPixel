@@ -395,6 +395,9 @@
     * Erklärung Schachbrett: Art bei flacher Umgebung, Textur sonst (`NeighbourhoodFlat`, wie ClassicUO); Licht 1 + (zl − zr + zt − zb) · 0,035.
     * Ab jetzt bekommt der Besitzer nur die geänderten Dateien als ZIP.
 66. **WorldForge 76** Licht wie CentrED# (`IsoMapView.Light.cs`): `CornerNormal` (Original: Kreuzprodukte der 4 Dreiecke um die Ecke in Welt-Einheiten 44/√2 und z · 4; ClassicUO: die CUO-Vektoren), `LightFactor` (Licht (0, 1, 1), Brightlight 1,5), `DrawLightOverlay` (PathGradientBrush über die Raute: Schwarz-Alpha zum Abdunkeln, Weiß-Alpha zum Aufhellen), `DrawGlobalLight` (Light Level 0–30). Nur Texturen bekommen Licht. Schnellleiste: Licht-Modell + Lichtstärke statt „Licht an Hängen“.
+67. **WorldForge 77**
+    * Schnellleiste „Wasser umschalten“ (`SwitchWater`: Mehrheit deckend → Zwillinge anlegen und tauschen, sonst zurück auf das Original; Auswahl / Maske / ganze Karte; ein Undo-Schritt).
+    * Absturz behoben: `UoArtCache.Clear` gab die ungefärbten Statics frei. Das sind die Bitmaps des Ultima-Art-Caches, danach waren sie dort kaputt. Jetzt werden nur gefärbte Kopien freigegeben; `WfSeeThrough.TwinOf` ruft `UoArtCache.Forget(twin, id)` statt `Clear()`.
 
 ## Offen / als Nächstes
 

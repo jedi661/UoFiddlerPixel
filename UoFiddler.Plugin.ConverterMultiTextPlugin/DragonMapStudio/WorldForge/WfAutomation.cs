@@ -734,7 +734,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             TileData.ItemTable[free] = d;
             StudioUi.MarkChanged("Art");
             StudioUi.MarkChanged("TileData");
-            UoArtCache.Clear();
+            // only the pictures of the new copy – clearing everything would also throw away the pictures the CGI view draws right now
+            UoArtCache.Forget(free, id);
             Twins[id] = free;
             SaveMap();
             CoastBuilder.ClearCache();

@@ -473,6 +473,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         g.DrawRectangle(p, 1.5f, 1.5f, 21, 21);
                         break;
                     }
+                case "waterswitch":
+                    {
+                        Tile(g, Sand, 12, 18, 22, 10);
+                        using var left = new SolidBrush(Color.FromArgb(240, Blue));
+                        using var right = new SolidBrush(Color.FromArgb(80, Blue));
+                        g.FillPolygon(left, new[] { new PointF(1, 12), new PointF(12, 6), new PointF(12, 18) });
+                        g.FillPolygon(right, new[] { new PointF(12, 6), new PointF(23, 12), new PointF(12, 18) });
+                        Arrow(g, Ink, 7, 2, 17, 2, 1.4f);
+                        break;
+                    }
                 case "watertwins":
                     Drop(g, Blue, 0.3f);
                     Text(g, "+", Green, 13, 8, 10f);
