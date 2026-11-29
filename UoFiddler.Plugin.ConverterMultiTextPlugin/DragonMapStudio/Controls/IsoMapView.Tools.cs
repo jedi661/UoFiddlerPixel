@@ -67,7 +67,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         public event EventHandler ReplaceRequested;
 
         private static bool IsNewBrush(IsoTool t) => t == IsoTool.Scatter || t == IsoTool.HueBrush || t == IsoTool.River || t == IsoTool.Plateau ||
-                                                     t == IsoTool.Noise || t == IsoTool.Variants || t == IsoTool.TransitionBrush || t == IsoTool.Eraser;
+                                                     t == IsoTool.Noise || t == IsoTool.Variants || t == IsoTool.TransitionBrush || t == IsoTool.Eraser || IsEvenBrush(t);
 
         private static bool IsClickTool(IsoTool t) => t == IsoTool.Wall || t == IsoTool.Road || t == IsoTool.Ramp || t == IsoTool.Measure ||
                                                       t == IsoTool.Lasso || t == IsoTool.MagicWand || t == IsoTool.Stairs || t == IsoTool.Motif || IsBuildTool(t);
@@ -226,6 +226,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             if (!IsNewBrush(Tool))
             {
                 return false;
+            }
+            if (IsEvenBrush(Tool))
+            {
+                ApplyEvenBrush(center, r);
+                return true;
             }
             bool ctrl = (ModifierKeys & Keys.Control) != 0;
             int reach = Tool == IsoTool.River ? r + Math.Max(0, BrushSettings.River.BankWidth) : r;

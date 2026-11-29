@@ -1,0 +1,11 @@
+Ordner für Beispiele der Kategorie 'Dschungel'.
+
+Jedes Beispiel ist EIN Unterordner, so wie ihn die Schnellleiste mit 'Beispiel speichern' anlegt.
+Namen: <Kategorie>_<Art>_<Merkmal>_<Nr>, nur Buchstaben, Ziffern und _ (ä → ae, ö → oe, ü → ue, ß → ss).
+
+Vorschläge:
+  Dschungel_dicht_01
+  Dschungel_Strand_01  – Dschungel bis zum Strand
+
+Inhalt eines Beispiel-Ordners: info.txt, hoehen.txt, texturen.txt, statics.txt, abstand.txt, bereich.json, vorschau.png,
+<Name>.wfhoehen.json, <Name>.wfbesetzung.json

@@ -1,0 +1,11 @@
+Ordner für Beispiele der Kategorie 'Wueste'.
+
+Jedes Beispiel ist EIN Unterordner, so wie ihn die Schnellleiste mit 'Beispiel speichern' anlegt.
+Namen: <Kategorie>_<Art>_<Merkmal>_<Nr>, nur Buchstaben, Ziffern und _ (ä → ae, ö → oe, ü → ue, ß → ss).
+
+Vorschläge:
+  Wueste_Duenen_01
+  Wueste_Oase_01
+
+Inhalt eines Beispiel-Ordners: info.txt, hoehen.txt, texturen.txt, statics.txt, abstand.txt, bereich.json, vorschau.png,
+<Name>.wfhoehen.json, <Name>.wfbesetzung.json

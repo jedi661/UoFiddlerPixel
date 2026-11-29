@@ -216,16 +216,240 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         }
     }
 
+    public enum WfAutoKind
+    {
+        Correction,
+        Population,
+        HeightProfile
+    }
+
     /// <summary>One pattern file in the quick bar list.</summary>
     public sealed class WfAutoItem
     {
         public string File { get; set; }
-        public bool IsPopulation { get; set; }
+        public WfAutoKind Kind { get; set; }
         public bool Active { get; set; }
 
-        public string Name => Path.GetFileName(File).Replace(".wfkorrektur.json", string.Empty).Replace(".wfbesetzung.json", string.Empty);
+        public string Name => Path.GetFileName(File).Replace(".wfkorrektur.json", string.Empty).Replace(".wfbesetzung.json", string.Empty).Replace(".wfhoehen.json", string.Empty);
 
-        public override string ToString() => (Active ? "✔ " : "   ") + (IsPopulation ? "Besetzung · " : "Korrektur · ") + Name;
+        public string KindText => Kind == WfAutoKind.Population ? "Besetzung" : Kind == WfAutoKind.HeightProfile ? "Höhenprofil" : "Korrektur";
+
+        public override string ToString() => (Active ? "✔ " : "   ") + KindText + " · " + Name;
+    }
+
+    /// <summary>Height of one ground kind in one row from the shore (+1, +2 … on land; −1, −2 … under water statics).</summary>
+    public sealed class WfHeightRow
+    {
+        public string Ground { get; set; }
+        public int Distance { get; set; }
+        public int Z { get; set; }
+        public int Count { get; set; }
+    }
+
+    /// <summary>Coast in layers: the height per row from the shore line, learned from a hand-made example.</summary>
+    public sealed class WfHeightPattern
+    {
+        public string Name { get; set; } = "Höhenprofil";
+        public string Source { get; set; } = string.Empty;
+        public DateTime Created { get; set; } = DateTime.Now;
+        public int MaxDistance { get; set; }
+        public List<WfHeightRow> Rows { get; set; } = new List<WfHeightRow>();
+
+        public static string Folder => Path.Combine(WfProject.Folder, "Hoehenprofile");
+
+        public string Save(string folder = null)
+        {
+            folder ??= Folder;
+            Directory.CreateDirectory(folder);
+            string safe = string.Concat((Name ?? "Hoehenprofil").Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+            string path = Path.Combine(folder, safe + ".wfhoehen.json");
+            File.WriteAllText(path, JsonSerializer.Serialize(this));
+            return path;
+        }
+
+        public static WfHeightPattern Load(string path) => JsonSerializer.Deserialize<WfHeightPattern>(File.ReadAllText(path));
+
+        public static List<string> All()
+        {
+            Directory.CreateDirectory(Folder);
+            return Directory.GetFiles(Folder, "*.wfhoehen.json").OrderBy(f => f).ToList();
+        }
+    }
+
+    public static class WfHeightProfile
+    {
+        private const int Reach = 16;
+
+        private static bool WaterItem(int id) => id >= 0x1796 && id <= 0x17B2;
+
+        /// <summary>0 = land, 1 = shallow (land under water statics), 2 = deep (water land tile).</summary>
+        private static int Kind(MapData map, int x, int y)
+        {
+            ushort land = map.LandId(x, y);
+            if (WfCorrection.GroundOf(land) == "W")
+            {
+                return 2;
+            }
+            return map.StaticsAt(x, y).Any(s => WaterItem(s.Id)) ? 1 : 0;
+        }
+
+        /// <summary>Signed distance to the shore line: land +1 … +Reach, under water statics −1 … −Reach, 0 = too far / deep water.</summary>
+        public static int[] Distances(MapData map, Rectangle area)
+        {
+            Rectangle wide = Rectangle.Intersect(Rectangle.Inflate(area, Reach + 1, Reach + 1), new Rectangle(0, 0, map.Width, map.Height));
+            int w = wide.Width, h = wide.Height;
+            var kind = new int[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    kind[y * w + x] = Kind(map, wide.X + x, wide.Y + y);
+                }
+            }
+            var dist = new int[w * h];
+            var queue = new Queue<int>();
+            // seeds: tiles next to the other side (land next to water / water next to land), 8 neighbours
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    bool land = kind[y * w + x] == 0;
+                    bool edge = false;
+                    for (int dy = -1; dy <= 1 && !edge; dy++)
+                    {
+                        for (int dx = -1; dx <= 1 && !edge; dx++)
+                        {
+                            int nx = x + dx, ny = y + dy;
+                            if ((dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < w && ny < h && (kind[ny * w + nx] == 0) != land)
+                            {
+                                edge = true;
+                            }
+                        }
+                    }
+                    if (edge)
+                    {
+                        dist[y * w + x] = land ? 1 : -1;
+                        queue.Enqueue(y * w + x);
+                    }
+                }
+            }
+            while (queue.Count > 0)
+            {
+                int i = queue.Dequeue();
+                int x = i % w, y = i / w, d = dist[i];
+                if (Math.Abs(d) >= Reach)
+                {
+                    continue;
+                }
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int nx = x + dx, ny = y + dy;
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= h)
+                        {
+                            continue;
+                        }
+                        int n = ny * w + nx;
+                        if (dist[n] != 0 || (kind[n] == 0) != (d > 0))
+                        {
+                            continue;
+                        }
+                        dist[n] = d > 0 ? d + 1 : d - 1;
+                        queue.Enqueue(n);
+                    }
+                }
+            }
+            var result = new int[area.Width * area.Height];
+            for (int y = area.Top; y < area.Bottom; y++)
+            {
+                for (int x = area.Left; x < area.Right; x++)
+                {
+                    int i = (y - wide.Y) * w + x - wide.X;
+                    result[(y - area.Y) * area.Width + x - area.X] = kind[i] == 2 ? 0 : dist[i];
+                }
+            }
+            return result;
+        }
+
+        private static int Median(List<int> v)
+        {
+            v.Sort();
+            return v[v.Count / 2];
+        }
+
+        /// <summary>Learns the height per ground kind and row from the shore (median) from a hand-made coast.</summary>
+        public static WfHeightPattern Learn(MapData map, Rectangle area, string name, out string report)
+        {
+            area = Rectangle.Intersect(area, new Rectangle(0, 0, map.Width, map.Height));
+            int[] d = Distances(map, area);
+            var byKey = new Dictionary<(string g, int d), List<int>>();
+            for (int y = area.Top; y < area.Bottom; y++)
+            {
+                for (int x = area.Left; x < area.Right; x++)
+                {
+                    int dist = d[(y - area.Y) * area.Width + x - area.X];
+                    if (dist == 0)
+                    {
+                        continue;
+                    }
+                    int z = map.LandZ(x, y);
+                    foreach (string g in new[] { WfCorrection.GroundOf(map.LandId(x, y)), "*" })
+                    {
+                        if (!byKey.TryGetValue((g, dist), out List<int> list))
+                        {
+                            byKey[(g, dist)] = list = new List<int>();
+                        }
+                        list.Add(z);
+                    }
+                }
+            }
+            var p = new WfHeightPattern { Name = name };
+            foreach (var kv in byKey.Where(k => k.Value.Count >= 3).OrderBy(k => k.Key.g).ThenBy(k => k.Key.d))
+            {
+                p.Rows.Add(new WfHeightRow { Ground = kv.Key.g, Distance = kv.Key.d, Z = Median(kv.Value), Count = kv.Value.Count });
+            }
+            p.MaxDistance = p.Rows.Count == 0 ? 0 : p.Rows.Max(r => Math.Abs(r.Distance));
+            var all = p.Rows.Where(r => r.Ground == "*").OrderBy(r => r.Distance).ToList();
+            report = $"{p.Rows.Count} Reihen (bis {p.MaxDistance} vom Ufer). Alle Böden: " + string.Join("  ", all.Select(r => $"{r.Distance:+0;-0}:{r.Z}"));
+            return p;
+        }
+
+        /// <summary>Sets the land heights of the area row by row like the profile; plants go with the land, water statics stay.</summary>
+        public static (List<StaticChange> statics, List<LandChange> land, int tiles) Plan(WfHeightPattern p, MapData map, Rectangle area)
+        {
+            area = Rectangle.Intersect(area, new Rectangle(0, 0, map.Width, map.Height));
+            var rows = p.Rows.ToDictionary(r => (r.Ground, r.Distance), r => r.Z);
+            int[] d = Distances(map, area);
+            var statics = new List<StaticChange>();
+            var land = new List<LandChange>();
+            for (int y = area.Top; y < area.Bottom; y++)
+            {
+                for (int x = area.Left; x < area.Right; x++)
+                {
+                    int dist = d[(y - area.Y) * area.Width + x - area.X];
+                    if (dist == 0)
+                    {
+                        continue;
+                    }
+                    if (!rows.TryGetValue((WfCorrection.GroundOf(map.LandId(x, y)), dist), out int z) && !rows.TryGetValue(("*", dist), out z))
+                    {
+                        continue;
+                    }
+                    int i = y * map.Width + x;
+                    int old = map.Z[i];
+                    if (old == z)
+                    {
+                        continue;
+                    }
+                    land.Add(new LandChange { Index = i, OldId = map.Tiles[i], OldZ = map.Z[i], NewId = map.Tiles[i], NewZ = (sbyte)Math.Clamp(z, -128, 127) });
+                    int dz = z - old;
+                    statics.AddRange(map.StaticsAt(x, y).Where(s => !WaterItem(s.Id) && !UoArtCache.ItemIsWet(s.Id)).ToList()
+                        .Select(s => MapData.Modify(s, a => a.Z = Math.Clamp(a.Z + dz, -128, 127))));
+                }
+            }
+            return (statics, land, land.Count);
+        }
     }
 
     public static class WfAutomation
@@ -249,8 +473,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public static List<WfAutoItem> All()
         {
             HashSet<string> active = ActiveNames();
-            return WfCorrectionPattern.All().Select(f => new WfAutoItem { File = f })
-                .Concat(WfPopulationPattern.All().Select(f => new WfAutoItem { File = f, IsPopulation = true }))
+            return WfCorrectionPattern.All().Select(f => new WfAutoItem { File = f, Kind = WfAutoKind.Correction })
+                .Concat(WfPopulationPattern.All().Select(f => new WfAutoItem { File = f, Kind = WfAutoKind.Population }))
+                .Concat(WfHeightPattern.All().Select(f => new WfAutoItem { File = f, Kind = WfAutoKind.HeightProfile }))
                 .Select(i =>
                 {
                     i.Active = active.Contains(Path.GetFileName(i.File));
@@ -278,11 +503,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         /// <summary>Changes of one pattern for the area (as one undo step).</summary>
         public static (List<StaticChange> statics, List<LandChange> land, int tiles, string name) Plan(WfAutoItem item, MapData map, Rectangle area, int seed)
         {
-            if (item.IsPopulation)
+            if (item.Kind == WfAutoKind.Population)
             {
                 WfPopulationPattern p = WfPopulationPattern.Load(item.File);
                 var (statics, tiles) = WfPopulation.Plan(p, map, area, seed, false);
                 return (statics, new List<LandChange>(), tiles, p.Name);
+            }
+            if (item.Kind == WfAutoKind.HeightProfile)
+            {
+                WfHeightPattern h = WfHeightPattern.Load(item.File);
+                var (hs, hl, ht) = WfHeightProfile.Plan(h, map, area);
+                return (hs, hl, ht, h.Name);
             }
             WfCorrectionPattern c = WfCorrectionPattern.Load(item.File);
             var (s, l, t) = WfCorrection.Plan(c, map, area);
@@ -322,7 +553,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public static string Describe(WfAutoItem item)
         {
             var sb = new StringBuilder();
-            if (item.IsPopulation)
+            if (item.Kind == WfAutoKind.HeightProfile)
+            {
+                WfHeightPattern h = WfHeightPattern.Load(item.File);
+                sb.AppendLine($"HÖHENPROFIL '{h.Name}'  ({h.Created:yyyy-MM-dd HH:mm}, {h.Source})");
+                sb.AppendLine("  Reihe vom Ufer: +1 = erste Land-Reihe, −1 = erste Reihe unter Wasser-Statics → Höhe (Median, Anzahl Tiles)");
+                foreach (var g in h.Rows.GroupBy(r => r.Ground).OrderBy(g => g.Key == "*" ? "" : g.Key))
+                {
+                    sb.AppendLine($"  Boden {(g.Key == "*" ? "alle" : g.Key)}: " + string.Join("  ", g.OrderBy(r => r.Distance).Select(r => $"{r.Distance:+0;-0}→{r.Z} ({r.Count})")));
+                }
+            }
+            else if (item.Kind == WfAutoKind.Population)
             {
                 WfPopulationPattern p = WfPopulationPattern.Load(item.File);
                 sb.AppendLine($"BESETZUNG '{p.Name}'  ({p.Created:yyyy-MM-dd HH:mm}, {p.Source})");
@@ -364,7 +605,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 foreach (WfAutoItem item in All())
                 {
-                    z.CreateEntryFromFile(item.File, (item.IsPopulation ? "Besetzung/" : "Korrekturen/") + Path.GetFileName(item.File));
+                    z.CreateEntryFromFile(item.File, (item.Kind == WfAutoKind.Population ? "Besetzung/" : item.Kind == WfAutoKind.HeightProfile ? "Hoehenprofile/" : "Korrekturen/") + Path.GetFileName(item.File));
                     try
                     {
                         overview.AppendLine((item.Active ? "[bei WorldForge aktiv] " : string.Empty) + Describe(item));

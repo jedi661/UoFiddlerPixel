@@ -368,6 +368,82 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         }
                         break;
                     }
+                case "brushdown":
+                case "brushup":
+                case "brushlevel":
+                    {
+                        // round brush over three even land steps
+                        Tile(g, Grass, 12, 19, 22, 9);
+                        using Pen ring = P(Color.FromArgb(255, 255, 255), 1.6f);
+                        using Pen ringInk = P(Ink, 1f);
+                        g.DrawEllipse(ringInk, 3, 12, 18, 9);
+                        if (key == "brushlevel")
+                        {
+                            using Pen flat = P(Orange, 2.2f);
+                            g.DrawLine(flat, 4, 9, 20, 9);
+                            g.DrawLine(flat, 4, 5, 20, 5);
+                        }
+                        else
+                        {
+                            bool up = key == "brushup";
+                            Arrow(g, up ? Green : Red, 7, up ? 11 : 1, 7, up ? 1 : 11, 1.8f);
+                            Arrow(g, up ? Green : Red, 17, up ? 11 : 1, 17, up ? 1 : 11, 1.8f);
+                        }
+                        break;
+                    }
+                case "staticsmove":
+                    Tile(g, Grass, 12, 18, 22, 10);
+                    Tree(g, 12, 3, 12);
+                    Arrow(g, Blue, 21, 20, 21, 4, 1.6f);
+                    break;
+                case "repeat":
+                    {
+                        using Pen p = P(Blue, 2f);
+                        p.CustomEndCap = new AdjustableArrowCap(3.2f, 3.2f, true);
+                        g.DrawArc(p, 3, 3, 18, 18, 200, 290);
+                        using var br = new SolidBrush(Ink);
+                        g.FillEllipse(br, 9.5f, 9.5f, 5, 5);
+                        break;
+                    }
+                case "heightprofile":
+                    {
+                        // layers from the water up the beach
+                        using var sea = new SolidBrush(Color.FromArgb(150, Blue));
+                        g.FillRectangle(sea, 1, 16, 8, 7);
+                        Color[] c = { Color.FromArgb(234, 196, 120), Sand, Color.FromArgb(180, 150, 80), Grass };
+                        for (int k = 0; k < 4; k++)
+                        {
+                            using var br = new SolidBrush(c[k]);
+                            g.FillRectangle(br, 7 + k * 4, 16 - k * 3, 4, 7 + k * 3);
+                        }
+                        using Pen p = P(Ink, 1.2f);
+                        g.DrawLines(p, new[] { new PointF(1, 16), new PointF(7, 16), new PointF(11, 13), new PointF(15, 10), new PointF(19, 7), new PointF(23, 7) });
+                        break;
+                    }
+                case "example":
+                    {
+                        using var br = new SolidBrush(Color.White);
+                        using Pen p = P(Ink, 1.3f);
+                        g.FillRectangle(br, 2, 3, 20, 18);
+                        g.DrawRectangle(p, 2, 3, 20, 18);
+                        using var sea = new SolidBrush(Color.FromArgb(160, Blue));
+                        g.FillRectangle(sea, 3, 13, 18, 7);
+                        Tile(g, Sand, 12, 13, 14, 6);
+                        using var star = new SolidBrush(Orange);
+                        g.FillEllipse(star, 16, 1, 7, 7);
+                        break;
+                    }
+                case "examplefolder":
+                    {
+                        using var br = new SolidBrush(Color.FromArgb(250, 204, 21));
+                        using Pen p = P(Color.FromArgb(161, 98, 7), 1.2f);
+                        var pts = new[] { new PointF(2, 6), new PointF(9, 6), new PointF(11, 8), new PointF(22, 8), new PointF(22, 20), new PointF(2, 20) };
+                        g.FillPolygon(br, pts);
+                        g.DrawPolygon(p, pts);
+                        using var sea = new SolidBrush(Color.FromArgb(170, Blue));
+                        g.FillRectangle(sea, 6, 13, 12, 5);
+                        break;
+                    }
                 default:
                     {
                         using var br = new SolidBrush(Color.FromArgb(226, 232, 240));

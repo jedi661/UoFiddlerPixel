@@ -69,8 +69,12 @@ SCHNELLLEISTE (seit WorldForge 67: breit, Symbole mit Tooltip, Layout im Designe
  Zeile 1: Speichern, Grafiken speichern, Rückgängig / Wieder · Statics: Z ±1 / ±5, schieben N/S/W/O, Kopieren, Einfügen,
           Kopie Ost / Süd, Löschen, Gleiche im Bereich, Durchsichtig / Deckend (nur die gewählten Statics: Kopie der Grafik
           mit TileData-Flag Translucent, danach 'Grafiken speichern'), Statics zeigen, Wasser durchsichtig zeigen.
- Zeile 2: Textur (Katalog, Pipette, malen, Bereich füllen), Land ±1, Nur Land ±1, Glätten.
+ Zeile 2: Textur (Katalog, Pipette = Textur + Höhe, malen – Rechtsklick = Pipette, Bereich füllen), Land ±1, Nur Land ±1,
+          Glätten · Pinsel (seit 69): gleichmäßig senken / heben (jede Kachel genau 1 Stufe pro Strich, halten =
+          weitere Stufe), ebnen, Radius 0–30, Stufe 1–20, Statics mit, Halten wiederholt.
  Zeile 3: Automatik – Korrektur lernen (Statics, Höhen, Texturen), Besetzung lernen (Wald, Büsche, Steine je Textur),
+          Höhenprofil lernen (Höhe je Reihe vom Ufer), Beispiel speichern (Ordner für das Projekt, siehe
+          WorldForge\Beispiele\LIESMICH_Beispiele.md),
           auf Bereich / ganze Karte, 'Bei WorldForge' (✔ = nach jedem Bau anwenden), Schrittweise (sichtbar, magenta
           markiert), Exportieren (ZIP mit Übersicht zum Schicken).
 

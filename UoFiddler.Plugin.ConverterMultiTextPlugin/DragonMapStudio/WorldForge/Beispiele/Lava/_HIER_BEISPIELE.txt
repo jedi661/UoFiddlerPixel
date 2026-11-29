@@ -1,0 +1,11 @@
+Ordner für Beispiele der Kategorie 'Lava'.
+
+Jedes Beispiel ist EIN Unterordner, so wie ihn die Schnellleiste mit 'Beispiel speichern' anlegt.
+Namen: <Kategorie>_<Art>_<Merkmal>_<Nr>, nur Buchstaben, Ziffern und _ (ä → ae, ö → oe, ü → ue, ß → ss).
+
+Vorschläge:
+  Lava_Strom_01
+  Lava_Vulkan_01
+
+Inhalt eines Beispiel-Ordners: info.txt, hoehen.txt, texturen.txt, statics.txt, abstand.txt, bereich.json, vorschau.png,
+<Name>.wfhoehen.json, <Name>.wfbesetzung.json

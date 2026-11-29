@@ -1,0 +1,12 @@
+Ordner für Beispiele der Kategorie 'Insel'.
+
+Jedes Beispiel ist EIN Unterordner, so wie ihn die Schnellleiste mit 'Beispiel speichern' anlegt.
+Namen: <Kategorie>_<Art>_<Merkmal>_<Nr>, nur Buchstaben, Ziffern und _ (ä → ae, ö → oe, ü → ue, ß → ss).
+
+Vorschläge:
+  Insel_klein_Sand_01  – kleine Sandinsel
+  Insel_Dschungel_01  – Insel mit Dschungel bis an den Strand
+  Insel_Berg_01  – Insel mit Berg in der Mitte
+
+Inhalt eines Beispiel-Ordners: info.txt, hoehen.txt, texturen.txt, statics.txt, abstand.txt, bereich.json, vorschau.png,
+<Name>.wfhoehen.json, <Name>.wfbesetzung.json
