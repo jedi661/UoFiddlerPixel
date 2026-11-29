@@ -363,6 +363,10 @@
     * `WfSeeThrough.KnownTwin` (legt nie an, sicher im Bau), `EnsureTwins`, `OriginalOfSafe`. Schnellleiste: OSI-Küste, OSI-Einstellungen (PropertyGrid, `osi-kueste.json`), Wasser-Kopien anlegen.
     * `ParseRange` (Bereiche `0016-0019`; `WfProject.ParseIds` / `HexList.Parse` können keine Bereiche).
     * Offen: Low-Küste (ShiftDownInLow + Anschlussregeln), Eck-Items (x+1, y+1) Z+11, braune Standard-IDs vom Besitzer.
+61. **Neu (WorldForge 71)** Caeri-Karte des Besitzers ausgewertet (UOP map0 1448², `statics.ext.mul` „UOSX“, 12-Byte-Sätze x, y, z, 3×0, id uint32):
+    * Land −50, ganzes Meer Sand −65 + 13040 auf −55, Randstücke auf der ersten Wasser-Kachel nach Land-Maske (Tabelle in `Beispiele/Analyse_Caeri_Karte.md`), Ecken 13045/13048 teils (x+1, y+1) Z −44.
+    * Beispiel-Ausschnitte `Beispiele/*/Caeri_*` (Text). `WfOsiSettings.Rows = 0` = ganzes Meer (`CaeriPreset`), Knöpfe OSI / Caeri im Einstellungs-Dialog.
+    * Offen: `ItemTransition-Translucent.txt` / `-Water.txt` vom Besitzer → 1:1-Zuordnung Caeri ↔ 179d–17ac, Caeri-Karten (ext.mul) ins Studio laden.
 
 ## Offen / als Nächstes
 

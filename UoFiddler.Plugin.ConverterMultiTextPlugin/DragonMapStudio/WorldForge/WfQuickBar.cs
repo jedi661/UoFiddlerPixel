@@ -552,13 +552,19 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 40, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(6) };
                 var ok = new Button { Text = "Speichern", DialogResult = DialogResult.OK, Width = 90 };
                 var cancel = new Button { Text = "Abbrechen", DialogResult = DialogResult.Cancel, Width = 90 };
-                var reset = new Button { Text = "OSI-Standard", Width = 110 };
+                var reset = new Button { Text = "OSI (4 Reihen)", Width = 110 };
                 reset.Click += (s, e) =>
                 {
-                    osi = new WfOsiSettings();
+                    osi = WfOsiSettings.OsiPreset();
                     grid.SelectedObject = osi;
                 };
-                bar.Controls.AddRange(new Control[] { cancel, ok, reset });
+                var caeri = new Button { Text = "Caeri (ganzes Meer)", Width = 140 };
+                caeri.Click += (s, e) =>
+                {
+                    osi = WfOsiSettings.CaeriPreset();
+                    grid.SelectedObject = osi;
+                };
+                bar.Controls.AddRange(new Control[] { cancel, ok, reset, caeri });
                 f.Controls.Add(grid);
                 f.Controls.Add(bar);
                 f.AcceptButton = ok;

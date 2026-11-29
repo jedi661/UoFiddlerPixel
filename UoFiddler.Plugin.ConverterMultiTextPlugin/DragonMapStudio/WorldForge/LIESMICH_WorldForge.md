@@ -71,6 +71,16 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 71“: Caeri-Karte ausgewertet, Voreinstellung „ganzes Meer“
+
+* Die Caeri-Karte des Besitzers ist ausgewertet: `Beispiele/Analyse_Caeri_Karte.md`.
+  * Inhalt: Format von `statics.ext.mul`, Höhen (Land −50, Meeresboden −65, Wasser-Items −55, Eck-Items −44), welches Item bei welcher Land-Lage liegt, Berge.
+* Sieben Beispiel-Ausschnitte als Text: `Kueste/Caeri_Kueste_gerade_LandNord/West/Sued/Ost_01`, `Kueste/Caeri_Kueste_Ecken_Spitzen_01`, `Insel/Caeri_Insel_Kueste_gemischt_01`, `Berg/Caeri_Berg_01`.
+  * Dateien: `hoehen.txt`, `texturen.txt`, `wasser.txt` (Wasser-Item je Kachel) und `statics.txt`.
+* **OSI-Küste, „Meeresboden-Reihen“ = 0:** Das ganze Meer wird Meeresboden (Sand auf −15 mit 44er auf −5), ohne Kartenwasser, wie bei Caeri.
+  * In „OSI-Einstellungen“ gibt es zwei Knöpfe: „OSI (4 Reihen)“ (Carmen) und „Caeri (ganzes Meer)“.
+  * Test mit WorldForge-Welt 512²: 207 621 Meeresboden-Tiles, alle Wasser-Statics auf −5, Randstücke 2 497.
+
 ## Neu in „WorldForge 70“: OSI-Küste (High Coast) mit Meeresboden-Reihen
 
 Nach den Regeln aus UO-Caeri und den Notizen von Carmen Schier. Aufbau von außen nach innen:

@@ -49,7 +49,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DisplayName("Wasser-Z"), Description("Höhe der Wasser-Statics und des Kartenwassers (OSI: −5).")]
         public int SurfaceZ { get; set; } = -5;
 
-        [DisplayName("Meeresboden-Reihen"), Description("Reihen zwischen Uferreihe und Kartenwasser, inkl. der letzten (gestreckten) Reihe. OSI: mindestens 3–4.")]
+        [DisplayName("Meeresboden-Reihen"), Description("Reihen zwischen Uferreihe und Kartenwasser, inkl. der letzten (gestreckten) Reihe. OSI: mindestens 3–4. 0 = das ganze Meer wird Meeresboden mit 44er-Wasser, kein Kartenwasser (wie UO-Caeri).")]
         public int Rows { get; set; } = 4;
 
         [DisplayName("Texturen je Reihe"), Description("Land-IDs je Reihe vom Ufer aus, Reihen mit | getrennt, z. B. '0016-0019 | 0016-0019 | …' (hell → braun → dunkel). Weniger Einträge: der letzte gilt weiter. Mit der Pipette der Schnellleiste nachsehen, welche IDs deine braunen Texturen haben.")]
@@ -73,6 +73,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public override string ToString() => $"Boden {SeabedZ}, Wasser {SurfaceZ}, {Rows} Reihen";
 
         public static string File => Path.Combine(WfProject.Folder, "osi-kueste.json");
+
+        /// <summary>OSI after Carmen Schier: 4 rows on −15 (light → brown → dark), then map water on −5.</summary>
+        public static WfOsiSettings OsiPreset() => new WfOsiSettings();
+
+        /// <summary>Like the UO-Caeri render: the whole sea is sand on −15 with full water statics on −5, no map water.</summary>
+        public static WfOsiSettings CaeriPreset() => new WfOsiSettings { Rows = 0, RowTextures = "0016-0019", CoastRow = WfOsiCoastRow.Seabed };
 
         public static WfOsiSettings LoadOrDefault()
         {
@@ -247,7 +253,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public static (List<StaticChange> statics, List<LandChange> land, int tiles, string report) Plan(MapData map, Rectangle area, WfOsiSettings s)
         {
             area = Rectangle.Intersect(area, new Rectangle(0, 0, map.Width, map.Height));
-            int rows = Math.Clamp(s.Rows, 1, 16);
+            // Rows = 0: the whole sea becomes sea bed (UO-Caeri: no map water at all); the rows then only pick the textures
+            bool wholeSea = s.Rows <= 0;
+            int rows = wholeSea ? Math.Clamp(RowIds(s).Count, 1, 16) : Math.Clamp(s.Rows, 1, 16);
             Rectangle wide = Rectangle.Intersect(Rectangle.Inflate(area, rows + 2, rows + 2), new Rectangle(0, 0, map.Width, map.Height));
             int w = wide.Width, h = wide.Height;
             var water = new bool[w * h];
@@ -411,8 +419,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         continue;
                     }
                     int d = dist[li];
-                    if (d >= 1 && d <= rows)
+                    if (wholeSea || (d >= 1 && d <= rows))
                     {
+                        if (d == 0)
+                        {
+                            d = rows;   // far from the shore: texture of the last row
+                        }
                         // sea bed row: brown texture on −15 with full water statics on −5
                         seabedTiles++;
                         ushort[] ids = rowIds[Math.Min(d - 1, rowIds.Count - 1)];
@@ -422,14 +434,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         statics.Add(MapData.Add(new StaticItem { Id = Translucent(full[Hash(x * 31 + 11, y * 17 + 7, 0) % full.Count], s), X = x, Y = y, Z = s.SurfaceZ }));
                         fullCount++;
                     }
-                    else if (d == rows + 1 && map.Z[i] != s.SurfaceZ)
+                    else if (!wholeSea && d == rows + 1 && map.Z[i] != s.SurfaceZ)
                     {
                         // map water right after the sea bed: on the water line, so the last sea bed row is stretched up to it
                         land.Add(new LandChange { Index = i, OldId = map.Tiles[i], OldZ = map.Z[i], NewId = map.Tiles[i], NewZ = (sbyte)Math.Clamp(s.SurfaceZ, -128, 127) });
                     }
                 }
             }
-            string report = $"Uferreihe {coastTiles:N0} Tiles, Meeresboden {seabedTiles:N0} Tiles ({rows} Reihen auf {s.SeabedZ}), Randstücke {edgeCount:N0}, 44er {fullCount:N0} (Z {s.SurfaceZ})";
+            string report = $"Uferreihe {coastTiles:N0} Tiles, Meeresboden {seabedTiles:N0} Tiles ({(wholeSea ? "ganzes Meer" : rows + " Reihen")} auf {s.SeabedZ}), Randstücke {edgeCount:N0}, 44er {fullCount:N0} (Z {s.SurfaceZ})";
             return (statics, land, coastTiles + seabedTiles, report);
         }
 
