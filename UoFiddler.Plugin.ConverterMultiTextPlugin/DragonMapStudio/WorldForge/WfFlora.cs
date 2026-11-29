@@ -20,8 +20,33 @@ using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 {
-    internal static class WfFlora
+    public static class WfFlora
     {
+        /// <summary>The own scatter sets of the studio (brush sets 'Streuen'); set by the studio.</summary>
+        public static Func<IEnumerable<ScatterSet>> OwnScatterSets { get; set; }
+
+        /// <summary>'Streu-Set: name' (or the name of an own set) → that set of the studio, else null.</summary>
+        public static ScatterSet OwnSet(string itemFile)
+        {
+            if (string.IsNullOrWhiteSpace(itemFile) || OwnScatterSets == null)
+            {
+                return null;
+            }
+            string name = itemFile.Trim();
+            if (name.StartsWith("Streu-Set:", StringComparison.OrdinalIgnoreCase))
+            {
+                name = name.Substring("Streu-Set:".Length).Trim();
+            }
+            try
+            {
+                return OwnScatterSets().FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         private sealed class Prepared
         {
             public WfFloraRule Rule;
@@ -65,7 +90,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         }
                     }
                 }
-                if (!string.IsNullOrWhiteSpace(r.ItemFile))
+                ScatterSet own = OwnSet(r.ItemFile);
+                if (own != null)
+                {
+                    groups.AddRange(own.Groups.Where(g => g.Parts.Count > 0 && g.Frequency > 0));
+                }
+                else if (!string.IsNullOrWhiteSpace(r.ItemFile))
                 {
                     ItemFile file = rules.ItemFiles.FirstOrDefault(f => string.Equals(Path.GetFileName(f.Path ?? string.Empty), r.ItemFile, StringComparison.OrdinalIgnoreCase));
                     if (file == null || file.Groups.Count == 0)
@@ -197,6 +227,67 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         break;
                     }
                 }
+            }
+            // areas with an own scatter set of the studio (placed by the user: 'Meine Sets' / region 'Streu-Set setzen')
+            foreach (WfFeature f in p.Features.Where(f => f.Enabled && f.Kind == WfFeatureKind.Region && f.RegionAction == WfRegionAction.Scatter))
+            {
+                ScatterSet set = OwnSet(f.ScatterSet);
+                if (set == null)
+                {
+                    w.AddLog($"Streu-Fläche '{f.Name}': Set '{f.ScatterSet}' nicht gefunden (in Dragon: Pinsel 'Streuen').");
+                    continue;
+                }
+                List<ItemGroupDef> defs = set.Groups.Where(g => g.Parts.Count > 0 && g.Frequency > 0).ToList();
+                if (defs.Count == 0)
+                {
+                    continue;
+                }
+                int total = defs.Sum(g => g.Frequency);
+                Rectangle rect = WfRegions.WorldRect(w, f);
+                var rnd = new Random(p.Seed + f.SeedOffset + 977);
+                double cx = rect.X + rect.Width / 2.0, cy = rect.Y + rect.Height / 2.0, rx = Math.Max(1, rect.Width / 2.0), ry = Math.Max(1, rect.Height / 2.0);
+                int count = 0;
+                for (int y = rect.Top; y < rect.Bottom; y++)
+                {
+                    for (int x = rect.Left; x < rect.Right; x++)
+                    {
+                        if (!w.InBounds(x, y) || !w.IsLand(y * W + x) || rnd.NextDouble() >= f.ScatterDensity)
+                        {
+                            continue;
+                        }
+                        if (f.RegionRound && ((x - cx) * (x - cx) / (rx * rx) + (y - cy) * (y - cy) / (ry * ry)) > 1)
+                        {
+                            continue;
+                        }
+                        int pick = rnd.Next(total);
+                        ItemGroupDef def = defs[0];
+                        foreach (ItemGroupDef g in defs)
+                        {
+                            if ((pick -= g.Frequency) < 0)
+                            {
+                                def = g;
+                                break;
+                            }
+                        }
+                        if (!Fits(w, occ, x, y, def, 0, false))
+                        {
+                            continue;
+                        }
+                        foreach (ItemPart part in def.Parts)
+                        {
+                            if (full)
+                            {
+                                w.Statics.Add(new LayerStatic { X = x + part.Dx, Y = y + part.Dy, Dz = part.Z, Id = part.Id, Hue = part.Hue });
+                            }
+                            int j = (y + part.Dy) * W + x + part.Dx;
+                            occ[j] = true;
+                            w.Flags[j] |= WfFlag.Planted;
+                        }
+                        count++;
+                    }
+                }
+                placed += count;
+                w.AddLog($"Streu-Fläche '{f.Name}' ({set.Name}): {count:N0} Teile.");
             }
             w.AddLog($"Bewuchs: {placed:N0} Pflanzen / Deko{(full ? string.Empty : " (Vorschau, nur Markierung)")}" +
                      (missing.Count > 0 ? " – Item-Dateien nicht in den Regeln: " + string.Join(", ", missing) : string.Empty) +

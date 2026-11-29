@@ -87,6 +87,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         {
             var tool = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden };
             var mnuNew = new ToolStripDropDownButton("Neu");
+            mnuNew.DropDownItems.Add("Aus Welt-Rezept … (Anzahl / Größe / Form der Inseln, Themen, Berge, Flüsse, Städte, Dungeons, Vorlagen)", null, (s, e) => OpenRecipe());
+            mnuNew.DropDownItems.Add(new ToolStripSeparator());
             mnuNew.DropDownItems.Add("Zufalls-Archipel (wie 'Sundered Sea', mit Dungeon-Bereich)", null, (s, e) => { if (ConfirmDiscard()) { NewArchipelago(true); } });
             mnuNew.DropDownItems.Add("Zufalls-Archipel ohne Dungeons", null, (s, e) => { if (ConfirmDiscard()) { NewArchipelago(false); } });
             mnuNew.DropDownItems.Add("Neuer Seed (gleiche Elemente, andere Küsten / Flüsse / Wälder)", null, (s, e) => Reroll());
@@ -99,7 +101,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tool.Items.Add(new ToolStripButton("Speichern", null, (s, e) => SaveProject(false)));
             tool.Items.Add(new ToolStripButton("Speichern unter …", null, (s, e) => SaveProject(true)));
             tool.Items.Add(new ToolStripSeparator());
+            tool.Items.Add(new ToolStripButton("Meine Sets", null, (s, e) => OpenSets()) { ToolTipText = "Deine Farb-Stempel, Vorlagen und Streu-Sets aus Dragon: markieren und per Klick in die Vorschau setzen (oder zufällig verteilen)." });
+            tool.Items.Add(new ToolStripButton("Welt-Rezept", null, (s, e) => OpenRecipe()) { ToolTipText = "Welt aus einem Rezept: wie viele Kontinente / Inseln / Eilande, Größe, Form (rund, länglich, lang und schmal, zerklüftet, Ring, Atoll, Vulkan), Themen, Berge, Flüsse, Seen, Städte, Dungeons, eigene Vorlagen – speichern und wieder laden." });
             tool.Items.Add(new ToolStripButton("Vorschau (F5)", null, (s, e) => StartPreview()));
+            tool.Items.Add(new ToolStripButton("Aufbau zeigen", null, (s, e) => ShowBuildUp()) { ToolTipText = "Die Vorschau Schritt für Schritt: Grund → Wasser → Orte & Wege → Bewuchs → Höhlen & Dungeons." });
             tool.Items.Add(new ToolStripButton("Welt bauen (F6)", null, (s, e) => StartFull()) { Font = new Font(SystemFonts.MessageBoxFont, FontStyle.Bold) });
             foreach (var (phase, name) in WfForge.PhaseNames)
             {
@@ -379,6 +384,139 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             if (IsHandleCreated)
             {
                 StartPreview();
+            }
+        }
+
+        private WfSetsForm _setsForm;
+
+        private void OpenSets()
+        {
+            if (_setsForm == null || _setsForm.IsDisposed)
+            {
+                _setsForm = new WfSetsForm(new WfSetsHost
+                {
+                    Preview = _preview,
+                    Log = Log,
+                    Add = f =>
+                    {
+                        _project.Features.Add(f);
+                        RefreshList();
+                        Changed();
+                    },
+                    RandomLand = rnd =>
+                    {
+                        if (_world == null)
+                        {
+                            return null;
+                        }
+                        for (int k = 0; k < 4000; k++)
+                        {
+                            int x = rnd.Next(_world.Width), y = rnd.Next(_world.Height);
+                            if (_world.IsLand(y * _world.Width + x))
+                            {
+                                return new Point((int)(x / _world.Scale), (int)(y / _world.Scale));
+                            }
+                        }
+                        return null;
+                    }
+                });
+                _setsForm.Show(this);
+            }
+            else
+            {
+                _setsForm.Activate();
+            }
+        }
+
+        private WfRecipeForm _recipeForm;
+
+        private void OpenRecipe()
+        {
+            if (_recipeForm == null || _recipeForm.IsDisposed)
+            {
+                _recipeForm = new WfRecipeForm(() => _project, (p, msg) =>
+                {
+                    SetProject(p, null);
+                    Log(msg);
+                    StartPreview();
+                }, ShowBuildUp);
+                _recipeForm.Show(this);
+            }
+            else
+            {
+                _recipeForm.Activate();
+            }
+        }
+
+        /// <summary>The preview phase by phase so one can watch the world being built.</summary>
+        private async void ShowBuildUp()
+        {
+            DragonRuleSet rules = _rules();
+            if (rules == null || rules.Palette.All(e => !e.Defined))
+            {
+                SetStatus("Keine Dragon-Regeln geladen (Dragon Map Studio → Regeln).");
+                return;
+            }
+            _cts?.Cancel();
+            var cts = new CancellationTokenSource();
+            _cts = cts;
+            WfProject p = _project.Clone();
+            IndexedMap studio = p.Base == WfBase.StudioMap ? _studioMap() : null;
+            double scale = Math.Min(1, _previewSize / (double)Math.Max(p.Width, p.Height));
+            var steps = new (WfPhases phase, string name)[]
+            {
+                (WfPhases.Ground, "Grund (Land, Strände, Berge)"),
+                (WfPhases.Water, "Wasser (Flüsse, Seen, Lava)"),
+                (WfPhases.Settlements, "Orte & Wege"),
+                (WfPhases.Flora, "Bewuchs"),
+                (WfPhases.Dungeons, "Höhlen & Dungeons")
+            };
+            WfPhases phases = WfPhases.None;
+            _cancel.Enabled = true;
+            try
+            {
+                for (int k = 0; k < steps.Length; k++)
+                {
+                    if (k > 0 && (_enabledPhases & steps[k].phase) == 0)
+                    {
+                        continue;
+                    }
+                    phases |= steps[k].phase;
+                    SetStatus($"Aufbau {k + 1}/{steps.Length}: {steps[k].name} …");
+                    WfPhases now = phases;
+                    var result = await Task.Run(() =>
+                    {
+                        WfWorld w = WfForge.Build(p, rules, studio, scale, now, null, cts.Token);
+                        return (w, WfForge.ToColorMap(p, w, rules));
+                    }, cts.Token);
+                    if (cts != _cts || IsDisposed)
+                    {
+                        return;
+                    }
+                    _world = result.w;
+                    _worldMap = result.Item2;
+                    _layerCache = null;
+                    _worldIsFull = false;
+                    RenderWorld();
+                    SetStatus($"Aufbau {k + 1}/{steps.Length}: {steps[k].name}");
+                    await Task.Delay(1100, cts.Token);
+                }
+                SetStatus("Aufbau fertig – so sieht die Vorschau aus. 'Welt bauen (F6)' baut sie in voller Größe.");
+            }
+            catch (OperationCanceledException)
+            {
+                SetStatus("Aufbau abgebrochen.");
+            }
+            catch (Exception ex)
+            {
+                SetStatus("Fehler: " + ex.Message);
+            }
+            finally
+            {
+                if (cts == _cts)
+                {
+                    _cancel.Enabled = false;
+                }
             }
         }
 

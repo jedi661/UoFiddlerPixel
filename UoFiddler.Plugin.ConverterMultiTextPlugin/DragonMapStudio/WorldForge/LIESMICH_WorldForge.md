@@ -71,6 +71,50 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 79“: Meine Sets – eigene Stempel, Vorlagen und Streu-Sets aus Dragon platzieren
+
+**„Meine Sets“** (WorldForge-Werkzeugleiste) zeigt in einer Liste:
+* die **Farb-Stempel** des Karten-Editors (`*.dmstamp.json`, aus dem Farbstempel-Ordner des Studios): Farben, Höhen und Statics genau wie gespeichert,
+* die **WorldForge-Vorlagen** (`*.wftemplate.json`, z. B. aus der CGI ▸ „Bereich als Vorlage speichern“),
+* die **Streu-Sets** des Pinsels „Streuen“: deine eigenen und die aus den Dragon-Item-Dateien.
+
+So setzt du sie:
+* Eins oder mehrere markieren (Strg / Umschalt), dann **„Platzieren“** und **in die Vorschau klicken**. Jeder Klick setzt das nächste Markierte an diese Stelle; Rechtsklick oder Esc beendet.
+* Ein Streu-Set wird zu einer **Streu-Fläche** (Kreis mit Radius und Dichte). Der Bewuchs-Schritt füllt sie mit genau diesem Set.
+* **„Zufällig verteilen“** setzt die gewünschte Anzahl auf zufälliges Land. Vorher die Vorschau rechnen (F5).
+* Alle gesetzten Stücke sind normale Elemente: verschieben, ändern oder löschen wie jedes andere.
+
+Außerdem:
+* Im Bewuchs (Welt & Phasen ▸ Bewuchs ▸ Regeln) kann eine Regel statt einer Item-Datei `Streu-Set: <Name>` benutzen.
+* Im Welt-Rezept ▸ „Vorlagen auf den Inseln“ gehen jetzt auch Farb-Stempel (`*.dmstamp.json`).
+* Neue Bereichs-Aktion „Streu-Set setzen“ (Felder Streu-Set, Streu-Dichte, Rund).
+
+## Skizzen: wie sie aussehen müssen
+
+Im Ordner `WorldForge/Skizzen` liegen eine Anleitung (`LIESMICH_Skizzen.md`), die Farbtabelle (`Farbtabelle.png` / `.txt`), Paletten für GIMP / Krita / Paint.NET und eine Beispiel-Skizze (`Beispiel_Skizze_576x400.png` für 2304 × 1600).
+
+## Neu in „WorldForge 78“: Welt-Rezept und „Aufbau zeigen“
+
+**Welt-Rezept** (WorldForge ▸ Werkzeugleiste „Welt-Rezept“ oder Neu ▸ „Aus Welt-Rezept …“). Ein Rezept legt fest:
+* **Land-Gruppen** (beliebig viele, z. B. Kontinente / Inseln / Eilande), jede mit:
+  * **Anzahl** und **Größe** von / bis (Anteil der Kartenseite),
+  * **Form**: rund, oval, länglich (mit „Streckung“ = Länge : Breite), lang und schmal, zerklüftet, eckig, Ring-Insel, Atoll, Vulkan oder gemischt,
+  * **Küsten-Rauheit**,
+  * **Themen mit Gewicht** (z. B. `Jungle 2, Temperate 1, Desert 1`),
+  * **Gebirge**-Anteil und **Gipfelhöhe** von / bis,
+  * **Gebirgszüge**, **Flüsse**, **Seen** und **Städte** je Insel, **Wald**-Anteil.
+* **Skizze statt Inseln:** ein Bild; Farben = Gelände, oder nur der Umriss.
+* **Dungeons** (Anzahl) und **Höhleneingänge**.
+* **Strand-Breite**, **Küsten-Stil** und **Berg-Ringprofil**.
+* **Eigene Vorlagen** (`*.wftemplate.json`, z. B. aus der CGI ▸ „Bereich als Vorlage speichern“) mit Anzahl, auf Wunsch nur auf Inseln eines Themas.
+
+Bedienung:
+* **„Erzeugen + Vorschau“** macht daraus die Elemente und zeigt die Vorschau. Die Elemente lassen sich danach wie immer in der Vorschau verschieben und ändern.
+* **„Neu würfeln“** nimmt dasselbe Rezept mit einem neuen Seed. Gleicher Seed = gleiche Welt.
+* **Speichern / Laden** in `WorldForge\Rezepte\*.wfrezept.json`. „Standard“ = 2 Kontinente, 5 Inseln, 18 Eilande, 6 Dungeons.
+
+**„Aufbau zeigen“** (Werkzeugleiste und im Rezept-Fenster): Die Vorschau entsteht Schritt für Schritt: Grund → Wasser → Orte & Wege → Bewuchs → Höhlen & Dungeons.
+
 ## Neu in „WorldForge 77“: Wasser umschalten, Absturz behoben
 
 * **Wasser umschalten** (Schnellleiste, Zeile Statics):

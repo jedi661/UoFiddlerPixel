@@ -197,7 +197,49 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             return path;
         }
 
-        public static WfTemplate Load(string path) => JsonSerializer.Deserialize<WfTemplate>(File.ReadAllText(path));
+        public static WfTemplate Load(string path)
+        {
+            if (path.EndsWith(".dmstamp.json", StringComparison.OrdinalIgnoreCase))
+            {
+                return FromColorStamp(path);
+            }
+            return JsonSerializer.Deserialize<WfTemplate>(File.ReadAllText(path));
+        }
+
+        /// <summary>A colour stamp of the map editor (*.dmstamp.json): colours exactly, heights, statics.</summary>
+        public static WfTemplate FromColorStamp(string path)
+        {
+            var list = ColorStampTools.LoadAll(Path.GetDirectoryName(path), null);
+            ColorStamp s = list.FirstOrDefault(c => string.Equals(c.File, path, StringComparison.OrdinalIgnoreCase));
+            if (s == null)
+            {
+                return null;
+            }
+            int n = s.Width * s.Height;
+            var t = new WfTemplate
+            {
+                Name = s.Name, Source = "Farb-Stempel " + Path.GetFileName(path), Width = s.Width, Height = s.Height,
+                Terrain = new byte[n], Alt = new byte[n], Colors = new byte[n * 2]
+            };
+            for (int i = 0; i < n; i++)
+            {
+                t.Terrain[i] = (byte)WfTerrain.Keep;
+                int z = s.BaseAltitude + (s.RelativeAltitudes != null && i < s.RelativeAltitudes.Length ? s.RelativeAltitudes[i] : 0);
+                t.Alt[i] = (byte)Math.Clamp(z + 128, 0, 255);
+                t.Colors[i * 2] = (byte)(s.Pixels[i] & 0xFF);
+                t.Colors[i * 2 + 1] = (byte)(s.Pixels[i] >> 8);
+            }
+            foreach (LayerStatic st in s.Statics ?? new List<LayerStatic>())
+            {
+                if (st.X < 0 || st.Y < 0 || st.X >= s.Width || st.Y >= s.Height)
+                {
+                    continue;
+                }
+                int ground = t.Alt[st.Y * s.Width + st.X] - 128;
+                t.Statics.Add(new[] { st.X, st.Y, st.Absolute ? st.Dz : ground + st.Dz, st.Id, st.Hue });
+            }
+            return t;
+        }
 
         public static string Resolve(string file)
         {

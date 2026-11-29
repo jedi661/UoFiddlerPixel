@@ -176,7 +176,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [Description("Zu Meer machen")] ToSea,
         [Description("Zu Land machen (Thema des Bereichs)")] ToLand,
         [Description("Keine Städte / Wege hier")] NoTowns,
-        [Description("Bewuchs verdichten (doppelt)")] DenseFlora
+        [Description("Bewuchs verdichten (doppelt)")] DenseFlora,
+        [Description("Streu-Set setzen (eigenes Set aus Dragon, Feld 'Streu-Set')")] Scatter
     }
 
     public enum WfTheme
@@ -278,6 +279,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
         [Category("7 Bereich"), DisplayName("Aktion"), Description("Nur für Art 'Bereich': was im Rechteck (Mitte ± Radius X / Y) passiert.")]
         public WfRegionAction RegionAction { get; set; } = WfRegionAction.Reroll;
+
+        [Category("7 Bereich"), DisplayName("Streu-Set"), Description("Nur Aktion 'Streu-Set setzen': Name des Sets aus Dragon (Pinsel 'Streuen', eigene Sets oder 'Dragon: jungle' …).")]
+        public string ScatterSet { get; set; } = string.Empty;
+
+        [Category("7 Bereich"), DisplayName("Streu-Dichte (0..1)"), Description("Nur Aktion 'Streu-Set setzen': Anteil der Land-Tiles mit einem Teil.")]
+        public double ScatterDensity { get; set; } = 0.25;
+
+        [Category("7 Bereich"), DisplayName("Rund"), Description("Bereich als Kreis / Ellipse statt Rechteck (für Streu-Sets).")]
+        public bool RegionRound { get; set; } = true;
 
         [Category("8 Vorlage"), DisplayName("Vorlagen-Datei"), Description("Nur für Art 'Vorlage': *.wftemplate.json (Extras ▸ Vorlage aus Auswahl speichern).")]
         public string TemplateFile { get; set; } = string.Empty;
@@ -484,7 +494,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     public sealed class WfFloraRule
     {
         [DisplayName("Gelände")] public WfTerrain Terrain { get; set; }
-        [DisplayName("Item-Datei"), Description("Dragon-Item-Datei (z. B. jungle.txt) aus den Regeln.")] public string ItemFile { get; set; } = string.Empty;
+        [DisplayName("Item-Datei / Streu-Set"), Description("Dragon-Item-Datei (z. B. jungle.txt) aus den Regeln – oder ein eigenes Streu-Set aus Dragon (Pinsel 'Streuen'): 'Streu-Set: Name'.")] public string ItemFile { get; set; } = string.Empty;
         [DisplayName("Dichte (0..1)"), Description("Anteil der Tiles mit einer Pflanze (Dschungel im Video: ~0,6).")] public double Density { get; set; } = 0.1;
         [DisplayName("Gruppen (0..1)"), Description("0 = gleichmäßig, 1 = Haine und Lichtungen.")] public double Clustering { get; set; } = 0.6;
         [DisplayName("Abstand großer Teile"), Description("Freie Tiles um Bäume aus mehreren Teilen.")] public int Spacing { get; set; } = 1;
