@@ -1147,6 +1147,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         [Category("Dragon"), DefaultValue(true)]
         public bool ShowNoDraw { get; set; } = true;
 
+        /// <summary>Light on slopes like the client (1 = normal, 0 = off: slopes keep the brightness of the texture).</summary>
+        [Category("Dragon"), DefaultValue(1.0)]
+        public double SlopeLight { get; set; } = 1.0;
+
         /// <summary>Preview: textured land tiles always with their texture, also on flat land (the client uses the art there).</summary>
         [Category("Dragon"), DefaultValue(false)]
         public bool AlwaysTextures { get; set; }
@@ -1183,7 +1187,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             else
             {
                 Bitmap tex = UoArtCache.Texture(landId);
-                double light = Math.Clamp(1.0 + (zl - zr + zt - zb) * 0.035, 0.45, 1.6);
+                double light = Math.Clamp(1.0 + (zl - zr + zt - zb) * 0.035 * SlopeLight, 0.45, 1.6);
                 if (tex != null)
                 {
                     DrawTextured(g, tex, poly, (float)light);

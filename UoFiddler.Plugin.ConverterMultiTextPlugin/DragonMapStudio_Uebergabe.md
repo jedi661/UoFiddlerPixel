@@ -388,6 +388,12 @@
     * Landzungen ohne Land-Nachbar werden vor dem Distanz-BFS zu Wasser (vorher zählten die Meeresboden-Reihen im Bau und in der Prüfung verschieden).
     * Schnellleiste: `Selection()` (Maske → Bounding-Box, `EditMask` begrenzt die Änderung), Ring-Profil-Dialog, Ringe anwenden. `WfAutoKind.RingProfile`. `WfFixSettings.MountainRingProfile`.
     * Stil `OSI-Original`. Tests siehe LIESMICH_WorldForge 74.
+65. **WorldForge 75** (Besitzer: CGI-Bau dauert ewig, Schachbrett-Texturen, Licht):
+    * `CoastBuilder`: `Index()` (Statics je Zelle in einem Durchgang), Caches je ID (`WetLandCache`, `WaterItemCache`, `DecoCache`, `OrigCache`, `TwinCache`; `ClearCache` bei neuer durchsichtiger Kopie). Verify 64 s → 7 s (1536²).
+    * `CheckCoastStyle` läuft in `Task.Run`, Ergebnis per `BeginInvoke` (verworfen, wenn inzwischen neu gebaut).
+    * `IsoMapView.SlopeLight` (Licht-Faktor). Schnellleiste: „Licht an Hängen“, „Immer Textur“ (`AlwaysTextures`), „Textur ersetzen“.
+    * Erklärung Schachbrett: Art bei flacher Umgebung, Textur sonst (`NeighbourhoodFlat`, wie ClassicUO); Licht 1 + (zl − zr + zt − zb) · 0,035.
+    * Ab jetzt bekommt der Besitzer nur die geänderten Dateien als ZIP.
 
 ## Offen / als Nächstes
 

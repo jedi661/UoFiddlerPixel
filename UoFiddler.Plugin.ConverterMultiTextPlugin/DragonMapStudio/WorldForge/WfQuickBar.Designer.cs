@@ -65,8 +65,11 @@
             tsbLandonlyup = new System.Windows.Forms.ToolStripButton();
             tsbLandonlydown = new System.Windows.Forms.ToolStripButton();
             tsbSmooth = new System.Windows.Forms.ToolStripButton();
-            sepLand12 = new System.Windows.Forms.ToolStripSeparator();
-            lblLand13 = new System.Windows.Forms.ToolStripLabel();
+            tsbTexreplace = new System.Windows.Forms.ToolStripButton();
+            tsbSlopelight = new System.Windows.Forms.ToolStripButton();
+            tsbAlwaystex = new System.Windows.Forms.ToolStripButton();
+            sepLand15 = new System.Windows.Forms.ToolStripSeparator();
+            lblLand16 = new System.Windows.Forms.ToolStripLabel();
             tsbBrushdown = new System.Windows.Forms.ToolStripButton();
             tsbBrushup = new System.Windows.Forms.ToolStripButton();
             tsbBrushlevel = new System.Windows.Forms.ToolStripButton();
@@ -74,13 +77,13 @@
             cmbStep = new System.Windows.Forms.ToolStripComboBox();
             tsbStaticsmove = new System.Windows.Forms.ToolStripButton();
             tsbRepeat = new System.Windows.Forms.ToolStripButton();
-            sepLand21 = new System.Windows.Forms.ToolStripSeparator();
-            lblLand22 = new System.Windows.Forms.ToolStripLabel();
+            sepLand24 = new System.Windows.Forms.ToolStripSeparator();
+            lblLand25 = new System.Windows.Forms.ToolStripLabel();
             tsbOsicoast = new System.Windows.Forms.ToolStripButton();
             tsbCoastcheck = new System.Windows.Forms.ToolStripButton();
             tsbOsisettings = new System.Windows.Forms.ToolStripButton();
-            sepLand26 = new System.Windows.Forms.ToolStripSeparator();
-            lblLand27 = new System.Windows.Forms.ToolStripLabel();
+            sepLand29 = new System.Windows.Forms.ToolStripSeparator();
+            lblLand30 = new System.Windows.Forms.ToolStripLabel();
             tsbRings = new System.Windows.Forms.ToolStripButton();
             tsbRingsapply = new System.Windows.Forms.ToolStripButton();
             tsbWatertwins = new System.Windows.Forms.ToolStripButton();
@@ -388,7 +391,7 @@
             tsLand.GripStyle = System.Windows.Forms.ToolStripGripStyle.Hidden;
             tsLand.ImageScalingSize = new System.Drawing.Size(24, 24);
             tsLand.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.Flow;
-            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, sepLand12, lblLand13, tsbBrushdown, tsbBrushup, tsbBrushlevel, cmbRadius, cmbStep, tsbStaticsmove, tsbRepeat, sepLand21, lblLand22, tsbOsicoast, tsbCoastcheck, tsbOsisettings, sepLand26, lblLand27, tsbRings, tsbRingsapply, tsbWatertwins });
+            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, tsbTexreplace, tsbSlopelight, tsbAlwaystex, sepLand15, lblLand16, tsbBrushdown, tsbBrushup, tsbBrushlevel, cmbRadius, cmbStep, tsbStaticsmove, tsbRepeat, sepLand24, lblLand25, tsbOsicoast, tsbCoastcheck, tsbOsisettings, sepLand29, lblLand30, tsbRings, tsbRingsapply, tsbWatertwins });
             tsLand.Name = "tsLand";
             tsLand.Padding = new System.Windows.Forms.Padding(4, 2, 4, 2);
             tsLand.TabIndex = 0;
@@ -511,16 +514,48 @@
             tsbSmooth.ToolTipText = "Höhen im Bereich glätten";
             tsbSmooth.Click += Item_Click;
             // 
-            // sepLand12
+            // tsbTexreplace
             // 
-            sepLand12.Name = "sepLand12";
+            tsbTexreplace.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbTexreplace.Name = "tsbTexreplace";
+            tsbTexreplace.Size = new System.Drawing.Size(28, 28);
+            tsbTexreplace.Tag = "texreplace";
+            tsbTexreplace.Text = "Textur ersetzen";
+            tsbTexreplace.ToolTipText = "Textur ersetzen: Kacheln (z. B. alle Sand-Varianten 0016-0019) durch die aktuelle Textur tauschen – in der Auswahl (Region / Bereich) oder auf der ganzen Karte";
+            tsbTexreplace.Click += Item_Click;
             // 
-            // lblLand13
+            // tsbSlopelight
             // 
-            lblLand13.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            lblLand13.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
-            lblLand13.Name = "lblLand13";
-            lblLand13.Text = "Pinsel";
+            tsbSlopelight.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbSlopelight.CheckOnClick = true;
+            tsbSlopelight.Name = "tsbSlopelight";
+            tsbSlopelight.Size = new System.Drawing.Size(28, 28);
+            tsbSlopelight.Tag = "slopelight";
+            tsbSlopelight.Text = "Licht an Hängen";
+            tsbSlopelight.ToolTipText = "Licht an Hängen (wie der Client): schräge Kacheln werden je nach Neigung heller / dunkler. Aus = nur Ansicht ohne Licht";
+            tsbSlopelight.Click += Item_Click;
+            // 
+            // tsbAlwaystex
+            // 
+            tsbAlwaystex.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbAlwaystex.CheckOnClick = true;
+            tsbAlwaystex.Name = "tsbAlwaystex";
+            tsbAlwaystex.Size = new System.Drawing.Size(28, 28);
+            tsbAlwaystex.Tag = "alwaystex";
+            tsbAlwaystex.Text = "Immer Textur";
+            tsbAlwaystex.ToolTipText = "Immer Textur: auch flache Kacheln mit der Textur zeichnen – einheitliches Bild ohne Schachbrett (nur Ansicht; der Client zeichnet flache Kacheln mit dem Kachelbild)";
+            tsbAlwaystex.Click += Item_Click;
+            // 
+            // sepLand15
+            // 
+            sepLand15.Name = "sepLand15";
+            // 
+            // lblLand16
+            // 
+            lblLand16.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            lblLand16.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
+            lblLand16.Name = "lblLand16";
+            lblLand16.Text = "Pinsel";
             // 
             // tsbBrushdown
             // 
@@ -594,16 +629,16 @@
             tsbRepeat.ToolTipText = "Maus gedrückt halten wiederholt die Stufe (alle 0,45 s, nur solange die Maus stillsteht)";
             tsbRepeat.Click += Item_Click;
             // 
-            // sepLand21
+            // sepLand24
             // 
-            sepLand21.Name = "sepLand21";
+            sepLand24.Name = "sepLand24";
             // 
-            // lblLand22
+            // lblLand25
             // 
-            lblLand22.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            lblLand22.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
-            lblLand22.Name = "lblLand22";
-            lblLand22.Text = "Küste";
+            lblLand25.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            lblLand25.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
+            lblLand25.Name = "lblLand25";
+            lblLand25.Text = "Küste";
             // 
             // tsbOsicoast
             // 
@@ -635,16 +670,16 @@
             tsbOsisettings.ToolTipText = "Küsten-Stil wählen / bearbeiten / als neue Küstenform speichern (DragonData\\Kuesten)";
             tsbOsisettings.Click += Item_Click;
             // 
-            // sepLand26
+            // sepLand29
             // 
-            sepLand26.Name = "sepLand26";
+            sepLand29.Name = "sepLand29";
             // 
-            // lblLand27
+            // lblLand30
             // 
-            lblLand27.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
-            lblLand27.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
-            lblLand27.Name = "lblLand27";
-            lblLand27.Text = "Ringe";
+            lblLand30.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            lblLand30.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
+            lblLand30.Name = "lblLand30";
+            lblLand30.Text = "Ringe";
             // 
             // tsbRings
             // 
@@ -937,8 +972,11 @@
         private System.Windows.Forms.ToolStripButton tsbLandonlyup;
         private System.Windows.Forms.ToolStripButton tsbLandonlydown;
         private System.Windows.Forms.ToolStripButton tsbSmooth;
-        private System.Windows.Forms.ToolStripSeparator sepLand12;
-        private System.Windows.Forms.ToolStripLabel lblLand13;
+        private System.Windows.Forms.ToolStripButton tsbTexreplace;
+        private System.Windows.Forms.ToolStripButton tsbSlopelight;
+        private System.Windows.Forms.ToolStripButton tsbAlwaystex;
+        private System.Windows.Forms.ToolStripSeparator sepLand15;
+        private System.Windows.Forms.ToolStripLabel lblLand16;
         private System.Windows.Forms.ToolStripButton tsbBrushdown;
         private System.Windows.Forms.ToolStripButton tsbBrushup;
         private System.Windows.Forms.ToolStripButton tsbBrushlevel;
@@ -946,13 +984,13 @@
         private System.Windows.Forms.ToolStripComboBox cmbStep;
         private System.Windows.Forms.ToolStripButton tsbStaticsmove;
         private System.Windows.Forms.ToolStripButton tsbRepeat;
-        private System.Windows.Forms.ToolStripSeparator sepLand21;
-        private System.Windows.Forms.ToolStripLabel lblLand22;
+        private System.Windows.Forms.ToolStripSeparator sepLand24;
+        private System.Windows.Forms.ToolStripLabel lblLand25;
         private System.Windows.Forms.ToolStripButton tsbOsicoast;
         private System.Windows.Forms.ToolStripButton tsbCoastcheck;
         private System.Windows.Forms.ToolStripButton tsbOsisettings;
-        private System.Windows.Forms.ToolStripSeparator sepLand26;
-        private System.Windows.Forms.ToolStripLabel lblLand27;
+        private System.Windows.Forms.ToolStripSeparator sepLand29;
+        private System.Windows.Forms.ToolStripLabel lblLand30;
         private System.Windows.Forms.ToolStripButton tsbRings;
         private System.Windows.Forms.ToolStripButton tsbRingsapply;
         private System.Windows.Forms.ToolStripButton tsbWatertwins;

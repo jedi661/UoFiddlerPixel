@@ -737,6 +737,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             UoArtCache.Clear();
             Twins[id] = free;
             SaveMap();
+            CoastBuilder.ClearCache();
             Unsaved = true;
             note = $"Durchsichtige Kopie {id:x4} → {free:x4} angelegt (Art + TileData, noch nicht gespeichert).";
             return free;

@@ -249,49 +249,116 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             return list;
         }
 
+        // properties per id, asked once (the coast touches millions of cells): 0 = not yet, 1 = yes, 2 = no
+        private static readonly byte[] WetLandCache = new byte[0x10000];
+        private static readonly byte[] WaterItemCache = new byte[0x10000];
+        private static readonly byte[] DecoCache = new byte[0x10000];
+
+        /// <summary>Forget the cached tile properties (after art / tiledata changed, e.g. new see-through copies).</summary>
+        public static void ClearCache()
+        {
+            Array.Clear(WetLandCache, 0, WetLandCache.Length);
+            Array.Clear(WaterItemCache, 0, WaterItemCache.Length);
+            Array.Clear(DecoCache, 0, DecoCache.Length);
+            Array.Fill(OrigCache, -1);
+            Array.Fill(TwinCache, -1);
+        }
+
         private static bool IsWaterLand(ushort id)
         {
-            if ((id >= 0xA8 && id <= 0xAB) || id == 0x136 || id == 0x137)
+            byte c = WetLandCache[id];
+            if (c != 0)
             {
-                return true;
+                return c == 1;
             }
-            try
+            bool wet = (id >= 0xA8 && id <= 0xAB) || id == 0x136 || id == 0x137;
+            if (!wet)
             {
-                return UoArtCache.LandIsWet(id);
+                try
+                {
+                    wet = UoArtCache.LandIsWet(id);
+                }
+                catch (Exception)
+                {
+                    wet = false;
+                }
             }
-            catch (Exception)
-            {
-                return false;
-            }
+            WetLandCache[id] = wet ? (byte)1 : (byte)2;
+            return wet;
+        }
+
+        private static readonly int[] OrigCache = NewIdCache();
+        private static readonly int[] TwinCache = NewIdCache();
+
+        private static int[] NewIdCache()
+        {
+            var a = new int[0x10000];
+            Array.Fill(a, -1);
+            return a;
         }
 
         private static ushort Orig(ushort id)
         {
+            int c = OrigCache[id];
+            if (c >= 0)
+            {
+                return (ushort)c;
+            }
+            ushort o;
             try
             {
-                return Original?.Invoke(id) ?? id;
+                o = Original?.Invoke(id) ?? id;
             }
             catch (Exception)
             {
-                return id;
+                o = id;
             }
+            OrigCache[id] = o;
+            return o;
+        }
+
+        private static ushort Twin(ushort id)
+        {
+            int c = TwinCache[id];
+            if (c >= 0)
+            {
+                return (ushort)c;
+            }
+            ushort t;
+            try
+            {
+                t = Translucent?.Invoke(id) ?? id;
+            }
+            catch (Exception)
+            {
+                t = id;
+            }
+            TwinCache[id] = t;
+            return t;
         }
 
         private static bool IsWaterItem(ushort id)
         {
+            byte c = WaterItemCache[id];
+            if (c != 0)
+            {
+                return c == 1;
+            }
             ushort o = Orig(id);
-            if (o >= 0x1796 && o <= 0x17B2)
+            bool wet = o >= 0x1796 && o <= 0x17B2;
+            if (!wet)
             {
-                return true;
+                try
+                {
+                    wet = UoArtCache.ItemIsWet(id);
+                }
+                catch (Exception)
+                {
+                    wet = false;
+                }
             }
-            try
-            {
-                return UoArtCache.ItemIsWet(id);
-            }
-            catch (Exception)
-            {
-                return false;
-            }
+            WaterItemCache[id] = wet ? (byte)1 : (byte)2;
+            return wet;
         }
 
         private static bool IsFullItem(ushort id, HashSet<ushort> full) => full.Contains(Orig(id));
@@ -300,24 +367,85 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         /// Sea bed with water over it: a full water piece ABOVE the ground. Puddles of the Dragon item files (water statics lying on the
         /// ground, e.g. in jungle.txt) are decoration, not sea.
         /// </summary>
-        private static bool IsSeaCell(MapData map, int x, int y, HashSet<ushort> full)
+        private static bool IsSeaCell(MapData map, Dictionary<int, List<StaticItem>> index, int x, int y, HashSet<ushort> full)
         {
+            if (!index.TryGetValue(y * map.Width + x, out List<StaticItem> list))
+            {
+                return false;
+            }
             int z = map.LandZ(x, y);
-            return map.StaticsAt(x, y).Any(st => st.Z > z && IsFullItem(st.Id, full));
+            foreach (StaticItem st in list)
+            {
+                if (st.Z > z && IsFullItem(st.Id, full))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static readonly List<StaticItem> NoStatics = new List<StaticItem>();
+
+        /// <summary>The statics of a rectangle by cell (one pass instead of a search per cell).</summary>
+        private static Dictionary<int, List<StaticItem>> Index(MapData map, Rectangle r)
+        {
+            r = Rectangle.Intersect(r, new Rectangle(0, 0, map.Width, map.Height));
+            var index = new Dictionary<int, List<StaticItem>>();
+            void Add(StaticItem st)
+            {
+                int k = st.Y * map.Width + st.X;
+                if (!index.TryGetValue(k, out List<StaticItem> l))
+                {
+                    index[k] = l = new List<StaticItem>(2);
+                }
+                l.Add(st);
+            }
+            if ((long)r.Width * r.Height * 16 < (long)map.Width * map.Height)
+            {
+                for (int y = r.Top; y < r.Bottom; y++)
+                {
+                    for (int x = r.Left; x < r.Right; x++)
+                    {
+                        foreach (StaticItem st in map.StaticsAt(x, y))
+                        {
+                            Add(st);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                foreach (StaticItem st in map.AllStatics())
+                {
+                    if (r.Contains(st.X, st.Y))
+                    {
+                        Add(st);
+                    }
+                }
+            }
+            return index;
         }
 
         /// <summary>Plants and loose decoration (not a building part: no surface, wall, door, roof, bridge, window).</summary>
         private static bool IsDeco(ushort id)
         {
+            byte c = DecoCache[id];
+            if (c != 0)
+            {
+                return c == 1;
+            }
+            bool deco;
             try
             {
                 const Ultima.TileFlag built = Ultima.TileFlag.Surface | Ultima.TileFlag.Wall | Ultima.TileFlag.Door | Ultima.TileFlag.Roof | Ultima.TileFlag.Bridge | Ultima.TileFlag.Window;
-                return !UoArtCache.ItemHas(id, built);
+                deco = !UoArtCache.ItemHas(id, built);
             }
             catch (Exception)
             {
-                return false;
+                deco = false;
             }
+            DecoCache[id] = deco ? (byte)1 : (byte)2;
+            return deco;
         }
 
         private static uint Hash(int x, int y)
@@ -375,6 +503,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             }
 
             // 1) cells: water / shore / land
+            Dictionary<int, List<StaticItem>> index = Index(map, wide);
             var cell = new Cell[w * h];
             bool WaterAt(int x, int y)
             {
@@ -383,7 +512,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 {
                     return waterCells[i];
                 }
-                return IsWaterLand(map.Tiles[i]) || IsSeaCell(map, x, y, full);
+                return IsWaterLand(map.Tiles[i]) || IsSeaCell(map, index, x, y, full);
             }
             for (int y = 0; y < h; y++)
             {
@@ -531,7 +660,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     return 0;
                 }
                 ushort id = ids[(int)(Hash(x * 7 + 3 + (int)salt, y * 13 + 5) % (uint)ids.Length)];
-                return s.SeeThrough && Translucent != null ? Translucent(id) : id;
+                return s.SeeThrough && Translucent != null ? Twin(id) : id;
             }
 
             var statics = new List<StaticChange>();
@@ -559,7 +688,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     {
                         continue;
                     }
-                    var here = map.StaticsAt(x, y).ToList();
+                    List<StaticItem> here = index.TryGetValue(y * W + x, out List<StaticItem> hl) ? hl : NoStatics;
                     if (c == Cell.Shore)
                     {
                         int b = BodyOfShore(x, y);
@@ -691,7 +820,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 full.UnionWith(new ushort[] { 0x1797, 0x1798, 0x1799, 0x179A, 0x179B, 0x179C });
             }
             int W = map.Width;
-            bool Water(int x, int y) => x < 0 || y < 0 || x >= map.Width || y >= map.Height || IsWaterLand(map.Tiles[y * W + x]) || IsSeaCell(map, x, y, full);
+            Rectangle around = Rectangle.Intersect(Rectangle.Inflate(area, 2, 2), new Rectangle(0, 0, map.Width, map.Height));
+            Dictionary<int, List<StaticItem>> index = Index(map, around);
+            var waterMask = new bool[around.Width * around.Height];
+            for (int y = around.Top; y < around.Bottom; y++)
+            {
+                for (int x = around.Left; x < around.Right; x++)
+                {
+                    waterMask[(y - around.Y) * around.Width + x - around.X] = IsWaterLand(map.Tiles[y * W + x]) || IsSeaCell(map, index, x, y, full);
+                }
+            }
+            bool Water(int x, int y) => !around.Contains(x, y) || waterMask[(y - around.Y) * around.Width + x - around.X];
             // plan one cell wider: a corner piece can move in from a shore cell just outside the area (x+1, y+1)
             var (statics, land, _, _) = Plan(map, Rectangle.Inflate(area, 1, 1), s);
             var wantLand = land.ToDictionary(l => l.Index);
@@ -716,7 +855,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     int i = y * W + x;
                     bool isWater = Water(x, y);
                     bool isShore = !isWater && Around.Any(d => Water(x + d.dx, y + d.dy));
-                    var here = map.StaticsAt(x, y).ToList();
+                    List<StaticItem> here = index.TryGetValue(i, out List<StaticItem> hl) ? hl : NoStatics;
                     if (!isWater && !isShore)
                     {
                         int lz = map.LandZ(x, y);

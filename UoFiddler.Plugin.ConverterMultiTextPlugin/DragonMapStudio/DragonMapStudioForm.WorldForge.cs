@@ -379,61 +379,76 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         /// After building the CGI map of a WorldForge map: compares the planned coastline (land z, water static) with what the
         /// compiler built and writes a report next to the map (&lt;map&gt;.worldforge-pruefung.txt).
         /// </summary>
+        private int _coastCheckRun;
+
         /// <summary>
-        /// After every CGI build with a coast style: checks every shore / water cell against the rules of the style, logs the result,
-        /// writes &lt;map&gt;.kuesten-pruefung.txt and marks the problem cells (magenta).
+        /// After every CGI build with a coast style: checks every shore / water cell against the rules of the style (in the background),
+        /// logs the result, writes &lt;map&gt;.kuesten-pruefung.txt and marks the problem cells (magenta).
         /// </summary>
         private void CheckCoastStyle(MapData data, BuildOptions o)
         {
-            try
+            if (!CoastStyleNameConverter.IsNew(o.CoastStyleName))
             {
-                if (!CoastStyleNameConverter.IsNew(o.CoastStyleName))
-                {
-                    return;
-                }
-                CoastStyle style = CoastStyle.Load(o.CoastStyleName);
-                if (style == null)
-                {
-                    Log($"Küste: Stil '{o.CoastStyleName}' nicht gefunden (DragonData\\Kuesten).");
-                    return;
-                }
-                var v = CoastBuilder.Verify(data, new Rectangle(0, 0, data.Width, data.Height), style);
-                int total = v.problems.Values.Sum();
-                var lines = new List<string>
-                {
-                    $"Küsten-Prüfung {DateTime.Now:yyyy-MM-dd HH:mm} – Stil '{style.Name}' ({style}) – Karte {data.Width}×{data.Height}",
-                    $"Uferkacheln {v.shore:N0}, Meer-Kacheln {v.water:N0}, Probleme {total:N0}",
-                    string.Empty
-                };
-                foreach (var kv in v.problems.OrderByDescending(k => k.Value))
-                {
-                    lines.Add($"{kv.Key}: {kv.Value:N0}");
-                    lines.Add("   " + string.Join("  ", v.where[kv.Key].Take(40).Select(pt => $"{pt.X},{pt.Y}")));
-                }
-                foreach (var kv in v.where.Take(3))
-                {
-                    Point pt = kv.Value[0];
-                    lines.Add(string.Empty);
-                    lines.Add(CoastBuilder.Grid(data, pt.X, pt.Y, 4, kv.Key));
-                }
-                string mapFile = _map?.FilePath;
-                if (!string.IsNullOrEmpty(mapFile))
-                {
-                    File.WriteAllLines(mapFile + ".kuesten-pruefung.txt", lines);
-                }
-                if (total > 0)
-                {
-                    isoView.SetAutoMarks(v.where.Values.SelectMany(l => l).Select(pt => pt.Y * data.Width + pt.X));
-                }
-                Log(total == 0
-                    ? $"Küste (Stil '{style.Name}'): {v.shore:N0} Uferkacheln, {v.water:N0} Meer-Kacheln – alles nach den Regeln."
-                    : $"Küste (Stil '{style.Name}'): {total:N0} Probleme ({string.Join(", ", v.problems.OrderByDescending(k => k.Value).Take(4).Select(k => $"{k.Key} ×{k.Value}"))}) – magenta markiert" +
-                      (string.IsNullOrEmpty(mapFile) ? "." : $", Bericht {Path.GetFileName(mapFile)}.kuesten-pruefung.txt."));
+                return;
             }
-            catch (Exception ex)
+            CoastStyle style = CoastStyle.Load(o.CoastStyleName);
+            if (style == null)
             {
-                Log("Küsten-Prüfung: " + ex.Message);
+                Log($"Küste: Stil '{o.CoastStyleName}' nicht gefunden (DragonData\\Kuesten).");
+                return;
             }
+            string mapFile = _map?.FilePath;
+            int run = ++_coastCheckRun;
+            // in the background: the CGI view is there at once, the result comes into the log when it is ready
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    var v = CoastBuilder.Verify(data, new Rectangle(0, 0, data.Width, data.Height), style);
+                    int total = v.problems.Values.Sum();
+                    var lines = new List<string>
+                    {
+                        $"Küsten-Prüfung {DateTime.Now:yyyy-MM-dd HH:mm} – Stil '{style.Name}' ({style}) – Karte {data.Width}×{data.Height}",
+                        $"Uferkacheln {v.shore:N0}, Meer-Kacheln {v.water:N0}, Probleme {total:N0}",
+                        string.Empty
+                    };
+                    foreach (var kv in v.problems.OrderByDescending(k => k.Value))
+                    {
+                        lines.Add($"{kv.Key}: {kv.Value:N0}");
+                        lines.Add("   " + string.Join("  ", v.where[kv.Key].Take(40).Select(pt => $"{pt.X},{pt.Y}")));
+                    }
+                    foreach (var kv in v.where.Take(3))
+                    {
+                        Point pt = kv.Value[0];
+                        lines.Add(string.Empty);
+                        lines.Add(CoastBuilder.Grid(data, pt.X, pt.Y, 4, kv.Key));
+                    }
+                    if (!string.IsNullOrEmpty(mapFile))
+                    {
+                        File.WriteAllLines(mapFile + ".kuesten-pruefung.txt", lines);
+                    }
+                    BeginInvoke(new Action(() =>
+                    {
+                        if (run != _coastCheckRun || isoView.MapShown != data)
+                        {
+                            return;   // a newer build is there
+                        }
+                        if (total > 0)
+                        {
+                            isoView.SetAutoMarks(v.where.Values.SelectMany(l => l).Select(pt => pt.Y * data.Width + pt.X));
+                        }
+                        Log(total == 0
+                            ? $"Küste (Stil '{style.Name}'): {v.shore:N0} Uferkacheln, {v.water:N0} Meer-Kacheln – alles nach den Regeln."
+                            : $"Küste (Stil '{style.Name}'): {total:N0} Probleme ({string.Join(", ", v.problems.OrderByDescending(k => k.Value).Take(4).Select(k => $"{k.Key} ×{k.Value}"))}) – magenta markiert" +
+                              (string.IsNullOrEmpty(mapFile) ? "." : $", Bericht {Path.GetFileName(mapFile)}.kuesten-pruefung.txt."));
+                    }));
+                }
+                catch (Exception ex)
+                {
+                    // e.g. the map was edited while the check ran
+                    BeginInvoke(new Action(() => Log("Küsten-Prüfung abgebrochen: " + ex.Message)));
+                }
+            });
         }
 
         /// <summary>After the CGI build of a WorldForge map: applies the patterns marked 'use with WorldForge' (quick bar) and marks the changed tiles.</summary>

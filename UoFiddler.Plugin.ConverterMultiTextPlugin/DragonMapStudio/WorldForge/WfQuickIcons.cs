@@ -444,6 +444,35 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         }
                         break;
                     }
+                case "texreplace":
+                    Tile(g, Color.FromArgb(214, 170, 90), 7, 7, 12, 7);
+                    Tile(g, Color.FromArgb(160, 120, 70), 17, 17, 12, 7);
+                    Arrow(g, Blue, 8, 12, 15, 17, 1.6f);
+                    break;
+                case "slopelight":
+                    {
+                        using var sun = new SolidBrush(Color.FromArgb(250, 204, 21));
+                        g.FillEllipse(sun, 1, 1, 9, 9);
+                        using var hill = new SolidBrush(Sand);
+                        g.FillPolygon(hill, new[] { new PointF(2, 22), new PointF(13, 9), new PointF(23, 22) });
+                        using var dark = new SolidBrush(Color.FromArgb(110, 0, 0, 0));
+                        g.FillPolygon(dark, new[] { new PointF(13, 9), new PointF(23, 22), new PointF(13, 22) });
+                        break;
+                    }
+                case "alwaystex":
+                    {
+                        using var br = new SolidBrush(Sand);
+                        using Pen p = P(Ink, 1f);
+                        for (int i = 0; i < 3; i++)
+                        {
+                            for (int j = 0; j < 3; j++)
+                            {
+                                g.FillRectangle(br, 2 + i * 7, 2 + j * 7, 6, 6);
+                            }
+                        }
+                        g.DrawRectangle(p, 1.5f, 1.5f, 21, 21);
+                        break;
+                    }
                 case "watertwins":
                     Drop(g, Blue, 0.3f);
                     Text(g, "+", Green, 13, 8, 10f);

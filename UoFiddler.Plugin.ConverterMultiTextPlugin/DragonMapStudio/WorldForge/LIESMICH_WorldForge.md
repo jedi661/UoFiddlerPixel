@@ -71,6 +71,20 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 75“: schneller, Licht und Texturen in der CGI-Ansicht, Textur ersetzen
+
+* **Schneller:** Die Küsten-Prüfung nach dem CGI-Bau brauchte bei einer Welt 1536² **64 s** und lief vor der Anzeige.
+  * Jetzt braucht sie etwa 7 s und läuft **im Hintergrund**. Die CGI-Ansicht ist sofort da, das Ergebnis kommt danach ins Protokoll.
+  * Die Statics werden einmal je Bereich eingelesen statt je Kachel gesucht. Die Eigenschaften je ID (nass, Deko, durchsichtige Kopie) werden zwischengespeichert. Vorher wurde für jedes der 1,7 Mio Wasser-Items die Liste der durchsichtigen Kopien durchsucht.
+  * Der Compiler selbst baut die ganze Küste in rund 3 s (1536², 1,9 Mio Statics).
+* **Warum die Küste wie ein Schachbrett aussah (und die hellen Streifen):**
+  * Die CGI-Ansicht zeichnet wie ClassicUO. Eine ganz flache Kachel bekommt ihr **Kachelbild** (Art). Sobald eine der 12 Höhen ringsum abweicht, bekommt sie die **Textur** (texmaps), und Kachelbild und Textur sehen verschieden aus. Am Strand mit Höhen 0 / 1 / 2 wechseln sich beide ab.
+  * Schräge Kacheln bekommen **Licht** nach ihrer Neigung. Die Uferkachel von Land-Höhe auf −15 ist steil und zum Licht geneigt, daher hell. Tiefer gesetzt wird sie dunkler.
+* **Schnellleiste (Textur / Land):**
+  * **„Licht an Hängen“** (ein / aus) und **„Immer Textur“** (auch flache Kacheln mit Textur, also ein einheitliches Bild). Beide gelten nur für die Ansicht; der Client zeichnet weiter wie ClassicUO.
+  * **„Textur ersetzen“:** Kacheln (z. B. alle Sand-Varianten) gegen die aktuelle Textur tauschen, in der Auswahl oder auf der ganzen Karte. Vorgeschlagen werden die Varianten mit demselben Namen wie die aktuelle Textur.
+* Den Meeresboden einheitlich machen: im Küsten-Stil **„Texturen je Reihe“** auf eine ID setzen, z. B. `0016`.
+
 ## Neu in „WorldForge 74“: Ring-Profile (Küsten-Keil, Berg-Ringe), OSI-Original, Regionen
 
 * **Ring-Profile** (`Core/RingProfile.cs`, Dateien `DragonData/Ringprofile/*.txt`, Anleitung dort in `LIESMICH.md`): Höhen in Ringen um eine Kante, alles relativ.

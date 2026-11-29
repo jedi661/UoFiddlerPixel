@@ -51,6 +51,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             public bool Repeat { get; set; } = true;
             public string CoastStyle { get; set; } = "Caeri-High";
             public string RingProfile { get; set; } = "Kueste-Keil";
+            public bool SlopeLight { get; set; } = true;
+            public bool AlwaysTextures { get; set; }
         }
 
         private static string PlacementFile => Path.Combine(WfProject.Folder, "schnellleiste.json");
@@ -333,6 +335,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     case "osisettings": OsiSettings(); break;
                     case "coastcheck": CoastCheck(); break;
                     case "rings": RingSettings(); break;
+                    case "slopelight": View.SlopeLight = tsbSlopelight.Checked ? 1.0 : 0.0; View.Refresh(true); SavePlacement(); Say(tsbSlopelight.Checked ? "Licht an Hängen an (wie der Client)." : "Licht an Hängen aus: schräge Kacheln behalten die Helligkeit der Textur (nur Ansicht)."); break;
+                    case "alwaystex": View.AlwaysTextures = tsbAlwaystex.Checked; View.Refresh(true); SavePlacement(); Say(tsbAlwaystex.Checked ? "Immer Textur: auch flache Kacheln mit Textur – einheitliches Bild (nur Ansicht; der Client zeichnet flache Kacheln mit dem Kachelbild)." : "Wie der Client: flache Kacheln mit Kachelbild, schräge mit Textur."); break;
+                    case "texreplace": ReplaceTexture(); break;
                     case "ringsapply": ApplyRings(); break;
                     case "watertwins": WaterTwins(); break;
                     case "example": SaveExample(); break;
@@ -581,6 +586,73 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         }
 
         private string _ringProfile = "Kueste-Keil";
+
+        /// <summary>Replaces land tiles (a list of ids, e.g. all sand variants) by the current texture – in the selection or on the whole map.</summary>
+        private void ReplaceTexture()
+        {
+            MapData map = View.MapShown;
+            if (map == null)
+            {
+                Say("Erst eine CGI-Karte bauen oder laden.");
+                return;
+            }
+            ushort target = View.PlaceLandId;
+            Rectangle sel = Selection(map, out bool whole);
+            // suggestion for 'from': the tiles of the selection with the same name as the current texture (its variants)
+            string name = UoArtCache.LandName(target) ?? string.Empty;
+            var variants = new SortedSet<ushort>();
+            for (int y = sel.Top; y < sel.Bottom && variants.Count < 64; y++)
+            {
+                for (int x = sel.Left; x < sel.Right; x++)
+                {
+                    ushort id = map.LandId(x, y);
+                    if (id != target && name.Length > 0 && string.Equals(UoArtCache.LandName(id), name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        variants.Add(id);
+                    }
+                }
+            }
+            using (var f = new Form { Text = "Textur ersetzen", Width = 520, Height = 230, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false })
+            {
+                var l1 = new Label { Text = "Von (Land-IDs hex, Bereiche mit '-'):", Left = 10, Top = 12, Width = 480 };
+                var from = new TextBox { Left = 10, Top = 32, Width = 480, Text = string.Join(" ", variants.Select(v => v.ToString("x4"))) };
+                var l2 = new Label { Text = $"Nach: {target:x4} {name} (aktuelle Textur – mit Pipette / Katalog wählen)", Left = 10, Top = 62, Width = 480 };
+                var all = new CheckBox { Text = whole ? "ganze Karte (keine Auswahl)" : "ganze Karte statt Auswahl", Left = 10, Top = 88, Width = 300, Checked = whole, Enabled = !whole };
+                var ok = new Button { Text = "Ersetzen", DialogResult = DialogResult.OK, Left = 320, Top = 140, Width = 85 };
+                var cancel = new Button { Text = "Abbrechen", DialogResult = DialogResult.Cancel, Left = 410, Top = 140, Width = 80 };
+                f.Controls.AddRange(new Control[] { l1, from, l2, all, ok, cancel });
+                f.AcceptButton = ok;
+                f.CancelButton = cancel;
+                if (f.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                var ids = new HashSet<ushort>(CoastBuilder.ParseRange(from.Text));
+                ids.Remove(target);
+                if (ids.Count == 0)
+                {
+                    Say("Keine Land-IDs bei 'Von'.");
+                    return;
+                }
+                Rectangle area = all.Checked ? new Rectangle(0, 0, map.Width, map.Height) : sel;
+                var land = new List<LandChange>();
+                for (int y = area.Top; y < area.Bottom; y++)
+                {
+                    for (int x = area.Left; x < area.Right; x++)
+                    {
+                        int i = y * map.Width + x;
+                        if (ids.Contains(map.Tiles[i]))
+                        {
+                            land.Add(new LandChange { Index = i, OldId = map.Tiles[i], OldZ = map.Z[i], NewId = target, NewZ = map.Z[i] });
+                        }
+                    }
+                }
+                string msg = $"Textur ersetzt: {land.Count:N0} Kacheln ({string.Join(" ", ids.Take(8).Select(v => v.ToString("x4")))}{(ids.Count > 8 ? " …" : string.Empty)} → {target:x4}). Strg+Z nimmt es zurück.";
+                View.ApplyChanges(null, land, msg);
+                View.SetAutoMarks(land.Select(l => l.Index));
+                Say(msg);
+            }
+        }
 
         /// <summary>Applies the chosen ring profile to the drawn region / marked area.</summary>
         private void ApplyRings(RingProfile profile = null)
@@ -986,6 +1058,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tsbFollow.Checked = p.Follow;
             _coastStyle = string.IsNullOrWhiteSpace(p.CoastStyle) ? "Caeri-High" : p.CoastStyle;
             _ringProfile = string.IsNullOrWhiteSpace(p.RingProfile) ? "Kueste-Keil" : p.RingProfile;
+            tsbSlopelight.Checked = p.SlopeLight;
+            View.SlopeLight = p.SlopeLight ? 1.0 : 0.0;
+            tsbAlwaystex.Checked = View.AlwaysTextures = p.AlwaysTextures;
             tsbStaticsmove.Checked = View.EvenMoveStatics = p.MoveStatics;
             tsbRepeat.Checked = View.EvenRepeat = p.Repeat;
             View.EvenStep = Math.Max(1, p.Step);
@@ -1013,7 +1088,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             try
             {
                 Directory.CreateDirectory(WfProject.Folder);
-                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked, CoastStyle = _coastStyle, RingProfile = _ringProfile };
+                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked, CoastStyle = _coastStyle, RingProfile = _ringProfile, SlopeLight = tsbSlopelight.Checked, AlwaysTextures = tsbAlwaystex.Checked };
                 File.WriteAllText(PlacementFile, JsonSerializer.Serialize(p));
             }
             catch (Exception)
