@@ -1,0 +1,26 @@
+WorldForge-Gelaendefarben (Skizzen-Art 'Gelaende-Farben'):  Name  R G B  #hex
+
+Tiefes Wasser             22  52  92   #16345C
+Flachwasser (Schelf)      44 100 150   #2C6496
+Strand                   222 204 146   #DECC92
+Gras                      92 142  52   #5C8E34
+Wald                      38  92  32   #265C20
+Dschungel                 24 112  44   #18702C
+Sumpf                     72  92  58   #485C3A
+Wüste                    214 184 118   #D6B876
+Savanne                  172 160  82   #ACA052
+Prärie                   150 172  80   #96AC50
+Ödland                   112 102  86   #706656
+Fels / Gebirge           132 126 120   #847E78
+Schnee                   244 244 248   #F4F4F8
+Schneewald               186 210 198   #BAD2C6
+Schneewiese              222 232 230   #DEE8E6
+Lava                     214  52  20   #D63414
+Erdweg                   122  92  60   #7A5C3C
+Pflaster                  92  92  98   #5C5C62
+Lichtung / Feld          142 122  70   #8E7A46
+Marmor                   204 204 192   #CCCCC0
+Gletscher                200 230 252   #C8E6FC
+Höhleneingang             62  40  30   #3E281E
+Dungeon-Boden            102  82  70   #665246
+Leere (schwarz)            0   0   0   #000000

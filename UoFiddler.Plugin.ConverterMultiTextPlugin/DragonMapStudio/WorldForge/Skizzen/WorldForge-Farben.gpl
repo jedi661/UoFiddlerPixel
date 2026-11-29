@@ -1,0 +1,28 @@
+GIMP Palette
+Name: WorldForge
+Columns: 4
+#
+ 22  52  92	Tiefes Wasser
+ 44 100 150	Flachwasser (Schelf)
+222 204 146	Strand
+ 92 142  52	Gras
+ 38  92  32	Wald
+ 24 112  44	Dschungel
+ 72  92  58	Sumpf
+214 184 118	Wüste
+172 160  82	Savanne
+150 172  80	Prärie
+112 102  86	Ödland
+132 126 120	Fels / Gebirge
+244 244 248	Schnee
+186 210 198	Schneewald
+222 232 230	Schneewiese
+214  52  20	Lava
+122  92  60	Erdweg
+ 92  92  98	Pflaster
+142 122  70	Lichtung / Feld
+204 204 192	Marmor
+200 230 252	Gletscher
+ 62  40  30	Höhleneingang
+102  82  70	Dungeon-Boden
+  0   0   0	Leere (schwarz)

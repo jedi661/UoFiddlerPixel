@@ -71,6 +71,10 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Skizzen: wie sie aussehen müssen
+
+Im Ordner `WorldForge/Skizzen` liegen eine Anleitung (`LIESMICH_Skizzen.md`), die Farbtabelle (`Farbtabelle.png` / `.txt`), Paletten für GIMP / Krita / Paint.NET und eine Beispiel-Skizze (`Beispiel_Skizze_576x400.png` für 2304 × 1600).
+
 ## Neu in „WorldForge 78“: Welt-Rezept und „Aufbau zeigen“
 
 **Welt-Rezept** (WorldForge ▸ Werkzeugleiste „Welt-Rezept“ oder Neu ▸ „Aus Welt-Rezept …“). Ein Rezept legt fest:
