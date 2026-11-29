@@ -22,7 +22,7 @@ using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 {
-    internal static class WfGround
+    public static class WfGround
     {
         /// <summary>Spreads fbm noise (mostly 0.3..0.7) to about 0..1.</summary>
         private static double Stretch(double v) => Math.Clamp((v - 0.5) * 2.6 + 0.5, 0, 1);

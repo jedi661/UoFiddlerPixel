@@ -8,7 +8,7 @@
 * **Mein Teil:** nur `UoFiddler.Plugin.ConverterMultiTextPlugin/DragonMapStudio/**` und die `.csproj` des Plugins. Am restlichen UoFiddler ändere ich nichts.
   * Alles bis einschließlich Commit `4120625` („New design“) stammt vom Besitzer selbst.
   * Alles danach stammt von Claude.
-* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 64“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
+* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 65“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
 * **Arbeitsweise:**
   * Antworten auf Deutsch.
   * Nach jeder Änderung `DragonMapStudio_Hoehleneingang.zip` im Repo-Hauptordner neu bauen.
@@ -314,6 +314,18 @@
     * Fels-Klippen mit Stufen am Meer: Berg-Tiles nahe dem Meer höchstens Basis + 4·Abstand.
     * Flüsse in Geraden: Schlängel-Versatz quer (Perlin, Amplitude 14·Mäander, an Quelle und Mündung gedämpft).
     * Galerie-Bilder fehlten: Cloudflare lehnt Anfragen ohne User-Agent ab (403). User-Agent gesetzt, Fehlertext im Bericht.
+
+55. **Neu (WorldForge 65)** nach dem zweiten Selbsttest-Paket:
+    * Grüner 1-Tile-Strich zwischen Strand (05) und Savanne (1a): Dragon hat keinen Übergang, der Fixer setzte eine 1-Tile-Gras-Brücke.
+      * Neu `WfFix.BridgeBelts` vor `MapFixer.Fix`: für Nachbar-Paare ohne Übergang eine Brücken-Klasse mit Übergang zu beiden (Gras, Dirt, Prärie, Ödland, Wald, Wüste, Fels), Radius 1–4 mit Rauschen, nie auf dem Strand.
+      * Fixer-Brücken im Test: 6 336 → 2 779.
+    * **Muster aus dem Editor:** CGI-Rechtsklick in einen markierten Bereich (Werkzeug „Bereich“):
+      * „WorldForge: Bereich als Vorlage speichern“ (`SaveAreaAsWorldForgeTemplate`): Farben exakt (Terrain Keep), Höhe aus der CGI, Statics absolut.
+      * „WorldForge: Stil aus dem Bereich lernen“ (`LearnWorldForgeStyleFromArea`, `CgiAreaToWorld`; bei geladenen MUL ohne Farbkarte Farben aus `MapToBitmapConverter`).
+      * Test: Vorlage eingesetzt, 99,6 % gleiche Farben, alle Statics.
+    * `WfLearn`: Wasser-Statics 1797–17b2 und nasse Teile zählen nicht als Pflanzen. Kleine Bereiche (< 40 000 Tiles) lernen ab 20 Tiles je Gelände.
+    * `WfGround` ist jetzt public (Studio nutzt `FromColorMap`).
+    * Galerie-Abruf beim Besitzer scheitert an der Windows-Firewall („Zugriff auf einen Socket … unzulässig“).
 
 ## Offen / als Nächstes
 

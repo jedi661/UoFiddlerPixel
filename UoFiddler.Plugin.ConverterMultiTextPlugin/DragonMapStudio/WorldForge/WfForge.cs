@@ -290,9 +290,100 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             return changed;
         }
 
+        /// <summary>
+        /// Two neighbouring terrain classes without a Dragon transition (e.g. beach / savanna): instead of the 1-tile grass line of the
+        /// repair, a natural belt of 2–3 tiles of a class that has transitions to both, with an irregular edge, on the side that is not beach.
+        /// </summary>
+        public static int BridgeBelts(WfProject p, WfWorld w, DragonRuleSet rules, CancellationToken cancel)
+        {
+            HashSet<int> pairs = rules.MapTransitionPairs();
+            bool Has(int a, int b) => a == b || pairs.Contains(DragonRuleSet.PairKey(a, b)) || pairs.Contains(DragonRuleSet.PairKey(b, a));
+            WfTerrain[] bridges = { WfTerrain.Grass, WfTerrain.Dirt, WfTerrain.Prairie, WfTerrain.Wasteland, WfTerrain.Forest, WfTerrain.Desert, WfTerrain.Rock };
+            int W = w.Width, H = w.Height, painted = 0;
+            var noise = new PerlinNoise(p.Seed + 91);
+            var src = (WfTerrain[])w.Terrain.Clone();
+            var todo = new List<(int i, WfTerrain bridge)>();
+            for (int y = 1; y < H - 1; y++)
+            {
+                if ((y & 255) == 0)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                }
+                for (int x = 1; x < W - 1; x++)
+                {
+                    int i = y * W + x;
+                    WfTerrain a = src[i];
+                    if ((int)a >= WfTerrainInfo.Count || !WfTerrainInfo.IsLand(a) || (w.Flags[i] & (WfFlag.Protected | WfFlag.Town | WfFlag.Road)) != 0)
+                    {
+                        continue;
+                    }
+                    int ga = p.Groups.GroupOf(a);
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int j = k == 0 ? i + 1 : k == 1 ? i - 1 : k == 2 ? i + W : i - W;
+                        WfTerrain b = src[j];
+                        if ((int)b >= WfTerrainInfo.Count || !WfTerrainInfo.IsLand(b) || b == a)
+                        {
+                            continue;
+                        }
+                        int gb = p.Groups.GroupOf(b);
+                        if (Has(ga, gb))
+                        {
+                            continue;
+                        }
+                        // paint on this cell unless it is the beach (the beach stays at the water)
+                        if (a == WfTerrain.Beach && b != WfTerrain.Beach)
+                        {
+                            continue;
+                        }
+                        foreach (WfTerrain c in bridges)
+                        {
+                            int gc = p.Groups.GroupOf(c);
+                            if (Has(gc, ga) && Has(gc, gb) && rules.NearestIndex(gc, 0) >= 0)
+                            {
+                                todo.Add((i, c));
+                                break;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+            foreach (var (i, c) in todo)
+            {
+                int x = i % W, y = i / W;
+                int r = 1 + (int)(noise.Fbm(x / 9.0, y / 9.0, 2, 0.5, 2) * 3);
+                for (int dy = -r; dy <= r; dy++)
+                {
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        if (dx * dx + dy * dy > r * r + 1 || !w.InBounds(x + dx, y + dy))
+                        {
+                            continue;
+                        }
+                        int j = (y + dy) * W + x + dx;
+                        WfTerrain t = w.Terrain[j];
+                        if (t == c || !WfTerrainInfo.IsLand(t) || t == WfTerrain.Beach || WfTerrainInfo.IsMountain(t) && c != WfTerrain.Rock
+                            || (w.Flags[j] & (WfFlag.Protected | WfFlag.Town | WfFlag.Road | WfFlag.Building)) != 0 || (int)t >= WfTerrainInfo.Count)
+                        {
+                            continue;
+                        }
+                        w.Terrain[j] = c;
+                        painted++;
+                    }
+                }
+            }
+            return painted;
+        }
+
         public static void Run(WfProject p, WfWorld w, DragonRuleSet rules, CancellationToken cancel)
         {
             WfFixSettings f = p.Fix;
+            int belts = BridgeBelts(p, w, rules, cancel);
+            if (belts > 0)
+            {
+                w.AddLog($"Übergangs-Gürtel: {belts:N0} Tiles (2–3 Tiles breit statt 1-Tile-Brücke, wo Dragon keinen Übergang hat)");
+            }
             IndexedMap map = WfForge.ToColorMap(p, w, rules, quiet: true);
             ushort[] before = (ushort[])map.Pixels.Clone();
             var o = new MapFixOptions
