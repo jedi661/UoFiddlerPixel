@@ -22,7 +22,7 @@ using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 {
-    internal static class WfGround
+    public static class WfGround
     {
         /// <summary>Spreads fbm noise (mostly 0.3..0.7) to about 0..1.</summary>
         private static double Stretch(double v) => Math.Clamp((v - 0.5) * 2.6 + 0.5, 0, 1);
@@ -138,7 +138,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         double pw = 2 + sh.Square * 6;
                         double d = sh.Square > 0.01 ? Math.Pow(Math.Pow(Math.Abs(u), pw) + Math.Pow(Math.Abs(v), pw), 1 / pw) : Math.Sqrt(u * u + v * v);
                         // fine coast detail
-                        d += (coast.Fbm(wx / 26.0, wy / 26.0, 4, 0.55, 2) - 0.5) * 0.35 * sh.Rough;
+                        d += (coast.Fbm(wx / 60.0, wy / 60.0, 3, 0.5, 2) - 0.5) * 0.12 * sh.Rough;
                         double f, c;
                         if (sh.Kind == WfFeatureKind.Ring)
                         {
@@ -268,6 +268,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         }
                     }
                 }
+            }
+
+            // ---------------------------------------------------------------- smooth coastline (no fringes, holes, 1-tile capes)
+            if (g.CoastSmooth > 0 && fixedTerrain == null)
+            {
+                int changedCoast = SmoothCoastline(w, field, centre, w.S(g.CoastSmooth), w.S(g.CoastSmooth) * w.S(g.CoastSmooth) * 4, cancel);
+                w.AddLog($"Küstenlinie geglättet: {changedCoast:N0} Tiles (Radius {g.CoastSmooth})");
             }
 
             // ---------------------------------------------------------------- heights + terrain of land
@@ -433,6 +440,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     {
                         w.Alt[i] = Math.Min(w.Alt[i], g.BaseAltitude + d * 1.6f);
                     }
+                    else if (WfTerrainInfo.IsMountain(t))
+                    {
+                        // mountains fall off gently towards the sea (no rock walls with steps at the water)
+                        w.Alt[i] = Math.Min(w.Alt[i], g.BaseAltitude + d * 4f);
+                    }
                     if (fixedTerrain != null && fixedTerrain[i] != WfTerrain.DeepWater)
                     {
                         continue;
@@ -481,6 +493,131 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
             }
             w.AddLog($"Grund: {shapes.Count} Formen, {landCount:N0} Land-Tiles ({100.0 * landCount / n:0.#} %)");
+        }
+
+        /// <summary>
+        /// Smooths the land/water outline: box filter of the land (radius r) with threshold 0.5, twice; then land pieces and water holes
+        /// smaller than <paramref name="minArea"/> tiles go. Returns the number of changed tiles.
+        /// </summary>
+        private static int SmoothCoastline(WfWorld w, float[] field, float[] centre, int r, int minArea, CancellationToken cancel)
+        {
+            int W = w.Width, H = w.Height, n = W * H;
+            var land = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                land[i] = field[i] > 0;
+            }
+            bool[] orig = (bool[])land.Clone();
+            var sat = new int[(W + 1) * (H + 1)];
+            for (int pass = 0; pass < 2; pass++)
+            {
+                cancel.ThrowIfCancellationRequested();
+                for (int y = 0; y < H; y++)
+                {
+                    int row = 0;
+                    for (int x = 0; x < W; x++)
+                    {
+                        row += land[y * W + x] ? 1 : 0;
+                        sat[(y + 1) * (W + 1) + x + 1] = sat[y * (W + 1) + x + 1] + row;
+                    }
+                }
+                var next = new bool[n];
+                Parallel.For(0, H, y =>
+                {
+                    int y0 = Math.Max(0, y - r), y1 = Math.Min(H, y + r + 1);
+                    for (int x = 0; x < W; x++)
+                    {
+                        int x0 = Math.Max(0, x - r), x1 = Math.Min(W, x + r + 1);
+                        int sum = sat[y1 * (W + 1) + x1] - sat[y0 * (W + 1) + x1] - sat[y1 * (W + 1) + x0] + sat[y0 * (W + 1) + x0];
+                        int area = (x1 - x0) * (y1 - y0);
+                        next[y * W + x] = sum * 2 > area;
+                    }
+                });
+                land = next;
+            }
+            // small pieces of land and holes of water
+            RemoveSmall(land, W, H, true, minArea);
+            RemoveSmall(land, W, H, false, minArea * 2);
+            int changed = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (land[i] == orig[i])
+                {
+                    continue;
+                }
+                changed++;
+                if (!land[i])
+                {
+                    field[i] = -1;
+                    w.Owner[i] = -1;
+                }
+                else
+                {
+                    field[i] = 0.02f;
+                    centre[i] = 0;
+                    // owner of the nearest land neighbour
+                    int x = i % W, y = i / W;
+                    for (int k = 1; k <= r + 2 && w.Owner[i] < 0; k++)
+                    {
+                        foreach (var (dx, dy) in new[] { (k, 0), (-k, 0), (0, k), (0, -k), (k, k), (-k, -k), (k, -k), (-k, k) })
+                        {
+                            int xx = x + dx, yy = y + dy;
+                            if (xx >= 0 && yy >= 0 && xx < W && yy < H && w.Owner[yy * W + xx] >= 0)
+                            {
+                                w.Owner[i] = w.Owner[yy * W + xx];
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            return changed;
+        }
+
+        private static void RemoveSmall(bool[] land, int W, int H, bool value, int minArea)
+        {
+            var seen = new bool[land.Length];
+            var stack = new Stack<int>();
+            var cells = new List<int>();
+            for (int s = 0; s < land.Length; s++)
+            {
+                if (seen[s] || land[s] != value)
+                {
+                    continue;
+                }
+                cells.Clear();
+                stack.Push(s);
+                seen[s] = true;
+                bool border = false;
+                while (stack.Count > 0)
+                {
+                    int i = stack.Pop();
+                    cells.Add(i);
+                    int x = i % W, y = i / W;
+                    border |= x == 0 || y == 0 || x == W - 1 || y == H - 1;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                        if (nx < 0 || ny < 0 || nx >= W || ny >= H)
+                        {
+                            continue;
+                        }
+                        int j = ny * W + nx;
+                        if (!seen[j] && land[j] == value)
+                        {
+                            seen[j] = true;
+                            stack.Push(j);
+                        }
+                    }
+                }
+                if (!border && cells.Count < minArea)
+                {
+                    foreach (int i in cells)
+                    {
+                        land[i] = !value;
+                    }
+                }
+            }
         }
 
         private static WfTerrain ThemeTerrain(WfTheme theme, double pn, double mn, double forest, bool mountain)

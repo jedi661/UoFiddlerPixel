@@ -8,7 +8,7 @@
 * **Mein Teil:** nur `UoFiddler.Plugin.ConverterMultiTextPlugin/DragonMapStudio/**` und die `.csproj` des Plugins. Am restlichen UoFiddler ändere ich nichts.
   * Alles bis einschließlich Commit `4120625` („New design“) stammt vom Besitzer selbst.
   * Alles danach stammt von Claude.
-* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 62“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
+* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 65“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
 * **Arbeitsweise:**
   * Antworten auf Deutsch.
   * Nach jeder Änderung `DragonMapStudio_Hoehleneingang.zip` im Repo-Hauptordner neu bauen.
@@ -297,8 +297,48 @@
       * Test (CGI-Weg): Küsten-Reihe 0016–0019 auf −6, Statics 17a3/17a8/17ab… auf −5, 100 % Höhe wie geplant, kein 0064.
     * `AdjustBuild` / `CoastPlan` aus `TakeOver` herausgezogen (auch für die CGI-Ansicht in WorldForge).
 
+53. **Neu (WorldForge 63)** Knopf „Selbsttest (Bilder + Bericht)“ (`WorldForgeForm.RunSelfCheck`, `WfSelfCheck`):
+    * Baut die Welt, falls nötig.
+    * `PickSpots` wählt Küsten in 8 Richtungen (je Sektor eine lange Strecke, ≥ 120 Tiles auseinander), Landzunge, Bucht, Schnee-Küste, Flussmündung, Stadt und Berg.
+    * Für jede Stelle: `BuildCutAsync` (64², echter Compiler, `AdjustBuild`), `CheckCut` (Küsten-Höhe, fehlendes / verdecktes Wasser-Static, Nicht-Sand unter Sand-Küste, 0064), `RenderCgi` (unsichtbare IsoMapView → `DrawToBitmap`, nah und weit) als PNG, `WfInspect`-Raster.
+    * `CheckWorld`: Einzel-Kacheln, Stufen, Nachbarn ohne Übergang. `FetchGallery`: 4 Galerie-Küsten (Ebene 9, 3×3).
+    * Ausgabe in `WorldForge/Pruefung/<Zeit>/` (bericht.txt, stellen_raster.txt, PNGs) + ZIP.
+    * Test ohne Oberfläche (1024²): 11 Küsten-Stellen mit Höhe falsch 0, Static fehlt 0, verdeckt 0, 0064 = 0.
+
+54. **Fix (WorldForge 64)** nach dem ersten Selbsttest-Paket des Besitzers (Bilder mit seinen Grafiken):
+    * Zahlen alle in Ordnung (Höhe, Statics, kein 0064), aber die Küsten-**Form** war zerfranst: Sandzungen, Ein-Tile-Wasserlöcher, eckige Einschnitte.
+      * Neu `WfGround.SmoothCoastline`: Box-Filter (Summed-Area) über die Land/Wasser-Maske, Schwelle 0,5, 2 Durchgänge, Radius `CoastSmooth` = 3.
+      * Dann `RemoveSmall` für Land < 4r² und Wasserlöcher < 8r².
+      * Feines Küsten-Rauschen von 0,35 auf 0,12 und Maßstab 26 → 60.
+    * Quadrate im Sand = Strand-Deko „rock“ fand bodenartige Statics. „rock;rocks“ raus („boulder“ statt dessen), dazu `WfFlora.LooksLikeFloor` (Art 42–46 px breit, ≤ 46 hoch = Boden-Raute).
+    * Fels-Klippen mit Stufen am Meer: Berg-Tiles nahe dem Meer höchstens Basis + 4·Abstand.
+    * Flüsse in Geraden: Schlängel-Versatz quer (Perlin, Amplitude 14·Mäander, an Quelle und Mündung gedämpft).
+    * Galerie-Bilder fehlten: Cloudflare lehnt Anfragen ohne User-Agent ab (403). User-Agent gesetzt, Fehlertext im Bericht.
+
+55. **Neu (WorldForge 65)** nach dem zweiten Selbsttest-Paket:
+    * Grüner 1-Tile-Strich zwischen Strand (05) und Savanne (1a): Dragon hat keinen Übergang, der Fixer setzte eine 1-Tile-Gras-Brücke.
+      * Neu `WfFix.BridgeBelts` vor `MapFixer.Fix`: für Nachbar-Paare ohne Übergang eine Brücken-Klasse mit Übergang zu beiden (Gras, Dirt, Prärie, Ödland, Wald, Wüste, Fels), Radius 1–4 mit Rauschen, nie auf dem Strand.
+      * Fixer-Brücken im Test: 6 336 → 2 779.
+    * **Muster aus dem Editor:** CGI-Rechtsklick in einen markierten Bereich (Werkzeug „Bereich“):
+      * „WorldForge: Bereich als Vorlage speichern“ (`SaveAreaAsWorldForgeTemplate`): Farben exakt (Terrain Keep), Höhe aus der CGI, Statics absolut.
+      * „WorldForge: Stil aus dem Bereich lernen“ (`LearnWorldForgeStyleFromArea`, `CgiAreaToWorld`; bei geladenen MUL ohne Farbkarte Farben aus `MapToBitmapConverter`).
+      * Test: Vorlage eingesetzt, 99,6 % gleiche Farben, alle Statics.
+    * `WfLearn`: Wasser-Statics 1797–17b2 und nasse Teile zählen nicht als Pflanzen. Kleine Bereiche (< 40 000 Tiles) lernen ab 20 Tiles je Gelände.
+    * `WfGround` ist jetzt public (Studio nutzt `FromColorMap`).
+    * Galerie-Abruf beim Besitzer scheitert an der Windows-Firewall („Zugriff auf einen Socket … unzulässig“).
+56. **Neu (WorldForge 66)** Schnellleiste und Korrektur-Muster (Wunsch des Besitzers: Statics schnell anpassen, Korrekturen merken und automatisch anwenden):
+    * `WfQuickBar` (SizableToolWindow, Lage in `WorldForge\schnellleiste.json`, beim Start wieder offen, wenn sie offen war). Menü WorldForge ▸ „Schnellleiste (CGI) ein / aus“, CGI-Kontextmenü „Schnellleiste ein / aus“ (`ToggleQuickBar`).
+    * `IsoMapView.QuickBar.cs`: `MapShown`, `ApplyChanges` (ein Undo-Schritt), `RaiseAreaLandOnly`, `SelectSameInArea`. Sonst werden vorhandene Funktionen genutzt (MoveSelection, CopySelection, BeginPaste, DeleteSelection, RaiseArea …).
+    * `WfCorrection`: `Snapshot` (Bereich + 1 Rand), `Learn` (Vergleich vorher/nachher, relevante IDs = geänderte Statics, Abstimmung je Lage), `Plan` (StaticChange/LandChange).
+      * Genaue Lage: `Boden/4|Wasser-Maske|id@relZ`. Grobe Lage: `~W/L|Maske|ids`. Erst genau, dann grob.
+    * Test: 10 Tiles von Hand (17a8 → 17a5, Land −1) → ganze Karte 825 Tiles, 17a8 von 872 auf 37.
+    * Besitzer: das helle Flachwasser der Galerie sind dieselben Statics, nur transparent gezeichnet (kein eigenes Grafik-Set).
+
 ## Offen / als Nächstes
 
+* WorldForge 66 testen lassen: Schnellleiste verschieben und neu starten (Lage gemerkt?), Korrektur-Muster an einer echten Küste lernen und um eine Insel anwenden. Werden zu viele oder zu wenige Kacheln angepasst?
+
+* WorldForge 63: Besitzer soll 'Selbsttest' drücken und das ZIP schicken (Bilder der CGI-Ansicht mit seinen Grafiken + bericht.txt + stellen_raster.txt + Galerie-Bilder).
 * WorldForge 62 testen lassen: Welt neu übernehmen, CGI bauen, Küste ohne Braun / Zacken? Fehler per Rechtsklick markieren und die Datei <karte>.worldforge-fehler.txt schicken lassen.
 * WorldForge 61 testen lassen: Karte NEU aus WorldForge übernehmen (sonst fehlen die Dateien .worldforge.txt / -kueste.txt), CGI bauen, Bericht <karte>.worldforge-pruefung.txt schicken lassen.
 * WorldForge 60 testen lassen: keine Wasser-Flecken am Strand, Schnee-Inseln ohne Gras-Ring, Berge ohne schwarze Streifen, Küsten-Art 'Galerie', kein UNUSED (Platzhalter-Erkennung).

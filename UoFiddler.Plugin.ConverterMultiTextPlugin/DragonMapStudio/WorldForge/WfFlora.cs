@@ -254,7 +254,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                             break;
                         }
                     }
-                    if (!match || !WfValid.Static((ushort)id))
+                    if (!match || !WfValid.Static((ushort)id) || LooksLikeFloor(id))
                     {
                         continue;
                     }
@@ -274,6 +274,20 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
                 NameCache[names] = list;
                 return list;
+            }
+        }
+
+        /// <summary>A static whose picture is a full ground diamond (44 px wide, at most 44 high) – a floor piece, not a plant / stone.</summary>
+        private static bool LooksLikeFloor(int id)
+        {
+            try
+            {
+                System.Drawing.Bitmap b = UoArtCache.Static(id, 0);
+                return b != null && b.Width >= 42 && b.Width <= 46 && b.Height <= 46;
+            }
+            catch (Exception)
+            {
+                return false;
             }
         }
 

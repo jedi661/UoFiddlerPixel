@@ -65,6 +65,15 @@ GRUNDLAGE (Reiter 'Welt & Phasen')
  Aktuelle Karte  die in Dragon Map Studio offene Karte (Farben → Gelände; unbekannte Farben bleiben).
                  Flüsse, Städte, Wege, Bewuchs und Höhlen kommen darauf – das eigene Gemalte bleibt.
 
+SCHNELLLEISTE UND KORREKTUR-MUSTER (seit WorldForge 66)
+ WorldForge ▸ Schnellleiste (CGI) ein / aus, oder Rechtsklick in der CGI-Ansicht. Das Fenster ist frei verschiebbar,
+ Lage und Größe bleiben gemerkt. Knöpfe: Z ±1 / ±5, Kopieren, Einfügen, Löschen, Kopie → / ↓, Gleiche im Bereich,
+ Statics ein/aus, Land ±1 (mit Statics), Nur Land ±1, Auswählen, Bereich, Zurück / Wieder.
+ Korrektur-Muster: Bereich markieren ▸ '1 Vorher merken' ▸ von Hand korrigieren ▸ '2 Korrektur lernen' (Name) ▸
+ Muster wählen ▸ 'Auf Bereich anwenden' (z. B. um eine Insel) oder 'Auf ganze Karte'. Wo dieselbe Lage vorkommt
+ (Wasser-Richtungen + dieselben Statics), wird genauso geändert. Nur die beim Lernen geänderten Statics werden angefasst.
+ Gespeichert in WorldForge\Korrekturen\*.wfkorrektur.json. Jede Anwendung ist ein Rückgängig-Schritt.
+
 KÜSTEN (seit WorldForge 59: wie das Coastline-Werkzeug von CentrED#)
  Jede Land-Kachel am Wasser (Strandrand) bekommt ein Wasser-Static auf Z −5: Kante 179d–17ac je nach Richtung des
  Wassers, sonst 1797–179c. Die Kachel wird nach Richtung abgesenkt (−15 / −9 / −5 / −3), der Sand scheint durch und
@@ -78,6 +87,11 @@ KÜSTEN-ART 'GALERIE' (seit 60): erst ein Flachwasser-Band vor dem Sandstrand (S
  Rand), dann die Küstenlinie wie CentrED am Strandrand. Findet WorldForge in der TileData Flachwasser-Grafiken (Name mit
  'shallow'), nimmt es diese – das helle Flachwasser der Galerie braucht solche Grafiken (dort 3cae–3cb1; die fehlen in
  manchen Clients und erscheinen dann als UNUSED – solche IDs werden erkannt und nie gesetzt).
+
+SELBSTTEST (Knopf 'Selbsttest (Bilder + Bericht)')
+ Baut typische Stellen (Küsten in 8 Richtungen, Landzunge, Bucht, Schnee-Küste, Mündung, Stadt, Berg) mit dem Compiler,
+ prüft sie, macht Bilder der CGI-Ansicht mit deinen Client-Grafiken, lädt Galerie-Bilder zum Vergleich und packt alles in
+ WorldForge/Pruefung/<Datum_Zeit>.zip – dieses ZIP zum Auswerten schicken.
 
 KORREKTUR-LAUF (wie im Video: noch einmal über die Karte)
  Am Ende geht WorldForge mit der Dragon-Reparatur über die ganze Welt: Einzel-Tiles / 1-Tile-Streifen, Gruppen ohne

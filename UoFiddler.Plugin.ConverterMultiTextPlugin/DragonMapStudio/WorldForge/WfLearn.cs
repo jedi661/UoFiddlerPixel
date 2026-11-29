@@ -722,6 +722,30 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
             }
 
+            // coast water statics on the land edge (1797–17b2 and anything wet) are coast, not plants
+            foreach (var kv in perTile)
+            {
+                kv.Value.RemoveAll(st =>
+                {
+                    if (st.Id >= 0x1797 && st.Id <= 0x17B2)
+                    {
+                        return true;
+                    }
+                    try
+                    {
+                        return UoArtCache.ItemIsWet(st.Id);
+                    }
+                    catch (Exception)
+                    {
+                        return false;
+                    }
+                });
+            }
+            foreach (int key in perTile.Where(kv => kv.Value.Count == 0).Select(kv => kv.Key).ToList())
+            {
+                perTile.Remove(key);
+            }
+
             // tiles near towns / buildings: many statics around → skip
             var busy = new bool[n];
             foreach (var kv in perTile)
@@ -788,11 +812,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             for (int t = 0; t < WfTerrainInfo.Count; t++)
             {
-                if (count[t] < 200 || planted[t] == 0 || patterns[t] == null)
+                if (count[t] < Math.Min(200, Math.Max(20, n / 50)) || planted[t] == 0 || patterns[t] == null)
                 {
                     continue;
                 }
-                var top = patterns[t].Where(kv => kv.Value >= 2).OrderByDescending(kv => kv.Value).Take(maxPatterns).ToList();
+                var top = patterns[t].Where(kv => kv.Value >= (n < 40000 ? 1 : 2)).OrderByDescending(kv => kv.Value).Take(maxPatterns).ToList();
                 if (top.Count == 0)
                 {
                     continue;

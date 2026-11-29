@@ -413,6 +413,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DisplayName("Bewuchs-Flecken (Tiles)"), Description("Größe der Wald- und Lichtungs-Flecken.")] public int PatchSize { get; set; } = 70;
         [DisplayName("Wasserhöhe (Z)")] public int WaterAltitude { get; set; } = -5;
         [DisplayName("Norden kalt"), Description("Für Thema 'Automatisch': Norden kalt, Süden warm.")] public bool NorthCold { get; set; } = true;
+        [DisplayName("Küste glätten (Tiles)"), Description("Glättet die Küstenlinie wie in der Galerie (große, ruhige Bögen): Radius des Filters, 0 = aus. Kleine Landfetzen und Wasserlöcher verschwinden.")]
+        public int CoastSmooth { get; set; } = 3;
         [DisplayName("Einzel-Tiles entfernen"), Description("Glättet die Gelände-Klassen (keine 1-Tile-Flecken, weniger harte Übergänge).")] public bool CleanUp { get; set; } = true;
         [DisplayName("Genaue Höhen"), Description("Weicht die Höhe eines Tiles um 2 oder mehr von der Höhe seiner Dragon-Farbe ab, kommt sie in die Höhen-Ebene (der Compiler setzt sie genau). Wichtig für geladene UO-Karten und Gebirge.")]
         public bool ExactHeights { get; set; } = true;
@@ -533,7 +535,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             new WfFloraRule { Terrain = WfTerrain.Snow, ItemFile = "snowmeadow.txt", Density = 0.04, Clustering = 0.5, Spacing = 0 },
             new WfFloraRule { Terrain = WfTerrain.Lava, ItemFile = "lavarand.txt", Density = 0.03, Clustering = 0.3, Spacing = 0 },
             new WfFloraRule { Terrain = WfTerrain.Clearcut, ItemFile = "clearcut.txt", Density = 0.05, Clustering = 0.5, Spacing = 0 },
-            new WfFloraRule { Terrain = WfTerrain.Beach, Names = "driftwood;drift wood;shell;seashell;dry grass;dead grass;beach grass;rock;rocks;pebble", Density = 0.045, Clustering = 0.4, Spacing = 0 },
+            new WfFloraRule { Terrain = WfTerrain.Beach, Names = "driftwood;drift wood;shell;seashell;dry grass;dead grass;beach grass;boulder;pebble", Density = 0.045, Clustering = 0.4, Spacing = 0 },
             new WfFloraRule { Terrain = WfTerrain.Shelf, Names = "seaweed;kelp;coral;sea weed", Density = 0.035, Clustering = 0.7, Spacing = 0, FixedZ = -5 }
         };
 

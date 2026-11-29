@@ -12,6 +12,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -30,6 +31,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 var item = new ToolStripMenuItem(L.T("&WorldForge"));
                 item.DropDownItems.Add(L.T("WorldForge öffnen …"), null, (s, e) => OpenWorldForge());
+                item.DropDownItems.Add(L.T("Schnellleiste (CGI) ein / aus"), null, (s, e) => ToggleQuickBar());
                 item.DropDownItems.Add(L.T("Fehler-Datei der Karte öffnen"), null, (s, e) => OpenWorldForgeErrorFile());
                 item.DropDownItems.Add(L.T("Fehler-Datei der Karte leeren"), null, (s, e) =>
                 {
@@ -45,6 +47,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                         "WorldForge", MessageBoxButtons.OK, MessageBoxIcon.Information));
                 int at = menuStrip.Items.IndexOf(mnuHelp);
                 menuStrip.Items.Insert(at < 0 ? menuStrip.Items.Count : at, item);
+                if (WfQuickBar.WasVisible())
+                {
+                    BeginInvoke(new Action(ToggleQuickBar));
+                }
             }
             catch (Exception ex)
             {
@@ -114,6 +120,147 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
 
         /// <summary>Saves the world next to the project (map + statics layer) and opens it in the editor.</summary>
         private static string PlanPath(string mapFile) => mapFile + ".worldforge-kueste.txt";
+
+        private WfQuickBar _quickBar;
+
+        /// <summary>Shows / hides the quick bar of the CGI view (a small window that can be placed anywhere).</summary>
+        private void ToggleQuickBar()
+        {
+            if (_quickBar == null || _quickBar.IsDisposed)
+            {
+                _quickBar = new WfQuickBar(isoView, SelectCgiTool, Log);
+                _quickBar.Show(this);
+                return;
+            }
+            if (_quickBar.Visible)
+            {
+                _quickBar.Hide();
+            }
+            else
+            {
+                _quickBar.Show(this);
+                _quickBar.Activate();
+            }
+        }
+
+        private string AskWorldForgeName(string title, string value)
+        {
+            using (var f = new Form { Text = title, Width = 460, Height = 140, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false })
+            {
+                var box = new TextBox { Text = value, Left = 10, Top = 14, Width = 425 };
+                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Left = 280, Top = 50, Width = 75 };
+                var cancel = new Button { Text = L.T("Abbrechen"), DialogResult = DialogResult.Cancel, Left = 360, Top = 50, Width = 75 };
+                f.Controls.AddRange(new Control[] { box, ok, cancel });
+                f.AcceptButton = ok;
+                f.CancelButton = cancel;
+                return f.ShowDialog(this) == DialogResult.OK ? box.Text.Trim() : null;
+            }
+        }
+
+        /// <summary>The marked CGI area (edited by hand) as a WorldForge world: colours of the colour map, heights and statics of the CGI map.</summary>
+        private WfWorld CgiAreaToWorld(Rectangle r, out IndexedMap colours)
+        {
+            colours = null;
+            r = Rectangle.Intersect(r, new Rectangle(0, 0, _cgiMap.Width, _cgiMap.Height));
+            if (r.Width < 4 || r.Height < 4)
+            {
+                return null;
+            }
+            if (_map != null && _cgiFromEditor && _map.Width == _cgiMap.Width && _map.Height == _cgiMap.Height)
+            {
+                colours = _map.Crop(r);
+            }
+            else
+            {
+                // CGI map without a colour map (loaded MUL): colours from the land tiles
+                ushort[] tiles = new ushort[r.Width * r.Height];
+                sbyte[] zs = new sbyte[r.Width * r.Height];
+                for (int y = 0; y < r.Height; y++)
+                {
+                    for (int x = 0; x < r.Width; x++)
+                    {
+                        tiles[y * r.Width + x] = _cgiMap.LandId(r.X + x, r.Y + y);
+                        zs[y * r.Width + x] = (sbyte)_cgiMap.LandZ(r.X + x, r.Y + y);
+                    }
+                }
+                colours = MapToBitmapConverter.Convert(_rules, tiles, zs, r.Width, r.Height, (ushort)Math.Max(0, _rules.NearestIndex(0, 0)), out _, null, System.Threading.CancellationToken.None);
+            }
+            var p = new WfProject();
+            var w = new WfWorld(r.Width, r.Height, 1);
+            WfGround.FromColorMap(p, w, colours, _rules);
+            for (int y = 0; y < r.Height; y++)
+            {
+                for (int x = 0; x < r.Width; x++)
+                {
+                    w.Alt[y * r.Width + x] = _cgiMap.LandZ(r.X + x, r.Y + y);
+                    foreach (StaticItem s in _cgiMap.StaticsAt(r.X + x, r.Y + y))
+                    {
+                        w.Statics.Add(new LayerStatic { X = x, Y = y, Dz = s.Z, Absolute = true, Id = s.Id, Hue = s.Hue });
+                    }
+                }
+            }
+            // keep the exact colours (the template places them as they are)
+            w.Original = (ushort[])colours.Pixels.Clone();
+            return w;
+        }
+
+        /// <summary>CGI area → WorldForge template (*.wftemplate.json): place it in WorldForge worlds (right click ▸ Hier hinzufügen ▸ Vorlage).</summary>
+        private void SaveAreaAsWorldForgeTemplate(Rectangle area)
+        {
+            if (_cgiMap == null)
+            {
+                return;
+            }
+            string name = AskWorldForgeName(L.T("WorldForge-Vorlage: Name (z. B. 'Küste Sandbucht', 'Dschungel dicht', 'Hafen')"), "Muster " + area.X + "_" + area.Y);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return;
+            }
+            WfWorld w = CgiAreaToWorld(area, out IndexedMap colours);
+            if (w == null)
+            {
+                return;
+            }
+            WfTemplate t = WfTemplate.FromWorld(w, new Rectangle(0, 0, w.Width, w.Height), name);
+            // the template keeps the hand-made colours exactly (terrain 'Keep' = colour as it is)
+            for (int k = 0; k < t.Terrain.Length; k++)
+            {
+                if (t.Terrain[k] != (byte)WfTerrain.DeepWater)
+                {
+                    t.Terrain[k] = (byte)WfTerrain.Keep;
+                }
+            }
+            t.Source = (_map?.FilePath ?? "CGI") + $" {area}";
+            string path = t.Save();
+            Log($"WorldForge-Vorlage gespeichert: {path} ({t.Width}×{t.Height}, {t.Statics.Count:N0} Statics). In WorldForge: Rechtsklick ▸ Hier hinzufügen ▸ Vorlage.");
+        }
+
+        /// <summary>CGI area → WorldForge style (plants per terrain with density / groves, coast profile, water statics).</summary>
+        private void LearnWorldForgeStyleFromArea(Rectangle area)
+        {
+            if (_cgiMap == null)
+            {
+                return;
+            }
+            string name = AskWorldForgeName(L.T("WorldForge-Stil: Name (z. B. 'Dschungel wie Galerie')"), "Stil " + area.X + "_" + area.Y);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return;
+            }
+            WfWorld w = CgiAreaToWorld(area, out _);
+            if (w == null)
+            {
+                return;
+            }
+            WfStyle style = WfLearn.Learn(w, name);
+            style.Source = (_map?.FilePath ?? "CGI") + $" {area}";
+            string path = style.Save();
+            Log($"WorldForge-Stil gespeichert: {path} – {style.Flora.Count} Pflanzen-Regeln. In WorldForge: Extras ▸ Stil anwenden.");
+            foreach (string line in style.Report)
+            {
+                Log("  " + line);
+            }
+        }
 
         /// <summary>Text file with the error markers of the open map (or of the settings folder without a map file).</summary>
         private string ErrorPath()

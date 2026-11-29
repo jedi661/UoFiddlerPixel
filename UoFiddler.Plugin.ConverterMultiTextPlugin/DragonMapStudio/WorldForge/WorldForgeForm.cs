@@ -13,8 +13,10 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -130,6 +132,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             extras.DropDownItems.Add("Vorschau als PNG speichern …", null, (s, e) => SavePreviewPng());
             extras.DropDownItems.Add("Farbkarte (BMP/PNG) + Statics-Ebene speichern …", null, (s, e) => ExportFiles());
             tool.Items.Add(extras);
+            tool.Items.Add(new ToolStripButton("Selbsttest (Bilder + Bericht)", null, (s, e) => RunSelfCheck())
+            {
+                ToolTipText = "Baut typische Stellen (Küsten in 8 Richtungen, Mündung, Stadt, Berg) mit dem Compiler, prüft sie, macht Bilder der CGI-Ansicht, " +
+                              "lädt Galerie-Bilder zum Vergleich und packt alles in ein ZIP zum Schicken."
+            });
             tool.Items.Add(new ToolStripButton("Hilfe (F1)", null, (s, e) => ShowHelp()));
 
             // left: elements + settings
@@ -1037,6 +1044,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
                 _world = t.Result.w;
                 _worldMap = t.Result.map;
+                _layerCache = null;
                 _worldIsFull = full;
                 UpdateTakeButtons();
                 RenderWorld();
@@ -1156,7 +1164,36 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
         }
 
-        /// <summary>Builds the selected part of the built world with the real compiler and shows it in a CGI window (with error markers).</summary>
+        /// <summary>A cut-out of the built world (whole 8×8 blocks, at most <paramref name="max"/>²) built with the real compiler.</summary>
+        private async Task<(MapData data, Rectangle crop, BuildOptions options, StaticsLayer layer, List<string> log)> BuildCutAsync(Rectangle r, int max)
+        {
+            r = Rectangle.Intersect(r, new Rectangle(0, 0, _world.Width, _world.Height));
+            int x0 = Math.Max(0, r.X / 8 * 8), y0 = Math.Max(0, r.Y / 8 * 8);
+            int w = Math.Min(max, (r.Right - x0 + 7) / 8 * 8), h = Math.Min(max, (r.Bottom - y0 + 7) / 8 * 8);
+            var crop = Rectangle.Intersect(new Rectangle(x0, y0, w, h), new Rectangle(0, 0, _world.Width, _world.Height));
+            crop.Width -= crop.Width % 8;
+            crop.Height -= crop.Height % 8;
+            DragonRuleSet rules = _rules();
+            StaticsLayer layer = _layerCache ??= WfForge.ToLayer(_world, _worldMap, rules, _project);
+            IndexedMap part = _worldMap.Crop(crop);
+            var o = new BuildOptions { WriteReport = false };
+            AdjustBuild(o);
+            o.ExtraStatics = layer.Items.Where(s => crop.Contains(s.X, s.Y)).Select(s => { s.X -= crop.X; s.Y -= crop.Y; return s; }).ToList();
+            o.ExtraHeights = new Dictionary<int, (sbyte z, ushort colour)>();
+            foreach (var kv in layer.Heights)
+            {
+                if (crop.Contains(kv.Key.x, kv.Key.y))
+                {
+                    o.ExtraHeights[(kv.Key.y - crop.Y) * crop.Width + kv.Key.x - crop.X] = kv.Value;
+                }
+            }
+            var log = new List<string>();
+            MapData data = await Task.Run(() => new DragonCompiler(rules, o, line => { lock (log) { log.Add(line); } }).BuildInMemory(part, null, CancellationToken.None));
+            return (data, crop, o, layer, log);
+        }
+
+        private StaticsLayer _layerCache;
+
         /// <summary>The WorldForge world of the selection as text (terrain, height, statics) to the error file + clipboard.</summary>
         private void ExportAreaText(Rectangle r)
         {
@@ -1172,63 +1209,163 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             Log("Text-Auswertung gespeichert: " + WfCgiForm.ErrorFile + " (auch in der Zwischenablage).");
         }
 
-        private void ShowCgi(Rectangle r)
+        private Dictionary<(int x, int y), (int z, int id)> PlanDictionary()
+        {
+            var plan = new Dictionary<(int x, int y), (int z, int id)>();
+            foreach (int[] a in CoastPlan())
+            {
+                plan[(a[0], a[1])] = (a[2], a[3]);
+            }
+            return plan;
+        }
+
+        /// <summary>Builds the selected part of the built world with the real compiler and shows it in a CGI window (with error markers).</summary>
+        private async void ShowCgi(Rectangle r)
         {
             if (!_worldIsFull || _world == null || _worldMap == null)
             {
                 MessageBox.Show(this, "Zuerst die Welt bauen (F6) – die CGI-Ansicht zeigt die gebaute Welt mit allen Statics.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            r = Rectangle.Intersect(r, new Rectangle(0, 0, _world.Width, _world.Height));
-            if (r.Width < 8 || r.Height < 8)
+            SetStatus($"CGI-Ausschnitt wird gebaut …");
+            try
             {
-                return;
-            }
-            // whole 8×8 blocks, at most 512×512
-            int x0 = r.X / 8 * 8, y0 = r.Y / 8 * 8;
-            int w = Math.Min(512, (r.Right - x0 + 7) / 8 * 8), h = Math.Min(512, (r.Bottom - y0 + 7) / 8 * 8);
-            var crop = Rectangle.Intersect(new Rectangle(x0, y0, w, h), new Rectangle(0, 0, _world.Width, _world.Height));
-            DragonRuleSet rules = _rules();
-            StaticsLayer layer = WfForge.ToLayer(_world, _worldMap, rules, _project);
-            IndexedMap part = _worldMap.Crop(crop);
-            var o = new BuildOptions { WriteReport = false };
-            AdjustBuild(o);
-            o.ExtraStatics = layer.Items.Where(s => crop.Contains(s.X, s.Y)).Select(s => { s.X -= crop.X; s.Y -= crop.Y; return s; }).ToList();
-            o.ExtraHeights = new Dictionary<int, (sbyte z, ushort colour)>();
-            foreach (var kv in layer.Heights)
-            {
-                if (crop.Contains(kv.Key.x, kv.Key.y))
-                {
-                    o.ExtraHeights[(kv.Key.y - crop.Y) * crop.Width + kv.Key.x - crop.X] = kv.Value;
-                }
-            }
-            var plan = new Dictionary<(int x, int y), (int z, int id)>();
-            foreach (int[] a in CoastPlan())
-            {
-                plan[(a[0], a[1])] = (a[2], a[3]);
-            }
-            SetStatus($"CGI-Ausschnitt {crop} wird gebaut …");
-            var compileLog = new List<string>();
-            Task.Run(() => new DragonCompiler(rules, o, line => { lock (compileLog) { compileLog.Add(line); } }).BuildInMemory(part, null, CancellationToken.None)).ContinueWith(t =>
-            {
-                if (IsDisposed)
-                {
-                    return;
-                }
-                if (t.Exception != null)
-                {
-                    SetStatus("CGI-Ausschnitt: " + (t.Exception.InnerException ?? t.Exception).Message);
-                    return;
-                }
-                foreach (string line in compileLog)
+                var cut = await BuildCutAsync(r, 512);
+                foreach (string line in cut.log)
                 {
                     Log("  Compiler: " + line);
                 }
-                var win = new WfCgiForm(t.Result, crop, _worldMap, rules, layer, plan, _world, o, _project.Name);
+                var win = new WfCgiForm(cut.data, cut.crop, _worldMap, _rules(), cut.layer, PlanDictionary(), _world, cut.options, _project.Name);
                 win.Show(this);
-                SetStatus($"CGI-Ausschnitt {crop.Width}×{crop.Height} bei {crop.X},{crop.Y} gebaut – Rechtsklick in der Ansicht: Fehler markieren.");
-            }, TaskScheduler.FromCurrentSynchronizationContext());
+                SetStatus($"CGI-Ausschnitt {cut.crop.Width}×{cut.crop.Height} bei {cut.crop.X},{cut.crop.Y} gebaut – Rechtsklick in der Ansicht: Fehler markieren.");
+            }
+            catch (Exception ex)
+            {
+                SetStatus("CGI-Ausschnitt: " + ex.Message);
+            }
         }
+
+        /// <summary>
+        /// Self test: typical spots built with the real compiler, checked, rendered with the client art (PNG), gallery pictures to compare,
+        /// report + everything in a ZIP (to send).
+        /// </summary>
+        private async void RunSelfCheck()
+        {
+            if (_busy)
+            {
+                return;
+            }
+            DragonRuleSet rules = _rules();
+            if (rules == null)
+            {
+                return;
+            }
+            try
+            {
+                if (!_worldIsFull || _world == null || _worldMap == null)
+                {
+                    SetStatus("Selbsttest: Welt wird gebaut …");
+                    WfProject p = _project.Clone();
+                    IndexedMap studio = p.Base == WfBase.StudioMap ? _studioMap() : null;
+                    WfPhases phases = _enabledPhases | WfPhases.Ground;
+                    var result = await Task.Run(() =>
+                    {
+                        WfWorld w = WfForge.Build(p, rules, studio, 1, phases, null, CancellationToken.None);
+                        return (w, WfForge.ToColorMap(p, w, rules));
+                    });
+                    _world = result.w;
+                    _worldMap = result.Item2;
+                    _worldIsFull = true;
+                    _layerCache = null;
+                    UpdateTakeButtons();
+                    RenderWorld();
+                }
+                _layerCache = null;
+                string folder = Path.Combine(WfProject.Folder, "Pruefung", DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+                Directory.CreateDirectory(folder);
+                var report = new List<string>
+                {
+                    $"WorldForge – Selbsttest {DateTime.Now:yyyy-MM-dd HH:mm}  Projekt '{_project.Name}' {_world.Width}×{_world.Height} Seed {_project.Seed}",
+                    $"Küsten-Art {_project.Water.CoastMode}, Absenken {_project.Water.CoastDepth}, Dragon-Ufer-Kacheln {_project.Water.CoastDragonShoreTiles}, Wasser-Z {_project.Water.CoastWaterZ}, Statics '{_project.Water.ShelfStatics}'",
+                    string.Empty,
+                    "Protokoll der Welt:"
+                };
+                report.AddRange(_world.Log.Select(l => "  " + l));
+                report.Add(string.Empty);
+                report.AddRange(WfSelfCheck.CheckWorld(_world, _worldMap, rules));
+                report.Add(string.Empty);
+                using (Bitmap over = WfForge.Render(_world, WfView.Terrain, rules.GetColors(), _worldMap, 2400))
+                {
+                    over.Save(Path.Combine(folder, "00_uebersicht.png"), ImageFormat.Png);
+                }
+                using (Bitmap over = WfForge.Render(_world, WfView.Terrain, rules.GetColors(), _worldMap, 2400, true))
+                {
+                    over.Save(Path.Combine(folder, "00_uebersicht_korrekturen.png"), ImageFormat.Png);
+                }
+                var plan = PlanDictionary();
+                List<WfSpot> spots = WfSelfCheck.PickSpots(_world, _project.Seed);
+                int n = 0, totalProblems = 0;
+                var text = new StringBuilder();
+                foreach (WfSpot spot in spots)
+                {
+                    n++;
+                    SetStatus($"Selbsttest: {n}/{spots.Count} {spot.Name} …");
+                    var cut = await BuildCutAsync(new Rectangle(spot.X - 32, spot.Y - 32, 64, 64), 64);
+                    double cx = spot.X - cut.crop.X, cy = spot.Y - cut.crop.Y;
+                    string baseName = $"{n:00}_{Safe(spot.Name)}_{spot.X}_{spot.Y}";
+                    try
+                    {
+                        using (Bitmap b = WfSelfCheck.RenderCgi(cut.data, cx, cy, 1100, 750, 0))
+                        {
+                            b.Save(Path.Combine(folder, baseName + "_nah.png"), ImageFormat.Png);
+                        }
+                        using (Bitmap b = WfSelfCheck.RenderCgi(cut.data, cx, cy, 1100, 750, -2))
+                        {
+                            b.Save(Path.Combine(folder, baseName + "_weit.png"), ImageFormat.Png);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        report.Add($"  (Bild {baseName}: {ex.Message})");
+                    }
+                    report.Add($"{n:00} {spot.Name} bei {spot.X},{spot.Y}  (Ausschnitt {cut.crop})");
+                    report.AddRange(WfSelfCheck.CheckCut(cut.data, cut.crop, plan, _world, rules, out int problems));
+                    totalProblems += problems;
+                    text.Append(WfInspect.Describe(spot.Name, (int)cx, (int)cy, 6, cut.data, _worldMap, rules, cut.layer, plan, _world, cut.options,
+                        $"Selbsttest {_project.Name}", (cut.crop.X, cut.crop.Y)));
+                }
+                report.Add(string.Empty);
+                report.Add($"Probleme an den Stellen gesamt: {totalProblems:N0}");
+                SetStatus("Selbsttest: Galerie-Bilder zum Vergleich …");
+                var galleryErrors = new List<string>();
+                List<string> gallery = await WfSelfCheck.FetchGallery(folder, CancellationToken.None, galleryErrors);
+                report.Add(gallery.Count > 0 ? $"Galerie-Vergleich: {gallery.Count} Bilder (galerie_*.png)" : "Galerie-Vergleich: keine Bilder – " + string.Join(" | ", galleryErrors));
+                File.WriteAllLines(Path.Combine(folder, "bericht.txt"), report);
+                File.WriteAllText(Path.Combine(folder, "stellen_raster.txt"), text.ToString());
+                string zip = WfSelfCheck.Pack(folder);
+                Log($"=== Selbsttest fertig: {spots.Count} Stellen, {totalProblems:N0} Probleme – Paket: {zip} ===");
+                foreach (string line in report.Skip(report.Count - spots.Count * 2 - 4))
+                {
+                    Log(line);
+                }
+                SetStatus("Selbsttest fertig – Paket: " + zip);
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = folder, UseShellExecute = true });
+                }
+                catch (Exception)
+                {
+                    // no explorer
+                }
+            }
+            catch (Exception ex)
+            {
+                SetStatus("Selbsttest: " + ex.Message);
+                Log("Selbsttest: Fehler – " + ex);
+            }
+        }
+
+        private static string Safe(string s) => string.Concat(s.Select(c => char.IsLetterOrDigit(c) ? c : '_'));
 
         // ================================================================== extras
 
