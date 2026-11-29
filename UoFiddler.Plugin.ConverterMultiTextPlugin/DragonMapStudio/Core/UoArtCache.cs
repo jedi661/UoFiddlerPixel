@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Linq;
 using Ultima;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
@@ -51,9 +52,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             }
             lock (_lock)
             {
-                foreach (Bitmap b in _static.Values)
+                // only our own hued copies: the uncoloured statics ARE the bitmaps of the Ultima art cache (shared, never dispose them)
+                foreach (var kv in _static)
                 {
-                    b?.Dispose();
+                    if ((kv.Key & 0x3FFF) != 0)
+                    {
+                        kv.Value?.Dispose();
+                    }
                 }
                 _land.Clear();
                 _texture.Clear();
@@ -122,6 +127,27 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     _texture[landId] = b;
                 }
                 return b;
+            }
+        }
+
+        /// <summary>Forgets the cached pictures of these item ids (e.g. after a new see-through copy) – the rest stays.</summary>
+        public static void Forget(params int[] ids)
+        {
+            lock (_lock)
+            {
+                var set = new HashSet<int>(ids);
+                foreach (long key in _static.Keys.Where(k => set.Contains((int)(k >> 16))).ToList())
+                {
+                    if ((key & 0x3FFF) != 0)
+                    {
+                        _static[key]?.Dispose();
+                    }
+                    _static.Remove(key);
+                }
+            }
+            lock (_flatStatic)
+            {
+                _flatStatic.Clear();
             }
         }
 

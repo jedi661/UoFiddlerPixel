@@ -71,6 +71,152 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 77“: Wasser umschalten, Absturz behoben
+
+* **Wasser umschalten** (Schnellleiste, Zeile Statics):
+  * Ein Klick macht **alle Wasser-Statics** der Auswahl (gezeichnete Region / Bereich, sonst ganze Karte) durchsichtig. Ein zweiter Klick macht sie wieder deckend. Es ist ein Rückgängig-Schritt.
+  * Fehlende durchsichtige Kopien werden im Speicher angelegt, und die CGI-Ansicht zeigt das sofort, ohne vorher zu speichern.
+  * Nur für den Client danach „Grafiken speichern“ (art + tiledata) und die Karte speichern.
+* „Wasser durchsichtig zeigen“ bleibt die reine Ansicht: Es ändert nichts an der Karte.
+* **Absturz behoben** (`ArgumentException: Parameter is not valid` in `IsoMapView.RenderScene`):
+  * Beim Anlegen einer durchsichtigen Kopie wurde der ganze Bild-Cache geleert und dabei auch die Original-Bilder aus dem Art-Speicher von UO Fiddler freigegeben. Die CGI-Ansicht zeichnete danach ein freigegebenes Bild.
+  * Jetzt gibt der Cache nur seine eigenen eingefärbten Kopien frei, und eine neue Kopie vergisst nur die Bilder ihrer eigenen IDs (`UoArtCache.Forget`).
+
+## Neu in „WorldForge 76“: Licht in der CGI-Ansicht wie CentrED#
+
+Nachgebaut aus CentrED# (`CentrED/Map/LandObject.cs`, `Renderer/Shaders/MapEffect.fx`, `Lights/LightsManager.cs`), das die Karte wie der Client zeigt:
+* **Licht je Ecke:** Jede der 4 Ecken einer Kachel bekommt eine Normale aus den 4 Nachbarhöhen dieser Ecke. Das Licht verläuft weich über die Kachel; CentrED# rechnet es je Pixel, hier ein Verlauf über die Kachel.
+* **Richtung und Stärke** wie im Shader: Licht von Süden und oben (0, 1, 1), Faktor = Basis + 0,5 · (Basis − 0,854).
+  * Flache Textur: 0,85.
+  * Hang zum Licht (Land im Norden, fällt nach Süden): bis 1,07.
+  * Hang vom Licht weg (Land im Süden): bis 0,34.
+* **Nur Texturen bekommen Licht.** Das Kachelbild (Art) hat sein Licht eingebacken, wie in CentrED#.
+* **Zwei Normalen-Modelle** wie in CentrED# (Optionen ▸ Licht ▸ „ClassicUO Terrain Lighting“): Original-Client (ab Werk) und ClassicUO.
+* **Lichtstärke** 0–30 wie CentrED# „Light Level“ (30 = Tag).
+* Schnellleiste, Zeile Textur / Land: **„Licht“** (Original-Client / ClassicUO / aus) und **„Lichtstärke“**. „Immer Textur“ entspricht CentrED# „Prefer Texture Map for land tiles“. Das alles gilt nur für die Ansicht.
+* Wann eine Kachel als Textur gezeichnet wird, war schon wie in CentrED# / ClassicUO: sobald sie gestreckt ist oder eine Ecken-Normale nicht flach ist (12 Nachbarhöhen). Wasser ohne Textur bleibt flach.
+
+## Neu in „WorldForge 75“: schneller, Licht und Texturen in der CGI-Ansicht, Textur ersetzen
+
+* **Schneller:** Die Küsten-Prüfung nach dem CGI-Bau brauchte bei einer Welt 1536² **64 s** und lief vor der Anzeige.
+  * Jetzt braucht sie etwa 7 s und läuft **im Hintergrund**. Die CGI-Ansicht ist sofort da, das Ergebnis kommt danach ins Protokoll.
+  * Die Statics werden einmal je Bereich eingelesen statt je Kachel gesucht. Die Eigenschaften je ID (nass, Deko, durchsichtige Kopie) werden zwischengespeichert. Vorher wurde für jedes der 1,7 Mio Wasser-Items die Liste der durchsichtigen Kopien durchsucht.
+  * Der Compiler selbst baut die ganze Küste in rund 3 s (1536², 1,9 Mio Statics).
+* **Warum die Küste wie ein Schachbrett aussah (und die hellen Streifen):**
+  * Die CGI-Ansicht zeichnet wie ClassicUO. Eine ganz flache Kachel bekommt ihr **Kachelbild** (Art). Sobald eine der 12 Höhen ringsum abweicht, bekommt sie die **Textur** (texmaps), und Kachelbild und Textur sehen verschieden aus. Am Strand mit Höhen 0 / 1 / 2 wechseln sich beide ab.
+  * Schräge Kacheln bekommen **Licht** nach ihrer Neigung. Die Uferkachel von Land-Höhe auf −15 ist steil und zum Licht geneigt, daher hell. Tiefer gesetzt wird sie dunkler.
+* **Schnellleiste (Textur / Land):**
+  * **„Licht an Hängen“** (ein / aus) und **„Immer Textur“** (auch flache Kacheln mit Textur, also ein einheitliches Bild). Beide gelten nur für die Ansicht; der Client zeichnet weiter wie ClassicUO.
+  * **„Textur ersetzen“:** Kacheln (z. B. alle Sand-Varianten) gegen die aktuelle Textur tauschen, in der Auswahl oder auf der ganzen Karte. Vorgeschlagen werden die Varianten mit demselben Namen wie die aktuelle Textur.
+* Den Meeresboden einheitlich machen: im Küsten-Stil **„Texturen je Reihe“** auf eine ID setzen, z. B. `0016`.
+
+## Neu in „WorldForge 74“: Ring-Profile (Küsten-Keil, Berg-Ringe), OSI-Original, Regionen
+
+* **Ring-Profile** (`Core/RingProfile.cs`, Dateien `DragonData/Ringprofile/*.txt`, Anleitung dort in `LIESMICH.md`): Höhen in Ringen um eine Kante, alles relativ.
+  * **Küste – Land:** Ringe vom Wasser ins Land. Die Küste fällt wie ein Keil zum Meer ab, Ring 1 am Wasser am tiefsten.
+  * **Küste – Meer:** Meeresboden in Stufen.
+  * **Region:** Ringe vom Rand der gezeichneten Region nach innen, z. B. ein Berg aus der Grashöhe ansteigend.
+  * Was du festlegst: Anzahl Ringe + Stufe je Ring oder Höhen je Ring (`-8 -6 -4 -2`, `3x-2`), Reihen je Ring, Bezugshöhe (gemessen oder fest), Setzen / nur senken / nur heben, Statics mitnehmen, nur bestimmte Texturen.
+* **Schnellleiste:**
+  * „Ring-Profil“: wählen, bearbeiten, speichern, Speichern als, auf die Auswahl anwenden.
+  * „Ringe anwenden“: das gewählte Profil auf die Auswahl.
+  * Die Auswahl ist eine **gezeichnete Region** (Lasso / Zauberstab) oder der markierte Bereich. Das gilt jetzt auch für „Küste bauen“ und „Küste prüfen“, also kann man auch einen Küsten-Stil nur in einer Region bauen.
+* **Küsten-Stil ▸ Land-Ringe:** Ein Ring-Profil wird vor der Küste angewendet (Keil). Das gilt für Dragon-Bau, WorldForge und die Schnellleiste. Die Wasserhöhe bleibt dabei auf der Land-Höhe vor dem Keil.
+  * Neuer Stil **OSI-Original**: wie die Original-Karte, Land-Ringe `OSI-Ufer` (−3, −1), 6 Reihen Meeresboden, dann Kartenwasser.
+* **WorldForge:**
+  * Korrektur-Lauf ▸ **Berg-Ringprofil**: Die Berg-Höhen je Ring kommen aus einem Profil (z. B. `Berg-Ringe`).
+  * Ring-Profile stehen in der Automatik-Liste („Bei WorldForge“ = nach jedem Bau).
+* Schmale Landzungen ohne echtes Land werden vor dem Zählen der Meeresboden-Reihen zu Meer. So zählen Bau und Prüfung von derselben Uferlinie.
+* Tests (echter Compiler bzw. Testkarten):
+  * Insel-Keil −8 −6 −4 −2 0.
+  * Küste mit Keil: Wasser bleibt auf −5, Prüfung ohne Fehler.
+  * Berg in gezeichneter Region: 10 → 14 19 25 32 40 48 56.
+  * OSI-Original und Caeri-High im Compiler ohne Fehler, Selbsttest-Ablauf 0 Probleme.
+
+## Neu in „WorldForge 73“: Küsten-Prüfung, Selbsttest mit Küsten, Altlasten entfernt
+
+**Küsten-Prüfung** (`CoastBuilder.Verify`):
+* Sie rechnet die Küste nach dem Stil neu und vergleicht jede Ufer- und Meer-Kachel mit dem, was gebaut ist: Höhe (Ecken-Modell / Meeresboden), Textur, Randstück, Mitte-Item, Anzahl Wasser-Statics.
+* Dazu prüft sie Deko auf der Uferkachel und alte Wasser-Statics unter dem Land.
+* Ergebnis mit Ort je Fehlerart.
+
+Wo sie läuft:
+* **Studio:** Nach jedem CGI-Bau mit Küsten-Stil. Das Protokoll zeigt das Ergebnis, `<karte>.kuesten-pruefung.txt` enthält Orte und ein Raster, und die Fehler sind in der CGI magenta markiert.
+* **Schnellleiste:** „Küste prüfen“ (Bereich oder ganze Karte).
+* **Selbsttest:**
+  * Er wählt jetzt die Küstenstellen selbst aus dem Ufer: 8 Richtungen, Landzunge, Bucht, Schnee-Küste, **Ufer auf Höhe** und Flussmündung. Vorher kam er nur über den Ring der alten CentrED-Küste an Küstenstellen, deshalb fehlten die Küsten im Test.
+  * Jede Stelle wird geprüft, `stellen_raster.txt` enthält das Küsten-Raster (Land-Z / Wasser-Static @ Z).
+
+Altlasten, die gefunden und behoben wurden:
+* **Deko auf der gestreckten Uferkachel** (Steine, Treibholz, Muscheln vom Strand): Sie wird jetzt geräumt, wie bei Caeri. Stege, Brücken, Mauern und Böden bleiben.
+* **Schmale Landzungen ohne echten Land-Nachbarn:** Sie werden ganz zu Meeresboden. Vorher bekamen sie ein Mitte-Item, behielten aber Ufer-Textur und Höhe.
+* **Pfützen aus Dragons Item-Dateien** (Wasser-Statics auf Bodenhöhe, z. B. `jungle.txt`) gelten nicht mehr als Meer. Als Meer zählt nur Wasser über dem Boden.
+* Die alte Plan-Prüfung (CentrED-Küste) läuft mit Küsten-Stil nicht mehr. Eine alte `-kueste.txt` wird beim Übernehmen gelöscht.
+
+Test (echter Compiler):
+* Ganze WorldForge-Welt: 3 706 Uferkacheln und 211 558 Meer-Kacheln, **keine Abweichung**. Drei absichtlich eingebaute Fehler werden gefunden.
+* Selbsttest-Ablauf mit 15 Stellen (13 an der Küste): **0 Probleme**.
+
+**Durchsichtiges Wasser wie bei Caeri:** Schnellleiste ▸ „Wasser-Kopien anlegen“ ▸ „Grafiken speichern“ ▸ Karte neu bauen. Ohne diese Kopien sind 1797–17ac deckend: Der Meeresboden ist nicht zu sehen, und das Wasser wirkt dunkelblau.
+
+## Neu in „WorldForge 72“: Küsten-Baukasten nach UO-Caeri – für Dragon und WorldForge
+
+Die Küste wird jetzt nach der Logik aus Caeris Quellcode gebaut (`B2MRender.cs`: `PickSlot`, `PickItem`, `BuildHeights`). Die Logik ist an der Caeri-Karte nachgeprüft und **relativ zur Land-Höhe**, gilt also auf jeder Z-Ebene.
+Beschreibung und Tabelle: `DragonData/Kuesten/LIESMICH.md`.
+
+* **Neu im Kern:** `Core/CoastBuilder.cs` mit Stil-Dateien `DragonData/Kuesten/*.txt`. Mitgeliefert: `Caeri-High` (ab Werk) und `OSI-Carmen`. Eine neue Küstenform ist eine neue Datei (Schnellleiste ▸ Küsten-Stil ▸ Speichern als …).
+* **Dragon-Compiler:** Neue Einstellung „Küsten-Stil“ (ab Werk Caeri-High).
+  * Sie ersetzt die alte Küste: Küsten-Profil, Dragon-Wasser-Statics und Küste glätten wirken dann nicht mehr mit.
+  * `Dragon (alt)` schaltet die alte Küste wieder ein.
+* **WorldForge:** Küsten-Art „Küsten-Baukasten“ ist Standard, alte Projekte werden beim Laden darauf umgestellt. CentrED-Küste, Schelf und Galerie wirken dann nicht mehr mit.
+  * Der Compiler baut die Küste beim Übernehmen, in der CGI-Ansicht, bei Ausschnitten und im Selbsttest.
+  * Den Stil wählst du unter Wasser ▸ Küsten-Stil.
+* **Schnellleiste:** „Küste bauen“ (Bereich / ganze Karte, schrittweise sichtbar) und „Küsten-Stil“ (wählen, bearbeiten, als neue Form speichern).
+* **Test (echter Compiler, WorldForge-Welt 512²):** 3 738 Uferkacheln, 1 480 Kanten, 1 079 Ecken (296 versetzt auf Z+11), 1 155 Spitzen, 211 526 Meeresboden-Kacheln.
+  * See auf einem Plateau mit Land Z 20: Uferkachel 20 (gestreckt), Meeresboden 5, Wasser 15, versetzte Ecken 26 – dieselbe Logik, nur höher.
+* Die Zuordnung Caeri-IDs ↔ klassische IDs ist geklärt: Die Caeri-Nummern laufen umgekehrt, 13041 + k ↔ 17ac − k.
+* WorldForge-Karten, die vor Version 72 übernommen wurden, bitte **neu übernehmen**. Sonst liegen die alten Küsten-Statics im Statics-Layer noch mit drin.
+
+## Neu in „WorldForge 71“: Caeri-Karte ausgewertet, Voreinstellung „ganzes Meer“
+
+* Die Caeri-Karte des Besitzers ist ausgewertet: `Beispiele/Analyse_Caeri_Karte.md`.
+  * Inhalt: Format von `statics.ext.mul`, Höhen (Land −50, Meeresboden −65, Wasser-Items −55, Eck-Items −44), welches Item bei welcher Land-Lage liegt, Berge.
+* Sieben Beispiel-Ausschnitte als Text: `Kueste/Caeri_Kueste_gerade_LandNord/West/Sued/Ost_01`, `Kueste/Caeri_Kueste_Ecken_Spitzen_01`, `Insel/Caeri_Insel_Kueste_gemischt_01`, `Berg/Caeri_Berg_01`.
+  * Dateien: `hoehen.txt`, `texturen.txt`, `wasser.txt` (Wasser-Item je Kachel) und `statics.txt`.
+* **OSI-Küste, „Meeresboden-Reihen“ = 0:** Das ganze Meer wird Meeresboden (Sand auf −15 mit 44er auf −5), ohne Kartenwasser, wie bei Caeri.
+  * In „OSI-Einstellungen“ gibt es zwei Knöpfe: „OSI (4 Reihen)“ (Carmen) und „Caeri (ganzes Meer)“.
+  * Test mit WorldForge-Welt 512²: 207 621 Meeresboden-Tiles, alle Wasser-Statics auf −5, Randstücke 2 497.
+
+## Neu in „WorldForge 70“: OSI-Küste (High Coast) mit Meeresboden-Reihen
+
+Nach den Regeln aus UO-Caeri und den Notizen von Carmen Schier. Aufbau von außen nach innen:
+
+| Reihe | Boden | Höhe | Wasser-Statics |
+|---|---|---|---|
+| Kartenwasser | Wasser-Tiles (a8–ab) | −5 | keine |
+| letzte Meeresboden-Reihe | dunkelbraun | −15 (gestreckt bis −5 zum Kartenwasser) | 44er auf −5 |
+| Meeresboden 1–3 | Texturen je Reihe (hell → braun → dunkel) | −15 | 44er (1797–179c) auf −5 |
+| Uferreihe (letzte Land-Reihe) | Ufer-Textur | −15 → das Land davor wird gestreckt (Cliff) | Randstücke 179d–17ac auf −5 |
+| Land | reine Textur | eigene Höhe (0) | – |
+
+**Wo es die OSI-Küste gibt:**
+* **Schnellleiste ▸ Küste ▸ „OSI-Küste“:** baut sie im markierten Bereich, ohne Bereich auf der ganzen Karte. Mit „Schrittweise“ siehst du den Lauf, ein Rückgängig-Schritt nimmt alles zurück.
+* **„OSI-Einstellungen“:** Meeresboden-Z (−15), Wasser-Z (−5), Reihen (4) und Texturen je Reihe, getrennt mit `|`, Bereiche wie `0016-0019` sind erlaubt.
+  * Beispiel: `0016-0019 | <hellbraun> | <braun> | <dunkelbraun>`.
+  * Ab Werk ist es überall Sand (wie Caeris Standard `Sand_LBR`). Deine braunen IDs zeigt dir die Pipette.
+  * Weitere Einstellungen: Höhe der Uferreihe (−15 / nach Richtung wie CentrED / bleibt), Randstücke, 44er-IDs, durchsichtige Kopien, Pflanzen an der Uferreihe entfernen.
+* **„Wasser-Kopien anlegen“:** Legt einmalig durchsichtige Kopien aller Wasser-Statics 1797–17ac an (Art + TileData mit Flag Translucent). Danach „Grafiken speichern“. Ab dann setzt die OSI-Küste die durchsichtigen Kopien, und der braune Boden scheint durch.
+  * UO-Caeri nimmt dafür Items über 0xffff (ext.mul). Die passen nicht in die klassische statics.mul, deshalb die Kopien unter 0xffff.
+* **WorldForge ▸ Wasser ▸ Küsten-Art „OSI“** (Einstellungen unter „OSI-Küste“ im Projekt):
+  * Der Compiler baut die Küste als letzten Schritt, beim MUL-Bau, in der CGI-Ansicht und bei Ausschnitten und Selbsttest.
+  * Dafür gibt es den neuen Haken `BuildOptions.PostProcess`, ab Werk leer. Die Karte merkt es sich in `<karte>.worldforge.txt` (`OsiCoast=…`).
+* Test (WorldForge-Welt 512², echter Compiler): 3 902 Tiles Uferreihe, 17 155 Meeresboden-Tiles in 4 Reihen auf −15, 2 497 Randstücke, 17 165 × 44er auf −5.
+
+**Noch nicht eingebaut:**
+* „Low-Küste“ (Randstücke unten links / unten rechts eine Reihe tiefer, mit Anschlussregeln). Caeris Regeln dafür sind noch nicht endgültig.
+* Das Versetzen der äußeren Eck-Items auf (x+1, y+1) mit Z+11.
+* Beides folgt nach einer Sichtprüfung im Client.
+
 ## Neu in „WorldForge 69“: gleichmäßige Pinsel, Pipette, Höhenprofil, Beispiele
 
 **Pinsel** (Schnellleiste, Zeile „Textur / Land“, rechts):

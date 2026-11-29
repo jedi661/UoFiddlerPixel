@@ -1,0 +1,26 @@
+﻿// Küsten-Stil für Dragon Map Studio / WorldForge (Küsten-Baukasten nach UO-Caeri). Höhen relativ zum Land.
+// Schlüssel = Wert. IDs hex, Listen mit Leerzeichen, Bereiche mit '-', Reihen mit '|'.
+Name = OSI-Carmen    // Name
+Note = OSI nach Carmen Schier: 4 Reihen Meeresboden (hell → braun → dunkel, die letzte gestreckt zum Kartenwasser), dann Kartenwasser. Die braunen Land-IDs bei 'Texturen je Reihe' eintragen.    // Beschreibung
+SeabedDepth = -15    // Meeresboden
+SurfaceDepth = -5    // Wasserfläche
+ShoreHeight = Corners    // Uferkachel
+CornerShift = 11    // Eck-Versatz (Z)
+Rows = 4    // Reihen
+RowTextures = 0016-0019 | 0016-0019 | 0016-0019 | 0016-0019    // Texturen je Reihe
+MapWater = 00a8-00ab    // Kartenwasser-Tiles
+Full = 1797 1798 1799 179a 179b 179c    // Mitte (44er)
+EdgeN = 179f 17a0    // Kante: Land im Norden
+EdgeW = 17a3 17a4    // Kante: Land im Westen
+EdgeS = 17a1 17a2    // Kante: Land im Süden
+EdgeO = 179d 179e    // Kante: Land im Osten
+TipNW = 17ac    // Spitze: Land nur NW
+TipSW = 17ab    // Spitze: Land nur SW
+TipSO = 17aa    // Spitze: Land nur SO
+TipNO = 17a9    // Spitze: Land nur NO
+CornerSW = 17a8    // Ecke: Land S + W
+CornerSO = 17a7    // Ecke: Land S + O
+CornerNW = 17a6    // Ecke: Land N + W
+CornerNO = 17a5    // Ecke: Land N + O
+ClearPlants = True    // Pflanzen an der Uferkachel weg
+SeeThrough = True    // Durchsichtige Kopien

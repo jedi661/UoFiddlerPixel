@@ -1,0 +1,13 @@
+﻿// Ring-Profil für Dragon Map Studio / WorldForge: Höhen in Ringen um eine Kante. Schlüssel = Wert.
+Name = OSI-Ufer    // Name
+Note = Die letzten Land-Reihen der Original-Karte (map0): −3 und −1 (dann 0).    // Beschreibung
+Mode = CoastLand    // Art
+Rings = 4    // Anzahl Ringe
+Step = 2    // Stufe je Ring
+RowsPerRing = 1    // Reihen je Ring
+Heights = -3 -1    // Höhen je Ring
+Reference =     // Bezug
+Apply = LowerOnly    // Anwenden
+MoveStatics = True    // Statics mitnehmen
+Textures =     // Nur Texturen
+LastReference = 0

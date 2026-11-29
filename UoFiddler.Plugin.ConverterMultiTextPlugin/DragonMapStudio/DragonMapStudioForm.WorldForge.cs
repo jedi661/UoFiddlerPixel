@@ -31,6 +31,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         {
             try
             {
+                // the coast builder (Core) sets the see-through copies of the water statics when there are any
+                CoastBuilder.Translucent = id => (ushort)WfSeeThrough.KnownTwin(id);
+                CoastBuilder.Original = id => (ushort)WfSeeThrough.OriginalOfSafe(id);
                 var item = new ToolStripMenuItem(L.T("&WorldForge"));
                 item.DropDownItems.Add(L.T("WorldForge öffnen …"), null, (s, e) => OpenWorldForge());
                 item.DropDownItems.Add(L.T("Schnellleiste (CGI) ein / aus"), null, (s, e) => ToggleQuickBar());
@@ -107,11 +110,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                         case "SkipStaticTransitionGroups": o.SkipStaticTransitionGroups = value; break;
                         case "ExtraHeightsAfterTransitions": o.ExtraHeightsAfterTransitions = bool.TryParse(value, out bool h) && h; break;
                         case "SkipMapTransitionGroups": o.SkipMapTransitionGroups = value; break;
+                        case "CoastStyleName": o.CoastStyleName = value; break;
+                        case "CoastWaterGroups": if (value.Length > 0) { o.CoastWaterGroups = value; } break;
                     }
                 }
                 if (log)
                 {
-                    Log($"WorldForge-Karte: Küsten-Einstellungen aus {Path.GetFileName(hint)} (Küsten-Profil {(o.CoastProfile ? "an" : "aus")}).");
+                    Log($"WorldForge-Karte: Küsten-Einstellungen aus {Path.GetFileName(hint)} (Küsten-Stil '{o.CoastStyleName}', Küsten-Profil {(o.CoastProfile ? "an" : "aus")}).");
                 }
             }
             catch (Exception ex)
@@ -374,6 +379,78 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         /// After building the CGI map of a WorldForge map: compares the planned coastline (land z, water static) with what the
         /// compiler built and writes a report next to the map (&lt;map&gt;.worldforge-pruefung.txt).
         /// </summary>
+        private int _coastCheckRun;
+
+        /// <summary>
+        /// After every CGI build with a coast style: checks every shore / water cell against the rules of the style (in the background),
+        /// logs the result, writes &lt;map&gt;.kuesten-pruefung.txt and marks the problem cells (magenta).
+        /// </summary>
+        private void CheckCoastStyle(MapData data, BuildOptions o)
+        {
+            if (!CoastStyleNameConverter.IsNew(o.CoastStyleName))
+            {
+                return;
+            }
+            CoastStyle style = CoastStyle.Load(o.CoastStyleName);
+            if (style == null)
+            {
+                Log($"Küste: Stil '{o.CoastStyleName}' nicht gefunden (DragonData\\Kuesten).");
+                return;
+            }
+            string mapFile = _map?.FilePath;
+            int run = ++_coastCheckRun;
+            // in the background: the CGI view is there at once, the result comes into the log when it is ready
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    var v = CoastBuilder.Verify(data, new Rectangle(0, 0, data.Width, data.Height), style);
+                    int total = v.problems.Values.Sum();
+                    var lines = new List<string>
+                    {
+                        $"Küsten-Prüfung {DateTime.Now:yyyy-MM-dd HH:mm} – Stil '{style.Name}' ({style}) – Karte {data.Width}×{data.Height}",
+                        $"Uferkacheln {v.shore:N0}, Meer-Kacheln {v.water:N0}, Probleme {total:N0}",
+                        string.Empty
+                    };
+                    foreach (var kv in v.problems.OrderByDescending(k => k.Value))
+                    {
+                        lines.Add($"{kv.Key}: {kv.Value:N0}");
+                        lines.Add("   " + string.Join("  ", v.where[kv.Key].Take(40).Select(pt => $"{pt.X},{pt.Y}")));
+                    }
+                    foreach (var kv in v.where.Take(3))
+                    {
+                        Point pt = kv.Value[0];
+                        lines.Add(string.Empty);
+                        lines.Add(CoastBuilder.Grid(data, pt.X, pt.Y, 4, kv.Key));
+                    }
+                    if (!string.IsNullOrEmpty(mapFile))
+                    {
+                        File.WriteAllLines(mapFile + ".kuesten-pruefung.txt", lines);
+                    }
+                    BeginInvoke(new Action(() =>
+                    {
+                        if (run != _coastCheckRun || isoView.MapShown != data)
+                        {
+                            return;   // a newer build is there
+                        }
+                        if (total > 0)
+                        {
+                            isoView.SetAutoMarks(v.where.Values.SelectMany(l => l).Select(pt => pt.Y * data.Width + pt.X));
+                        }
+                        Log(total == 0
+                            ? $"Küste (Stil '{style.Name}'): {v.shore:N0} Uferkacheln, {v.water:N0} Meer-Kacheln – alles nach den Regeln."
+                            : $"Küste (Stil '{style.Name}'): {total:N0} Probleme ({string.Join(", ", v.problems.OrderByDescending(k => k.Value).Take(4).Select(k => $"{k.Key} ×{k.Value}"))}) – magenta markiert" +
+                              (string.IsNullOrEmpty(mapFile) ? "." : $", Bericht {Path.GetFileName(mapFile)}.kuesten-pruefung.txt."));
+                    }));
+                }
+                catch (Exception ex)
+                {
+                    // e.g. the map was edited while the check ran
+                    BeginInvoke(new Action(() => Log("Küsten-Prüfung abgebrochen: " + ex.Message)));
+                }
+            });
+        }
+
         /// <summary>After the CGI build of a WorldForge map: applies the patterns marked 'use with WorldForge' (quick bar) and marks the changed tiles.</summary>
         private void ApplyWorldForgeAutomation(MapData data)
         {
@@ -401,6 +478,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
 
         private void CheckWorldForgeCoast(MapData data, BuildOptions o)
         {
+            if (CoastStyleNameConverter.IsNew(o.CoastStyleName))
+            {
+                return;   // the coast builder is checked by CheckCoastStyle
+            }
             try
             {
                 string mapFile = _map?.FilePath;
@@ -522,7 +603,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 File.WriteAllLines(PlanPath(path), coastPlan.Select(a => string.Join(" ", a)));
             }
-            File.WriteAllText(HintPath(path), $"CoastProfile={probe.CoastProfile}\nCoastWaterStatics={probe.CoastWaterStatics}\nSmoothCoast={probe.SmoothCoast}\nCoastWaterStaticIds={probe.CoastWaterStaticIds}\nWaterSurfaceZ={probe.WaterSurfaceZ}\nSkipStaticTransitionGroups={probe.SkipStaticTransitionGroups}\nExtraHeightsAfterTransitions={probe.ExtraHeightsAfterTransitions}\nSkipMapTransitionGroups={probe.SkipMapTransitionGroups}\n");
+            else if (File.Exists(PlanPath(path)))
+            {
+                // coast builder: no plan of the old CentrED coast – an old plan file would check the wrong coast
+                File.Delete(PlanPath(path));
+            }
+            File.WriteAllText(HintPath(path), $"CoastProfile={probe.CoastProfile}\nCoastWaterStatics={probe.CoastWaterStatics}\nSmoothCoast={probe.SmoothCoast}\nCoastWaterStaticIds={probe.CoastWaterStaticIds}\nWaterSurfaceZ={probe.WaterSurfaceZ}\nSkipStaticTransitionGroups={probe.SkipStaticTransitionGroups}\nExtraHeightsAfterTransitions={probe.ExtraHeightsAfterTransitions}\nSkipMapTransitionGroups={probe.SkipMapTransitionGroups}\n" +
+                $"CoastStyleName={probe.CoastStyleName}\nCoastWaterGroups={probe.CoastWaterGroups}\n");
             map.FilePath = path;
             map.Modified = false;
             SetMap(map);

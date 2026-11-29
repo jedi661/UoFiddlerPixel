@@ -1,0 +1,13 @@
+﻿// Ring-Profil für Dragon Map Studio / WorldForge: Höhen in Ringen um eine Kante. Schlüssel = Wert.
+Name = Kueste-Keil-sanft    // Name
+Note = Sanfter Keil über 6 Ringe, je 1 tiefer.    // Beschreibung
+Mode = CoastLand    // Art
+Rings = 4    // Anzahl Ringe
+Step = 2    // Stufe je Ring
+RowsPerRing = 1    // Reihen je Ring
+Heights = -6 -5 -4 -3 -2 -1    // Höhen je Ring
+Reference =     // Bezug
+Apply = LowerOnly    // Anwenden
+MoveStatics = True    // Statics mitnehmen
+Textures =     // Nur Texturen
+LastReference = 0

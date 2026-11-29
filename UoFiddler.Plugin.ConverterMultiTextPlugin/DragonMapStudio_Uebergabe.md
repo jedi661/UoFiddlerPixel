@@ -353,6 +353,51 @@
     * `WfHeightProfile` / `WfHeightPattern` (`*.wfhoehen.json`, Ordner Hoehenprofile): Abstand vom Ufer mit Vorzeichen (Land / unter Wasser-Statics, BFS 8er-Nachbarn bis 16), Median je Boden + Reihe, Plan setzt Höhen, Pflanzen mit. `WfAutoKind` statt IsPopulation.
     * `WfExamples` + Ordner `WorldForge/Beispiele` (LIESMICH, Kategorie-Ordner mit Namensvorschlägen, `_Format-Beispiel_Kueste_Sand_flach_01`).
     * Test: Profil am verwackelten Küstenstück 2,28 → 0,87 Z mittlere Abweichung.
+60. **Neu (WorldForge 70)** OSI-Küste nach den Notizen des Besitzers (UO-Caeri `B2MRender`, Carmen Schier):
+    * `WfOsiCoast.Plan(map, area, WfOsiSettings)`:
+      * Uferreihe (Land mit Wasser in 8 Nachbarn) → −15 (oder CentrED / bleibt), Randstück nach CentrED-Tabelle auf −5.
+      * Wasser-Reihen 1..Rows (BFS 8er) → Land-Tile aus `RowTextures` je Reihe auf −15 + 44er auf −5.
+      * Reihe Rows+1 → Kartenwasser auf −5.
+    * `BuildOptions.PostProcess` (neu, ab Werk null, JsonIgnore): läuft in `Build` vor `WriteFiles` bzw. vor der Rückgabe von BuildInMemory, auf einer MapData über `_tile` / `_z` / `_statics`.
+    * `WfCoastMode.Osi`, `WfWaterSettings.Osi`. `AdjustBuild` → `WfOsiCoast.Attach` (ConditionalWeakTable für den Hinweis `OsiCoast=<json>` in `<karte>.worldforge.txt`, `ApplyWorldForgeHints` liest es).
+    * `WfSeeThrough.KnownTwin` (legt nie an, sicher im Bau), `EnsureTwins`, `OriginalOfSafe`. Schnellleiste: OSI-Küste, OSI-Einstellungen (PropertyGrid, `osi-kueste.json`), Wasser-Kopien anlegen.
+    * `ParseRange` (Bereiche `0016-0019`; `WfProject.ParseIds` / `HexList.Parse` können keine Bereiche).
+    * Offen: Low-Küste (ShiftDownInLow + Anschlussregeln), Eck-Items (x+1, y+1) Z+11, braune Standard-IDs vom Besitzer.
+61. **Neu (WorldForge 71)** Caeri-Karte des Besitzers ausgewertet (UOP map0 1448², `statics.ext.mul` „UOSX“, 12-Byte-Sätze x, y, z, 3×0, id uint32):
+    * Land −50, ganzes Meer Sand −65 + 13040 auf −55, Randstücke auf der ersten Wasser-Kachel nach Land-Maske (Tabelle in `Beispiele/Analyse_Caeri_Karte.md`), Ecken 13045/13048 teils (x+1, y+1) Z −44.
+    * Beispiel-Ausschnitte `Beispiele/*/Caeri_*` (Text). `WfOsiSettings.Rows = 0` = ganzes Meer (`CaeriPreset`), Knöpfe OSI / Caeri im Einstellungs-Dialog.
+    * Offen: `ItemTransition-Translucent.txt` / `-Water.txt` vom Besitzer → 1:1-Zuordnung Caeri ↔ 179d–17ac, Caeri-Karten (ext.mul) ins Studio laden.
+62. **Neu (WorldForge 72)** Küsten-Baukasten nach UO-Caeri-Quellcode (Besitzer hat `UO-Caeri-main.zip` geschickt; Repo privat):
+    * `Core/CoastBuilder.cs` + `CoastStyle` (Stil-Dateien `DragonData/Kuesten/*.txt`, key = value, `CoastStyleNameConverter`).
+      * Uferkachel = Land neben Wasser (Dragon setzt die Übergänge auf die Land-Seite) bzw. Gruppen-Maske aus dem Compiler.
+      * Höhe nach Ecken-Modell (Land W / N / NW → Land-Höhe, sonst Boden).
+      * Ein Randstück nach `PickSlot` (cnt 0 Spitze, 2 Ecke, sonst Kante S, W, N, O), Eck-Versatz (x+1, y+1) Z+11 wenn Wasser.
+      * Wasser: Boden −15 / 44er −5 relativ zur häufigsten Ufer-Land-Höhe je Gewässer. `Rows` 0 = ganzes Meer.
+    * `BuildOptions.CoastStyleName` (ab Werk Caeri-High, `Dragon (alt)` = alte Küste) + `CoastWaterGroups`. `NewCoast` schaltet CoastProfile / SmoothCoast / CoastWaterStatics und die Static-Übergänge der Wasser-Gruppen ab. Gebaut vor `PostProcess`.
+    * WorldForge: `CoastMode` ab Werk Osi (= Baukasten), `WfWaterSettings.CoastStyle`, Migration `WfProject.CoastRules < 72`. `AdjustBuild` setzt `CoastStyleName` (alte Modi → Dragon (alt)). Hinweis-Datei schreibt / liest `CoastStyleName` / `CoastWaterGroups`. `WfOsiSettings` ist nur noch für alte Projekte da.
+    * Test: siehe LIESMICH_WorldForge 72 (Plateau-See relativ korrekt).
+    * Offen: Caeri-Low-Küste, Caeri-Karten (ext.mul) direkt laden, braune IDs für OSI-Carmen vom Besitzer.
+63. **Neu (WorldForge 73)** Besitzer: „im Test ist nix von Küsten dabei, Altlasten raus“:
+    * `CoastBuilder.Verify` (plant neu in Bereich + 1, vergleicht Land / Wasser-Statics je Zelle) und `Grid`. Eingehängt in: `CheckCoastStyle` (Studio nach CGI-Bau, Bericht `.kuesten-pruefung.txt`, Marken), Schnellleiste „Küste prüfen“, `WfSelfCheck.CheckCut` (mit `options`).
+    * `WfSelfCheck.Ring(w)` statt `w.CoastRing` (der fehlt beim Baukasten → vorher keine Küstenstellen). Neue Stelle „Ufer auf Höhe“.
+    * Behoben: Deko auf Uferkacheln (`IsDeco`: alles ohne Surface / Wall / Door / Roof / Bridge / Window), Landzungen ohne Land → Meeresboden, Pfützen (Wasser-Static auf Bodenhöhe) ≠ Meer (`IsSeaCell`: Mitte-Item über dem Boden). `CheckWorldForgeCoast` aus bei Küsten-Stil, alte Plan-Datei wird gelöscht.
+    * Test: ganze Welt 0 Abweichungen, Selbsttest-Ablauf 15 Stellen 0 Probleme.
+64. **Neu (WorldForge 74)** Wunsch: Küsten-Keil in Ringen, Berg-Ringe aus Grashöhe, alte OSI-Küste in gezeichneter Region, alles definierbar / einlesbar:
+    * `Core/RingProfile.cs` (Mode CoastLand / CoastSea / Region, Values, RowsPerRing, Reference gemessen / fest, Apply Set / LowerOnly / RaiseOnly, Textures, Mask). Dateien `DragonData/Ringprofile/*.txt`.
+    * `CoastStyle.LandRings` + `BaseHeight`. `CoastBuilder.Build` = Ringe, dann Küste. Wasserhöhe je Gewässer = Land am Ufer − `RingShoreOffset` (Wert Ring 2) → vor und nach dem Bau gleich.
+    * Landzungen ohne Land-Nachbar werden vor dem Distanz-BFS zu Wasser (vorher zählten die Meeresboden-Reihen im Bau und in der Prüfung verschieden).
+    * Schnellleiste: `Selection()` (Maske → Bounding-Box, `EditMask` begrenzt die Änderung), Ring-Profil-Dialog, Ringe anwenden. `WfAutoKind.RingProfile`. `WfFixSettings.MountainRingProfile`.
+    * Stil `OSI-Original`. Tests siehe LIESMICH_WorldForge 74.
+65. **WorldForge 75** (Besitzer: CGI-Bau dauert ewig, Schachbrett-Texturen, Licht):
+    * `CoastBuilder`: `Index()` (Statics je Zelle in einem Durchgang), Caches je ID (`WetLandCache`, `WaterItemCache`, `DecoCache`, `OrigCache`, `TwinCache`; `ClearCache` bei neuer durchsichtiger Kopie). Verify 64 s → 7 s (1536²).
+    * `CheckCoastStyle` läuft in `Task.Run`, Ergebnis per `BeginInvoke` (verworfen, wenn inzwischen neu gebaut).
+    * `IsoMapView.SlopeLight` (Licht-Faktor). Schnellleiste: „Licht an Hängen“, „Immer Textur“ (`AlwaysTextures`), „Textur ersetzen“.
+    * Erklärung Schachbrett: Art bei flacher Umgebung, Textur sonst (`NeighbourhoodFlat`, wie ClassicUO); Licht 1 + (zl − zr + zt − zb) · 0,035.
+    * Ab jetzt bekommt der Besitzer nur die geänderten Dateien als ZIP.
+66. **WorldForge 76** Licht wie CentrED# (`IsoMapView.Light.cs`): `CornerNormal` (Original: Kreuzprodukte der 4 Dreiecke um die Ecke in Welt-Einheiten 44/√2 und z · 4; ClassicUO: die CUO-Vektoren), `LightFactor` (Licht (0, 1, 1), Brightlight 1,5), `DrawLightOverlay` (PathGradientBrush über die Raute: Schwarz-Alpha zum Abdunkeln, Weiß-Alpha zum Aufhellen), `DrawGlobalLight` (Light Level 0–30). Nur Texturen bekommen Licht. Schnellleiste: Licht-Modell + Lichtstärke statt „Licht an Hängen“.
+67. **WorldForge 77**
+    * Schnellleiste „Wasser umschalten“ (`SwitchWater`: Mehrheit deckend → Zwillinge anlegen und tauschen, sonst zurück auf das Original; Auswahl / Maske / ganze Karte; ein Undo-Schritt).
+    * Absturz behoben: `UoArtCache.Clear` gab die ungefärbten Statics frei. Das sind die Bitmaps des Ultima-Art-Caches, danach waren sie dort kaputt. Jetzt werden nur gefärbte Kopien freigegeben; `WfSeeThrough.TwinOf` ruft `UoArtCache.Forget(twin, id)` statt `Clear()`.
 
 ## Offen / als Nächstes
 

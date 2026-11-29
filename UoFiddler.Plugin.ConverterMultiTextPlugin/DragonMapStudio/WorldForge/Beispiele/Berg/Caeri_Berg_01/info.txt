@@ -1,0 +1,10 @@
+Name:        Caeri_Berg_01
+Kategorie:   Berg
+Quelle:      UO-Caeri-Render map_render_20261127_205103_1448x1448 (vom Besitzer geschickt, 29.11.2026)
+Bereich:     x 760, y 752, 24 × 16 Tiles
+
+Beschreibung:
+Höchste Stelle der Karte (Berge laut Besitzer noch nicht ausgebaut) – nur zum Ansehen der Höhen.
+
+Dateien: hoehen.txt, texturen.txt, wasser.txt (Wasser-Item je Kachel, letzte 2 Hex-Ziffern), statics.txt
+Caeri-Wasser-Items: 13040 Mitte (44er) · Kanten Land N 1304d/1304e, W 13049/1304a, S 1304b/1304c, O 1304f/13050 · Spitzen Land NW 13041, SW 13042, SO 13043, NO 13044 · Ecken Land SW 13045, SO 13046, NW 13047, NO 13048

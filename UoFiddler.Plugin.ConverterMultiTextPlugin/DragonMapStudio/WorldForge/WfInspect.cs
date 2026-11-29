@@ -57,7 +57,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             if (options != null)
             {
-                sb.AppendLine($"Compiler: CoastProfile={options.CoastProfile} CoastWaterStatics={options.CoastWaterStatics} SmoothCoast={options.SmoothCoast} " +
+                sb.AppendLine($"Compiler: Küsten-Stil={options.CoastStyleName} CoastProfile={options.CoastProfile} CoastWaterStatics={options.CoastWaterStatics} SmoothCoast={options.SmoothCoast} " +
                               $"SkipStatic='{options.SkipStaticTransitionGroups}' SkipMap='{options.SkipMapTransitionGroups}' HeightsAfter={options.ExtraHeightsAfterTransitions} " +
                               $"MapTransitions={options.ApplyMapTransitions} StaticTransitions={options.ApplyStaticTransitions} Uneven={options.ApplyUneven} Items={options.ApplyItems}");
             }

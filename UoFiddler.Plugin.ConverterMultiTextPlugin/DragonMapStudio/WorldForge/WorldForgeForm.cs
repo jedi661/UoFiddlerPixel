@@ -1137,7 +1137,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             WfWaterSettings water = _project.Water;
             string ids = string.Join(" ", WfProject.ParseIds(water.ShelfStatics).Where(WfValid.Static).Distinct().Select(i => i.ToString("x4")));
             string waterGroup = _project.Groups.DeepWater.ToString("x2");
-            if (water.CoastMode == WfCoastMode.CentrEd || water.CoastMode == WfCoastMode.Gallery)
+            // the coast builder of the compiler only for the coast mode 'coast builder'; the old modes keep their own coast
+            o.CoastStyleName = water.CoastMode == WfCoastMode.Osi ? (string.IsNullOrWhiteSpace(water.CoastStyle) ? "Caeri-High" : water.CoastStyle) : CoastStyleNameConverter.OldDragon;
+            o.CoastWaterGroups = waterGroup;
+            if (water.CoastMode == WfCoastMode.Osi)
+            {
+                // coast builder: built by the compiler as the last step on the finished map; no other coast, no Dragon water statics
+                o.CoastProfile = false;
+                o.CoastWaterStatics = false;
+                o.SmoothCoast = false;
+                o.ExtraHeightsAfterTransitions = true;
+            }
+            else if (water.CoastMode == WfCoastMode.CentrEd || water.CoastMode == WfCoastMode.Gallery)
             {
                 // WorldForge set the coast (statics on the beach edge, lowered land): no compiler coast, no Dragon water statics
                 o.CoastProfile = false;
@@ -1288,7 +1299,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 var report = new List<string>
                 {
                     $"WorldForge – Selbsttest {DateTime.Now:yyyy-MM-dd HH:mm}  Projekt '{_project.Name}' {_world.Width}×{_world.Height} Seed {_project.Seed}",
-                    $"Küsten-Art {_project.Water.CoastMode}, Absenken {_project.Water.CoastDepth}, Dragon-Ufer-Kacheln {_project.Water.CoastDragonShoreTiles}, Wasser-Z {_project.Water.CoastWaterZ}, Statics '{_project.Water.ShelfStatics}'",
+                    _project.Water.CoastMode == WfCoastMode.Osi
+                        ? $"Küsten-Art: Küsten-Baukasten, Stil '{_project.Water.CoastStyle}' ({CoastStyle.Load(_project.Water.CoastStyle)?.ToString() ?? "Stil-Datei fehlt!"})"
+                        : $"Küsten-Art {_project.Water.CoastMode} (alt), Absenken {_project.Water.CoastDepth}, Wasser-Z {_project.Water.CoastWaterZ}, Statics '{_project.Water.ShelfStatics}'",
                     string.Empty,
                     "Protokoll der Welt:"
                 };
@@ -1331,8 +1344,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         report.Add($"  (Bild {baseName}: {ex.Message})");
                     }
                     report.Add($"{n:00} {spot.Name} bei {spot.X},{spot.Y}  (Ausschnitt {cut.crop})");
-                    report.AddRange(WfSelfCheck.CheckCut(cut.data, cut.crop, plan, _world, rules, out int problems));
+                    report.AddRange(WfSelfCheck.CheckCut(cut.data, cut.crop, plan, _world, rules, out int problems, cut.options));
                     totalProblems += problems;
+                    text.AppendLine(CoastBuilder.Grid(cut.data, (int)cx, (int)cy, 7, $"{n:00} {spot.Name} – Küste"));
                     text.Append(WfInspect.Describe(spot.Name, (int)cx, (int)cy, 6, cut.data, _worldMap, rules, cut.layer, plan, _world, cut.options,
                         $"Selbsttest {_project.Name}", (cut.crop.X, cut.crop.Y)));
                 }

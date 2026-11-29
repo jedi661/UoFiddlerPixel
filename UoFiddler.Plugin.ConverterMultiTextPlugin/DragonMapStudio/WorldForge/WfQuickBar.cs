@@ -49,6 +49,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             public int Step { get; set; } = 1;
             public bool MoveStatics { get; set; } = true;
             public bool Repeat { get; set; } = true;
+            public string CoastStyle { get; set; } = "Caeri-High";
+            public string RingProfile { get; set; } = "Kueste-Keil";
+            public bool SlopeLight { get; set; } = true;
+            public int LightModel { get; set; }
+            public int LightLevel { get; set; } = 30;
+            public bool AlwaysTextures { get; set; }
         }
 
         private static string PlacementFile => Path.Combine(WfProject.Folder, "schnellleiste.json");
@@ -96,6 +102,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             cmbRadius.SelectedIndex = Math.Clamp(View.LandRadius, 0, 30);
             cmbStep.SelectedIndex = 0;
+            cmbLight.Items.AddRange(new object[] { "Licht: Original-Client", "Licht: ClassicUO", "Licht: aus" });
+            cmbLight.SelectedIndex = 0;
+            for (int lv = 30; lv >= 0; lv--)
+            {
+                cmbLightlevel.Items.Add(lv == 30 ? "Hell 30 (Tag)" : $"Hell {lv}");
+            }
+            cmbLightlevel.SelectedIndex = 0;
             _syncing = false;
             FillPatterns();
             LoadPlacement();
@@ -235,6 +248,22 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
                 Say($"Pinsel-Radius {cmbRadius.SelectedIndex}.");
             }
+            else if (sender == cmbLight && cmbLight.SelectedIndex >= 0)
+            {
+                View.LightModel = (TerrainLight)cmbLight.SelectedIndex;
+                View.Refresh(true);
+                SavePlacement();
+                Say(View.LightModel == TerrainLight.Off
+                    ? "Licht aus: schräge Kacheln behalten die Helligkeit der Textur (nur Ansicht)."
+                    : $"Licht wie CentrED# ({(View.LightModel == TerrainLight.ClassicUO ? "ClassicUO" : "Original-Client")}): je Ecke, nur auf Texturen, von Süden und oben.");
+            }
+            else if (sender == cmbLightlevel && cmbLightlevel.SelectedIndex >= 0)
+            {
+                View.GlobalLightLevel = 30 - cmbLightlevel.SelectedIndex;
+                View.Invalidate();
+                SavePlacement();
+                Say($"Lichtstärke {View.GlobalLightLevel} (30 = Tag).");
+            }
             else if (sender == cmbStep && cmbStep.SelectedIndex >= 0)
             {
                 View.EvenStep = Steps[cmbStep.SelectedIndex];
@@ -327,6 +356,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     case "staticsmove": View.EvenMoveStatics = tsbStaticsmove.Checked; SavePlacement(); break;
                     case "repeat": View.EvenRepeat = tsbRepeat.Checked; SavePlacement(); break;
                     case "heightprofile": LearnHeightProfile(); break;
+                    case "osicoast": OsiCoast(); break;
+                    case "osisettings": OsiSettings(); break;
+                    case "coastcheck": CoastCheck(); break;
+                    case "rings": RingSettings(); break;
+                    case "alwaystex": View.AlwaysTextures = tsbAlwaystex.Checked; View.Refresh(true); SavePlacement(); Say(tsbAlwaystex.Checked ? "Immer Textur: auch flache Kacheln mit Textur – einheitliches Bild (nur Ansicht; der Client zeichnet flache Kacheln mit dem Kachelbild)." : "Wie der Client: flache Kacheln mit Kachelbild, schräge mit Textur."); break;
+                    case "texreplace": ReplaceTexture(); break;
+                    case "waterswitch": SwitchWater(); break;
+                    case "ringsapply": ApplyRings(); break;
+                    case "watertwins": WaterTwins(); break;
                     case "example": SaveExample(); break;
                     case "examplefolder":
                         Directory.CreateDirectory(WfExamples.Folder);
@@ -500,6 +538,430 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             string file = p.Save();
             FillPatterns(file);
             Say($"Besetzung gelernt: {report}. Angewendet wird sie nur auf leere Tiles mit derselben Textur.");
+        }
+
+        private string _coastStyle = "Caeri-High";
+
+        private void OsiCoast()
+        {
+            MapData map = View.MapShown;
+            if (map == null)
+            {
+                Say("Erst eine CGI-Karte bauen oder laden.");
+                return;
+            }
+            Rectangle area = Selection(map, out bool whole);
+            if (whole && MessageBox.Show(this, $"Kein Bereich / keine Region markiert – die Küste (Stil '{_coastStyle}') auf der ganzen Karte bauen?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+            CoastStyle style = CoastStyle.Load(_coastStyle);
+            if (style == null)
+            {
+                Say($"Küsten-Stil '{_coastStyle}' nicht gefunden (DragonData\\Kuesten). Unter 'Küsten-Stil' einen wählen.");
+                return;
+            }
+            Cursor = Cursors.WaitCursor;
+            (List<StaticChange> statics, List<LandChange> land, int tiles, string report) plan;
+            try
+            {
+                RingProfile ring = string.IsNullOrWhiteSpace(style.LandRings) ? null : RingProfile.Load(style.LandRings);
+                if (ring != null)
+                {
+                    // the land rings of the style first (wedge to the sea), the water stays at the height behind the rings
+                    ring.Mode = RingMode.CoastLand;
+                    var r = ring.Plan(map, area, View.Mask);
+                    View.ApplyChanges(r.statics, r.land, r.report);
+                }
+                plan = CoastBuilder.Plan(map, area, style);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+            string message = $"Küste: {plan.report}. Strg+Z nimmt alles zurück.";
+            if (tsbFollow.Checked)
+            {
+                Say("Küste läuft durch den Bereich …");
+                View.ApplyStepwise(plan.statics, plan.land, area, whole || area.Width > 60 || area.Height > 60, message, () => Say(message));
+                return;
+            }
+            var marks = new HashSet<int>(plan.statics.Select(c => c.Before ?? c.After).Select(s => s.Y * map.Width + s.X).Concat(plan.land.Select(l => l.Index)));
+            View.ApplyChanges(plan.statics, plan.land, message);
+            View.SetAutoMarks(marks);
+            Say(message);
+        }
+
+        /// <summary>The selection: the drawn region (lasso / magic wand, its bounding box – the map only changes inside it) or the marked rectangle; else the whole map.</summary>
+        private Rectangle Selection(MapData map, out bool whole)
+        {
+            whole = false;
+            HashSet<int> mask = View.Mask;
+            if (mask != null && mask.Count > 0)
+            {
+                int minX = mask.Min(i => i % map.Width), maxX = mask.Max(i => i % map.Width), minY = mask.Min(i => i / map.Width), maxY = mask.Max(i => i / map.Width);
+                return Rectangle.FromLTRB(minX, minY, maxX + 1, maxY + 1);
+            }
+            if (!View.Area.IsEmpty)
+            {
+                return View.Area;
+            }
+            whole = true;
+            return new Rectangle(0, 0, map.Width, map.Height);
+        }
+
+        private string _ringProfile = "Kueste-Keil";
+
+        /// <summary>
+        /// All water statics of the selection (drawn region / marked area, else the whole map) to their see-through copies and back,
+        /// one click, one undo step. Missing copies are made in memory (art + tiledata); the CGI view shows it at once. Only the client
+        /// needs 'Grafiken speichern' + saving the map.
+        /// </summary>
+        private void SwitchWater()
+        {
+            MapData map = View.MapShown;
+            if (map == null)
+            {
+                Say("Erst eine CGI-Karte bauen oder laden.");
+                return;
+            }
+            Rectangle area = Selection(map, out bool whole);
+            HashSet<int> mask = View.Mask;
+            bool IsWater(ushort id)
+            {
+                int o = WfSeeThrough.OriginalOfSafe(id);
+                return (o >= 0x1796 && o <= 0x17B2) || UoArtCache.ItemIsWet(id);
+            }
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                var water = new List<StaticItem>();
+                foreach (StaticItem st in whole ? map.AllStatics() : Enumerable.Range(area.Top, area.Height).SelectMany(y => Enumerable.Range(area.Left, area.Width).SelectMany(x => map.StaticsAt(x, y))))
+                {
+                    if ((mask == null || mask.Contains(st.Y * map.Width + st.X)) && IsWater(st.Id))
+                    {
+                        water.Add(st);
+                    }
+                }
+                if (water.Count == 0)
+                {
+                    Say("Keine Wasser-Statics in der Auswahl.");
+                    return;
+                }
+                // majority already see-through → back to opaque, else → see-through
+                int clear = water.Count(st => UoArtCache.IsTranslucent(st.Id));
+                bool toClear = clear * 2 < water.Count;
+                var map2 = new Dictionary<ushort, ushort>();
+                var notes = new List<string>();
+                foreach (ushort id in water.Select(st => st.Id).Distinct())
+                {
+                    if (toClear)
+                    {
+                        string note = null;
+                        int twin = UoArtCache.IsTranslucent(id) ? id : WfSeeThrough.TwinOf(id, out note);
+                        if (note != null && twin < 0 && !notes.Contains(note))
+                        {
+                            notes.Add(note);
+                        }
+                        if (twin >= 0)
+                        {
+                            map2[id] = (ushort)twin;
+                        }
+                    }
+                    else
+                    {
+                        map2[id] = (ushort)WfSeeThrough.OriginalOfSafe(id);
+                    }
+                }
+                var changes = water.Where(st => map2.TryGetValue(st.Id, out ushort to) && to != st.Id)
+                                   .Select(st => MapData.Modify(st, a => a.Id = map2[st.Id])).ToList();
+                string msg = (toClear ? $"Wasser durchsichtig: {changes.Count:N0} Statics" : $"Wasser wieder deckend: {changes.Count:N0} Statics") +
+                             (whole ? " (ganze Karte)" : " (Auswahl)") + ". Strg+Z nimmt es zurück." +
+                             (toClear && WfSeeThrough.Unsaved ? " Für den Client: 'Grafiken speichern' und die Karte speichern." : string.Empty) +
+                             (notes.Count > 0 ? " " + string.Join(" ", notes) : string.Empty);
+                View.ApplyChanges(changes, null, msg);
+                Say(msg);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+        }
+
+        /// <summary>Replaces land tiles (a list of ids, e.g. all sand variants) by the current texture – in the selection or on the whole map.</summary>
+        private void ReplaceTexture()
+        {
+            MapData map = View.MapShown;
+            if (map == null)
+            {
+                Say("Erst eine CGI-Karte bauen oder laden.");
+                return;
+            }
+            ushort target = View.PlaceLandId;
+            Rectangle sel = Selection(map, out bool whole);
+            // suggestion for 'from': the tiles of the selection with the same name as the current texture (its variants)
+            string name = UoArtCache.LandName(target) ?? string.Empty;
+            var variants = new SortedSet<ushort>();
+            for (int y = sel.Top; y < sel.Bottom && variants.Count < 64; y++)
+            {
+                for (int x = sel.Left; x < sel.Right; x++)
+                {
+                    ushort id = map.LandId(x, y);
+                    if (id != target && name.Length > 0 && string.Equals(UoArtCache.LandName(id), name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        variants.Add(id);
+                    }
+                }
+            }
+            using (var f = new Form { Text = "Textur ersetzen", Width = 520, Height = 230, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false })
+            {
+                var l1 = new Label { Text = "Von (Land-IDs hex, Bereiche mit '-'):", Left = 10, Top = 12, Width = 480 };
+                var from = new TextBox { Left = 10, Top = 32, Width = 480, Text = string.Join(" ", variants.Select(v => v.ToString("x4"))) };
+                var l2 = new Label { Text = $"Nach: {target:x4} {name} (aktuelle Textur – mit Pipette / Katalog wählen)", Left = 10, Top = 62, Width = 480 };
+                var all = new CheckBox { Text = whole ? "ganze Karte (keine Auswahl)" : "ganze Karte statt Auswahl", Left = 10, Top = 88, Width = 300, Checked = whole, Enabled = !whole };
+                var ok = new Button { Text = "Ersetzen", DialogResult = DialogResult.OK, Left = 320, Top = 140, Width = 85 };
+                var cancel = new Button { Text = "Abbrechen", DialogResult = DialogResult.Cancel, Left = 410, Top = 140, Width = 80 };
+                f.Controls.AddRange(new Control[] { l1, from, l2, all, ok, cancel });
+                f.AcceptButton = ok;
+                f.CancelButton = cancel;
+                if (f.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                var ids = new HashSet<ushort>(CoastBuilder.ParseRange(from.Text));
+                ids.Remove(target);
+                if (ids.Count == 0)
+                {
+                    Say("Keine Land-IDs bei 'Von'.");
+                    return;
+                }
+                Rectangle area = all.Checked ? new Rectangle(0, 0, map.Width, map.Height) : sel;
+                var land = new List<LandChange>();
+                for (int y = area.Top; y < area.Bottom; y++)
+                {
+                    for (int x = area.Left; x < area.Right; x++)
+                    {
+                        int i = y * map.Width + x;
+                        if (ids.Contains(map.Tiles[i]))
+                        {
+                            land.Add(new LandChange { Index = i, OldId = map.Tiles[i], OldZ = map.Z[i], NewId = target, NewZ = map.Z[i] });
+                        }
+                    }
+                }
+                string msg = $"Textur ersetzt: {land.Count:N0} Kacheln ({string.Join(" ", ids.Take(8).Select(v => v.ToString("x4")))}{(ids.Count > 8 ? " …" : string.Empty)} → {target:x4}). Strg+Z nimmt es zurück.";
+                View.ApplyChanges(null, land, msg);
+                View.SetAutoMarks(land.Select(l => l.Index));
+                Say(msg);
+            }
+        }
+
+        /// <summary>Applies the chosen ring profile to the drawn region / marked area.</summary>
+        private void ApplyRings(RingProfile profile = null)
+        {
+            MapData map = View.MapShown;
+            if (map == null)
+            {
+                Say("Erst eine CGI-Karte bauen oder laden.");
+                return;
+            }
+            profile ??= RingProfile.Load(_ringProfile);
+            if (profile == null)
+            {
+                Say($"Ring-Profil '{_ringProfile}' nicht gefunden (DragonData\\Ringprofile).");
+                return;
+            }
+            Rectangle area = Selection(map, out bool whole);
+            if (whole && MessageBox.Show(this, $"Kein Bereich / keine Region markiert – das Ring-Profil '{profile.Name}' auf der ganzen Karte anwenden?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+            var plan = profile.Plan(map, area, View.Mask);
+            string message = plan.report + ". Strg+Z nimmt es zurück. Danach 'Küste bauen', damit die Wasser-Statics wieder passen.";
+            if (tsbFollow.Checked)
+            {
+                View.ApplyStepwise(plan.statics, plan.land, area, whole || area.Width > 60 || area.Height > 60, message, () => Say(message));
+                return;
+            }
+            View.ApplyChanges(plan.statics, plan.land, message);
+            View.SetAutoMarks(plan.land.Select(l => l.Index));
+            Say(message);
+        }
+
+        /// <summary>Ring profiles: choose, edit, apply, save, save as.</summary>
+        private void RingSettings()
+        {
+            using (var f = new Form { Text = "Ring-Profil (DragonData\\Ringprofile)", Width = 620, Height = 600, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
+            {
+                var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(6, 6, 6, 0) };
+                var combo = new ComboBox { Width = 260, DropDownStyle = ComboBoxStyle.DropDownList };
+                top.Controls.AddRange(new Control[] { new Label { Text = "Profil:", AutoSize = true, Margin = new Padding(0, 6, 4, 0) }, combo });
+                var grid = new PropertyGrid { Dock = DockStyle.Fill, ToolbarVisible = false };
+                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 42, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(6) };
+                var close = new Button { Text = "Schließen", DialogResult = DialogResult.Cancel, Width = 90 };
+                var apply = new Button { Text = "Auf Auswahl anwenden", Width = 150 };
+                var save = new Button { Text = "Speichern", Width = 90 };
+                var saveAs = new Button { Text = "Speichern als …", Width = 120 };
+                bar.Controls.AddRange(new Control[] { close, apply, save, saveAs });
+                f.Controls.Add(grid);
+                f.Controls.Add(top);
+                f.Controls.Add(bar);
+                f.CancelButton = close;
+                RingProfile current = null;
+                void Fill(string select)
+                {
+                    combo.Items.Clear();
+                    foreach (string n in RingProfile.Names())
+                    {
+                        combo.Items.Add(n);
+                    }
+                    int at = combo.Items.IndexOf(select);
+                    combo.SelectedIndex = at >= 0 ? at : (combo.Items.Count > 0 ? 0 : -1);
+                }
+                combo.SelectedIndexChanged += (s2, e2) =>
+                {
+                    current = combo.SelectedItem is string n ? RingProfile.Load(n) : null;
+                    grid.SelectedObject = current;
+                    if (current != null)
+                    {
+                        _ringProfile = (string)combo.SelectedItem;
+                        SavePlacement();
+                    }
+                };
+                apply.Click += (s2, e2) =>
+                {
+                    if (current != null)
+                    {
+                        ApplyRings(current);
+                    }
+                };
+                save.Click += (s2, e2) =>
+                {
+                    if (current != null)
+                    {
+                        current.Name = (string)combo.SelectedItem;
+                        Say("Ring-Profil gespeichert: " + current.Save());
+                    }
+                };
+                saveAs.Click += (s2, e2) =>
+                {
+                    string name = Ask("Name des neuen Ring-Profils (z. B. 'Berg-steil')", (current?.Name ?? "Ringe") + "-neu");
+                    if (current == null || string.IsNullOrWhiteSpace(name))
+                    {
+                        return;
+                    }
+                    current.Name = name.Trim().Replace(' ', '_');
+                    current.Save();
+                    Fill(current.Name);
+                    Say("Neues Ring-Profil: " + current.Name);
+                };
+                Fill(_ringProfile);
+                f.ShowDialog(this);
+            }
+        }
+
+        /// <summary>Checks the coast of the marked area / the whole map against the chosen style and marks the problem cells.</summary>
+        private void CoastCheck()
+        {
+            MapData map = View.MapShown;
+            CoastStyle style = CoastStyle.Load(_coastStyle);
+            if (map == null || style == null)
+            {
+                Say(map == null ? "Erst eine CGI-Karte bauen oder laden." : $"Küsten-Stil '{_coastStyle}' nicht gefunden.");
+                return;
+            }
+            Rectangle area = Selection(map, out _);
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                var v = CoastBuilder.Verify(map, area, style);
+                int total = v.problems.Values.Sum();
+                View.SetAutoMarks(v.where.Values.SelectMany(l => l).Select(pt => pt.Y * map.Width + pt.X));
+                Say(total == 0
+                    ? $"Küste nach Stil '{style.Name}': {v.shore} Uferkacheln, {v.water} Meer-Kacheln – alles nach den Regeln."
+                    : $"Küste: {total} Probleme – " + string.Join(", ", v.problems.OrderByDescending(k => k.Value).Select(k => $"{k.Key} ×{k.Value}")) + " (magenta markiert; 'Küste bauen' behebt sie).");
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+        }
+
+        /// <summary>Coast styles: choose, edit, save, save as a new form.</summary>
+        private void OsiSettings()
+        {
+            using (var f = new Form { Text = "Küsten-Stil (DragonData\\Kuesten)", Width = 620, Height = 640, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
+            {
+                var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(6, 6, 6, 0) };
+                var combo = new ComboBox { Width = 260, DropDownStyle = ComboBoxStyle.DropDownList };
+                var lbl = new Label { Text = "Stil:", AutoSize = true, Margin = new Padding(0, 6, 4, 0) };
+                top.Controls.AddRange(new Control[] { lbl, combo });
+                var grid = new PropertyGrid { Dock = DockStyle.Fill, ToolbarVisible = false };
+                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 42, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(6) };
+                var close = new Button { Text = "Schließen", DialogResult = DialogResult.Cancel, Width = 90 };
+                var use = new Button { Text = "Verwenden", DialogResult = DialogResult.OK, Width = 90 };
+                var save = new Button { Text = "Speichern", Width = 90 };
+                var saveAs = new Button { Text = "Speichern als …", Width = 120 };
+                bar.Controls.AddRange(new Control[] { close, use, save, saveAs });
+                f.Controls.Add(grid);
+                f.Controls.Add(top);
+                f.Controls.Add(bar);
+                f.CancelButton = close;
+                CoastStyle current = null;
+                void Fill(string select)
+                {
+                    combo.Items.Clear();
+                    foreach (string n in CoastStyle.Names())
+                    {
+                        combo.Items.Add(n);
+                    }
+                    int at = combo.Items.IndexOf(select);
+                    combo.SelectedIndex = at >= 0 ? at : (combo.Items.Count > 0 ? 0 : -1);
+                }
+                combo.SelectedIndexChanged += (s, e) =>
+                {
+                    current = combo.SelectedItem is string n ? CoastStyle.Load(n) : null;
+                    grid.SelectedObject = current;
+                };
+                save.Click += (s, e) =>
+                {
+                    if (current != null)
+                    {
+                        current.Name = (string)combo.SelectedItem;
+                        Say("Küsten-Stil gespeichert: " + current.Save());
+                    }
+                };
+                saveAs.Click += (s, e) =>
+                {
+                    string name = Ask("Name der neuen Küstenform (z. B. 'Kueste-Fels-steil')", (current?.Name ?? "Kueste") + "-neu");
+                    if (current == null || string.IsNullOrWhiteSpace(name))
+                    {
+                        return;
+                    }
+                    current.Name = name.Trim().Replace(' ', '_');
+                    current.Save();
+                    Fill(current.Name);
+                    Say("Neue Küstenform angelegt: " + current.Name);
+                };
+                Fill(_coastStyle);
+                if (f.ShowDialog(this) == DialogResult.OK && combo.SelectedItem is string chosen)
+                {
+                    _coastStyle = chosen;
+                    SavePlacement();
+                    Say($"Küsten-Stil '{chosen}' wird verwendet (Schnellleiste). Für Dragon-Bau / WorldForge: Einstellung 'Küsten-Stil'.");
+                }
+            }
+        }
+
+        private void WaterTwins()
+        {
+            if (MessageBox.Show(this, "Für alle Wasser-Statics 1797–17ac durchsichtige Kopien anlegen (Art + TileData, Flag Translucent)?\n\nDanach 'Grafiken speichern', damit der Client sie hat.", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+            var notes = new List<string>();
+            int made = WfSeeThrough.EnsureTwins(Enumerable.Range(0x1797, 0x17AC - 0x1797 + 1), notes);
+            Say($"Wasser-Kopien: {made} neu angelegt." + (notes.Count > 0 ? " " + string.Join(" ", notes.Distinct()) : string.Empty) +
+                (WfSeeThrough.Unsaved ? " Jetzt 'Grafiken speichern'. Die OSI-Küste setzt ab jetzt die durchsichtigen Kopien." : string.Empty));
         }
 
         private void LearnHeightProfile()
@@ -695,6 +1157,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             Size = new Size(Math.Max(260, p.W), Math.Max(120, p.H));
             tsbFollow.Checked = p.Follow;
+            _coastStyle = string.IsNullOrWhiteSpace(p.CoastStyle) ? "Caeri-High" : p.CoastStyle;
+            _ringProfile = string.IsNullOrWhiteSpace(p.RingProfile) ? "Kueste-Keil" : p.RingProfile;
+            View.SlopeLight = 1.0;
+            View.LightModel = (TerrainLight)Math.Clamp(p.LightModel, 0, 2);
+            View.GlobalLightLevel = Math.Clamp(p.LightLevel, 0, 30);
+            _syncing = true;
+            cmbLight.SelectedIndex = (int)View.LightModel;
+            cmbLightlevel.SelectedIndex = 30 - View.GlobalLightLevel;
+            _syncing = false;
+            tsbAlwaystex.Checked = View.AlwaysTextures = p.AlwaysTextures;
             tsbStaticsmove.Checked = View.EvenMoveStatics = p.MoveStatics;
             tsbRepeat.Checked = View.EvenRepeat = p.Repeat;
             View.EvenStep = Math.Max(1, p.Step);
@@ -722,7 +1194,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             try
             {
                 Directory.CreateDirectory(WfProject.Folder);
-                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked };
+                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked, CoastStyle = _coastStyle, RingProfile = _ringProfile, LightModel = View == null ? 0 : (int)View.LightModel, LightLevel = View?.GlobalLightLevel ?? 30, AlwaysTextures = tsbAlwaystex.Checked };
                 File.WriteAllText(PlacementFile, JsonSerializer.Serialize(p));
             }
             catch (Exception)

@@ -391,6 +391,102 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         }
                         break;
                     }
+                case "osicoast":
+                case "osisettings":
+                    {
+                        // cross section: land, cliff, brown sea bed rows, water surface
+                        using var grass = new SolidBrush(Grass);
+                        g.FillRectangle(grass, 1, 6, 6, 16);
+                        Color[] browns = { Color.FromArgb(196, 160, 110), Color.FromArgb(150, 110, 70), Color.FromArgb(105, 72, 45) };
+                        for (int k = 0; k < 3; k++)
+                        {
+                            using var br = new SolidBrush(browns[k]);
+                            g.FillRectangle(br, 7 + k * 5, 15, 5, 7);
+                        }
+                        using var sea = new SolidBrush(Color.FromArgb(140, Blue));
+                        g.FillRectangle(sea, 7, 10, 16, 5);
+                        using Pen p = P(Ink, 1f);
+                        g.DrawLine(p, 7, 6, 7, 15);
+                        if (key == "osisettings")
+                        {
+                            using var gear = new SolidBrush(Color.FromArgb(71, 85, 105));
+                            g.FillEllipse(gear, 14, 0, 9, 9);
+                            using var hole = new SolidBrush(Color.White);
+                            g.FillEllipse(hole, 16.5f, 2.5f, 4, 4);
+                        }
+                        break;
+                    }
+                case "coastcheck":
+                    {
+                        using var sea = new SolidBrush(Color.FromArgb(150, Blue));
+                        g.FillRectangle(sea, 1, 12, 22, 11);
+                        using var sand = new SolidBrush(Sand);
+                        g.FillPolygon(sand, new[] { new PointF(1, 12), new PointF(10, 6), new PointF(23, 12) });
+                        using Pen ok = P(Green, 2.6f);
+                        g.DrawLines(ok, new[] { new PointF(6, 6), new PointF(10, 11), new PointF(19, 1) });
+                        break;
+                    }
+                case "rings":
+                case "ringsapply":
+                    {
+                        // rings around an island, getting darker to the sea
+                        Color[] c = { Color.FromArgb(120, 90, 60), Color.FromArgb(170, 130, 80), Color.FromArgb(214, 170, 90), Grass };
+                        for (int k = 0; k < 4; k++)
+                        {
+                            using var br = new SolidBrush(c[k]);
+                            float m = 1 + k * 3f;
+                            g.FillEllipse(br, m, m * 0.7f + 2, 22 - 2 * m, (22 - 2 * m) * 0.75f);
+                        }
+                        if (key == "ringsapply")
+                        {
+                            using var play = new SolidBrush(Blue);
+                            g.FillPolygon(play, new[] { new PointF(15, 14), new PointF(23, 18.5f), new PointF(15, 23) });
+                        }
+                        break;
+                    }
+                case "texreplace":
+                    Tile(g, Color.FromArgb(214, 170, 90), 7, 7, 12, 7);
+                    Tile(g, Color.FromArgb(160, 120, 70), 17, 17, 12, 7);
+                    Arrow(g, Blue, 8, 12, 15, 17, 1.6f);
+                    break;
+                case "slopelight":
+                    {
+                        using var sun = new SolidBrush(Color.FromArgb(250, 204, 21));
+                        g.FillEllipse(sun, 1, 1, 9, 9);
+                        using var hill = new SolidBrush(Sand);
+                        g.FillPolygon(hill, new[] { new PointF(2, 22), new PointF(13, 9), new PointF(23, 22) });
+                        using var dark = new SolidBrush(Color.FromArgb(110, 0, 0, 0));
+                        g.FillPolygon(dark, new[] { new PointF(13, 9), new PointF(23, 22), new PointF(13, 22) });
+                        break;
+                    }
+                case "alwaystex":
+                    {
+                        using var br = new SolidBrush(Sand);
+                        using Pen p = P(Ink, 1f);
+                        for (int i = 0; i < 3; i++)
+                        {
+                            for (int j = 0; j < 3; j++)
+                            {
+                                g.FillRectangle(br, 2 + i * 7, 2 + j * 7, 6, 6);
+                            }
+                        }
+                        g.DrawRectangle(p, 1.5f, 1.5f, 21, 21);
+                        break;
+                    }
+                case "waterswitch":
+                    {
+                        Tile(g, Sand, 12, 18, 22, 10);
+                        using var left = new SolidBrush(Color.FromArgb(240, Blue));
+                        using var right = new SolidBrush(Color.FromArgb(80, Blue));
+                        g.FillPolygon(left, new[] { new PointF(1, 12), new PointF(12, 6), new PointF(12, 18) });
+                        g.FillPolygon(right, new[] { new PointF(12, 6), new PointF(23, 12), new PointF(12, 18) });
+                        Arrow(g, Ink, 7, 2, 17, 2, 1.4f);
+                        break;
+                    }
+                case "watertwins":
+                    Drop(g, Blue, 0.3f);
+                    Text(g, "+", Green, 13, 8, 10f);
+                    break;
                 case "staticsmove":
                     Tile(g, Grass, 12, 18, 22, 10);
                     Tree(g, 12, 3, 12);

@@ -1147,6 +1147,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         [Category("Dragon"), DefaultValue(true)]
         public bool ShowNoDraw { get; set; } = true;
 
+        /// <summary>Light on slopes like the client (1 = normal, 0 = off: slopes keep the brightness of the texture).</summary>
+        [Category("Dragon"), DefaultValue(1.0)]
+        public double SlopeLight { get; set; } = 1.0;
+
         /// <summary>Preview: textured land tiles always with their texture, also on flat land (the client uses the art there).</summary>
         [Category("Dragon"), DefaultValue(false)]
         public bool AlwaysTextures { get; set; }
@@ -1183,10 +1187,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             else
             {
                 Bitmap tex = UoArtCache.Texture(landId);
-                double light = Math.Clamp(1.0 + (zl - zr + zt - zb) * 0.035, 0.45, 1.6);
+                // light like CentrED#: per corner, only on textures (the land art has its light baked in)
+                float[] corners = CornerFactors(tx, ty);
+                double light = corners == null ? 1.0 : Math.Clamp((corners[0] + corners[1] + corners[2] + corners[3]) / 4.0, 0.3, 1.1);
                 if (tex != null)
                 {
-                    DrawTextured(g, tex, poly, (float)light);
+                    DrawTextured(g, tex, poly, 1f);
+                    DrawLightOverlay(g, poly, corners);
                 }
                 else
                 {
@@ -1310,6 +1317,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             {
                 g.DrawImage(_scene, new Rectangle(0, 0, (int)(_scene.Width * _zoom), (int)(_scene.Height * _zoom)));
             }
+            DrawGlobalLight(g, Width, Height);
 
             g.ScaleTransform((float)_zoom, (float)_zoom);
             g.SmoothingMode = SmoothingMode.AntiAlias;

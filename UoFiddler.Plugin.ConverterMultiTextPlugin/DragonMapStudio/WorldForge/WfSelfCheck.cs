@@ -42,12 +42,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             var spots = new List<WfSpot>();
             int W = w.Width, H = w.Height;
             var rnd = new Random(seed);
-            if (w.CoastRing != null && w.CoastRing.Count > 0)
+            HashSet<int> ring = Ring(w);
+            if (ring.Count > 0)
             {
                 // coast tiles by the direction of the water (8 sectors), the straightest stretch of each
                 string[] names = { "Küste Osten", "Küste Südosten", "Küste Süden", "Küste Südwesten", "Küste Westen", "Küste Nordwesten", "Küste Norden", "Küste Nordosten" };
                 var bySector = new List<int>[8];
-                foreach (int i in w.CoastRing)
+                foreach (int i in ring)
                 {
                     int x = i % W, y = i / W;
                     if (x < 40 || y < 40 || x > W - 40 || y > H - 40)
@@ -82,28 +83,34 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     }
                     // prefer a beach in the middle of a long stretch, away from the other spots
                     int pick = bySector[s].Where(i => Far(spots, i % W, i / W, 120)).OrderBy(_ => rnd.Next()).Take(400)
-                        .OrderByDescending(i => CountRing(w, i, 4)).FirstOrDefault(-1);
+                        .OrderByDescending(i => CountRing(w, ring, i, 4)).FirstOrDefault(-1);
                     if (pick >= 0)
                     {
                         spots.Add(new WfSpot { Name = names[s], X = pick % W, Y = pick / W });
                     }
                 }
                 // a bay (concave coast) and a cape (convex)
-                int bay = w.CoastRing.Where(i => Inside(w, i) && Far(spots, i % W, i / W, 80)).OrderByDescending(i => WaterAround(w, i, 6)).FirstOrDefault(-1);
+                int bay = ring.Where(i => Inside(w, i) && Far(spots, i % W, i / W, 80)).OrderByDescending(i => WaterAround(w, i, 6)).FirstOrDefault(-1);
                 if (bay >= 0)
                 {
                     spots.Add(new WfSpot { Name = "Landzunge", X = bay % W, Y = bay / W });
                 }
-                int cove = w.CoastRing.Where(i => Inside(w, i) && Far(spots, i % W, i / W, 80)).OrderBy(i => WaterAround(w, i, 6)).FirstOrDefault(-1);
+                int cove = ring.Where(i => Inside(w, i) && Far(spots, i % W, i / W, 80)).OrderBy(i => WaterAround(w, i, 6)).FirstOrDefault(-1);
                 if (cove >= 0)
                 {
                     spots.Add(new WfSpot { Name = "Bucht", X = cove % W, Y = cove / W });
                 }
-                int snow = w.CoastRing.Where(i => Inside(w, i) && Near(w, i, WfTerrain.Snow) && Far(spots, i % W, i / W, 80)).FirstOrDefault(-1);
+                int snow = ring.Where(i => Inside(w, i) && Near(w, i, WfTerrain.Snow) && Far(spots, i % W, i / W, 80)).FirstOrDefault(-1);
                 if (snow >= 0)
                 {
                     spots.Add(new WfSpot { Name = "Schnee-Küste", X = snow % W, Y = snow / W });
                 }
+            }
+            // a lake / pond inland (water on another height: the coast must look the same, only higher)
+            int lake = ring.Where(i => Inside(w, i) && Far(spots, i % W, i / W, 60) && w.Alt[i] > 4).OrderByDescending(i => w.Alt[i]).FirstOrDefault(-1);
+            if (lake >= 0)
+            {
+                spots.Add(new WfSpot { Name = "Ufer auf Höhe", X = lake % W, Y = lake / W });
             }
             for (int i = 0; i < W * H; i += 7)
             {
@@ -139,14 +146,49 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
         private static bool Inside(WfWorld w, int i) => i % w.Width > 40 && i / w.Width > 40 && i % w.Width < w.Width - 40 && i / w.Width < w.Height - 40;
 
-        private static int CountRing(WfWorld w, int i, int r)
+        /// <summary>Land cells next to water (the shore of the coast builder; the old CentrED ring if there is one).</summary>
+        public static HashSet<int> Ring(WfWorld w)
+        {
+            if (w.CoastRing != null && w.CoastRing.Count > 0)
+            {
+                return w.CoastRing;
+            }
+            var ring = new HashSet<int>();
+            int W = w.Width, H = w.Height;
+            for (int y = 1; y < H - 1; y++)
+            {
+                for (int x = 1; x < W - 1; x++)
+                {
+                    int i = y * W + x;
+                    if (!w.IsLand(i))
+                    {
+                        continue;
+                    }
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            if (w.IsWater((y + dy) * W + x + dx))
+                            {
+                                ring.Add(i);
+                                dy = 2;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            return ring;
+        }
+
+        private static int CountRing(WfWorld w, HashSet<int> ring, int i, int r)
         {
             int c = 0, x = i % w.Width, y = i / w.Width;
             for (int dy = -r; dy <= r; dy++)
             {
                 for (int dx = -r; dx <= r; dx++)
                 {
-                    if (w.InBounds(x + dx, y + dy) && w.CoastRing.Contains((y + dy) * w.Width + x + dx))
+                    if (w.InBounds(x + dx, y + dy) && ring.Contains((y + dy) * w.Width + x + dx))
                     {
                         c++;
                     }
@@ -188,10 +230,38 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         }
 
         /// <summary>Checks of one built cut-out against the plan; returns lines for the report and counts problems.</summary>
-        public static List<string> CheckCut(MapData data, Rectangle crop, Dictionary<(int x, int y), (int z, int id)> plan, WfWorld w, DragonRuleSet rules, out int problems)
+        public static List<string> CheckCut(MapData data, Rectangle crop, Dictionary<(int x, int y), (int z, int id)> plan, WfWorld w, DragonRuleSet rules, out int problems, BuildOptions options = null)
         {
             var lines = new List<string>();
             problems = 0;
+            if (options != null && CoastStyleNameConverter.IsNew(options.CoastStyleName))
+            {
+                // coast builder: every shore / water cell against the rules of the style (cut edge left out: the coast there is cut off)
+                CoastStyle style = CoastStyle.Load(options.CoastStyleName);
+                if (style == null)
+                {
+                    lines.Add($"  Küsten-Stil '{options.CoastStyleName}' nicht gefunden.");
+                    problems++;
+                    return lines;
+                }
+                var inner = Rectangle.Inflate(new Rectangle(0, 0, data.Width, data.Height), -3, -3);
+                var v = CoastBuilder.Verify(data, inner, style);
+                problems = v.problems.Values.Sum();
+                lines.Add($"  Küste (Stil '{style.Name}'): Uferkacheln {v.shore}, Meer-Kacheln {v.water} – " +
+                          (v.problems.Count == 0 ? "alles nach den Regeln" : string.Join(", ", v.problems.OrderByDescending(kv => kv.Value).Select(kv =>
+                              $"{kv.Key} ×{kv.Value} (z. B. {string.Join(" ", v.where[kv.Key].Take(4).Select(pt => $"{pt.X + crop.X},{pt.Y + crop.Y}"))})"))));
+                int floorTiles = 0;
+                for (int i = 0; i < data.Tiles.Length; i++)
+                {
+                    floorTiles += data.Tiles[i] == 0x0064 ? 1 : 0;
+                }
+                if (floorTiles > 0)
+                {
+                    lines.Add($"  Meeresgrund 0064 (Dragon-Platzhalter): {floorTiles}");
+                    problems += floorTiles;
+                }
+                return lines;
+            }
             var sandIds = new HashSet<ushort>();
             foreach (DragonPaletteEntry e in rules.Palette.Where(e => e.Defined && e.Group == 0x05))
             {

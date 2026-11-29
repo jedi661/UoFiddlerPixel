@@ -220,7 +220,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     {
         Correction,
         Population,
-        HeightProfile
+        HeightProfile,
+        RingProfile
     }
 
     /// <summary>One pattern file in the quick bar list.</summary>
@@ -230,9 +231,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public WfAutoKind Kind { get; set; }
         public bool Active { get; set; }
 
-        public string Name => Path.GetFileName(File).Replace(".wfkorrektur.json", string.Empty).Replace(".wfbesetzung.json", string.Empty).Replace(".wfhoehen.json", string.Empty);
+        public string Name => Path.GetFileName(File).Replace(".wfkorrektur.json", string.Empty).Replace(".wfbesetzung.json", string.Empty).Replace(".wfhoehen.json", string.Empty).Replace(".txt", string.Empty);
 
-        public string KindText => Kind == WfAutoKind.Population ? "Besetzung" : Kind == WfAutoKind.HeightProfile ? "Höhenprofil" : "Korrektur";
+        public string KindText => Kind == WfAutoKind.Population ? "Besetzung" : Kind == WfAutoKind.HeightProfile ? "Höhenprofil" : Kind == WfAutoKind.RingProfile ? "Ring-Profil" : "Korrektur";
 
         public override string ToString() => (Active ? "✔ " : "   ") + KindText + " · " + Name;
     }
@@ -476,6 +477,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             return WfCorrectionPattern.All().Select(f => new WfAutoItem { File = f, Kind = WfAutoKind.Correction })
                 .Concat(WfPopulationPattern.All().Select(f => new WfAutoItem { File = f, Kind = WfAutoKind.Population }))
                 .Concat(WfHeightPattern.All().Select(f => new WfAutoItem { File = f, Kind = WfAutoKind.HeightProfile }))
+                .Concat(Core.RingProfile.Names().Select(n => new WfAutoItem { File = Path.Combine(Core.RingProfile.Folder, n + ".txt"), Kind = WfAutoKind.RingProfile }))
                 .Select(i =>
                 {
                     i.Active = active.Contains(Path.GetFileName(i.File));
@@ -515,6 +517,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 var (hs, hl, ht) = WfHeightProfile.Plan(h, map, area);
                 return (hs, hl, ht, h.Name);
             }
+            if (item.Kind == WfAutoKind.RingProfile)
+            {
+                Core.RingProfile r = Core.RingProfile.FromText(File.ReadAllText(item.File));
+                var (rs, rl, rt, _) = r.Plan(map, area);
+                return (rs, rl, rt, r.Name);
+            }
             WfCorrectionPattern c = WfCorrectionPattern.Load(item.File);
             var (s, l, t) = WfCorrection.Plan(c, map, area);
             return (s, l, t, c.Name);
@@ -553,7 +561,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public static string Describe(WfAutoItem item)
         {
             var sb = new StringBuilder();
-            if (item.Kind == WfAutoKind.HeightProfile)
+            if (item.Kind == WfAutoKind.RingProfile)
+            {
+                sb.AppendLine("RING-PROFIL " + Path.GetFileName(item.File));
+                sb.AppendLine(File.ReadAllText(item.File));
+            }
+            else if (item.Kind == WfAutoKind.HeightProfile)
             {
                 WfHeightPattern h = WfHeightPattern.Load(item.File);
                 sb.AppendLine($"HÖHENPROFIL '{h.Name}'  ({h.Created:yyyy-MM-dd HH:mm}, {h.Source})");
@@ -605,7 +618,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 foreach (WfAutoItem item in All())
                 {
-                    z.CreateEntryFromFile(item.File, (item.Kind == WfAutoKind.Population ? "Besetzung/" : item.Kind == WfAutoKind.HeightProfile ? "Hoehenprofile/" : "Korrekturen/") + Path.GetFileName(item.File));
+                    z.CreateEntryFromFile(item.File, (item.Kind == WfAutoKind.Population ? "Besetzung/" : item.Kind == WfAutoKind.HeightProfile ? "Hoehenprofile/" : item.Kind == WfAutoKind.RingProfile ? "Ringprofile/" : "Korrekturen/") + Path.GetFileName(item.File));
                     try
                     {
                         overview.AppendLine((item.Active ? "[bei WorldForge aktiv] " : string.Empty) + Describe(item));
@@ -639,6 +652,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     public static class WfSeeThrough
     {
         public static string MapFile => Path.Combine(WfProject.Folder, "durchsichtig.json");
+
+        private static readonly object Sync = new object();
 
         private static Dictionary<int, int> _twins;
 
@@ -719,12 +734,66 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             TileData.ItemTable[free] = d;
             StudioUi.MarkChanged("Art");
             StudioUi.MarkChanged("TileData");
-            UoArtCache.Clear();
+            // only the pictures of the new copy – clearing everything would also throw away the pictures the CGI view draws right now
+            UoArtCache.Forget(free, id);
             Twins[id] = free;
             SaveMap();
+            CoastBuilder.ClearCache();
             Unsaved = true;
             note = $"Durchsichtige Kopie {id:x4} → {free:x4} angelegt (Art + TileData, noch nicht gespeichert).";
             return free;
+        }
+
+        /// <summary>The see-through twin of 'id' if one was made already (never creates one – safe in a build), else 'id'.</summary>
+        public static int KnownTwin(int id)
+        {
+            try
+            {
+                lock (Sync)
+                {
+                    return Twins.TryGetValue(id, out int t) && Usable(t) ? t : id;
+                }
+            }
+            catch (Exception)
+            {
+                return id;
+            }
+        }
+
+        /// <summary>Like OriginalOf, but never throws.</summary>
+        public static int OriginalOfSafe(int id)
+        {
+            try
+            {
+                lock (Sync)
+                {
+                    return OriginalOf(id);
+                }
+            }
+            catch (Exception)
+            {
+                return id;
+            }
+        }
+
+        /// <summary>Makes see-through twins for all ids (e.g. all water statics 1797–17ac); returns how many are new.</summary>
+        public static int EnsureTwins(IEnumerable<int> ids, List<string> notes)
+        {
+            int made = 0;
+            foreach (int id in ids)
+            {
+                bool had = UoArtCache.IsTranslucent(id) || (Twins.TryGetValue(id, out int t) && Usable(t));
+                int twin = TwinOf(id, out string note);
+                if (twin >= 0 && !had)
+                {
+                    made++;
+                }
+                if (note != null && twin < 0)
+                {
+                    notes?.Add(note);
+                }
+            }
+            return made;
         }
 
         /// <summary>The original id of a twin (or the id itself).</summary>

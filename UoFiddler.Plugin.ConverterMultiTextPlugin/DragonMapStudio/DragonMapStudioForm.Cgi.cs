@@ -308,6 +308,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 SetCgiMap(data, cx ?? data.Width / 2.0, cy ?? data.Height / 2.0);
                 CheckWorldForgeCoast(data, o);
                 ApplyWorldForgeAutomation(data);
+                CheckCoastStyle(data, o);
                 ApplyEditorEntrances(Rectangle.Empty, false);
                 ForgetPending();
                 SetStatus($"CGI-Karte gebaut: {data.Width}×{data.Height}, {data.StaticCount:N0} Statics. 'Speichern' schreibt nach {o.OutputFolder}.");
