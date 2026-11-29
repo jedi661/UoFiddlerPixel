@@ -1,0 +1,13 @@
+﻿// Ring-Profil für Dragon Map Studio / WorldForge: Höhen in Ringen um eine Kante. Schlüssel = Wert.
+Name = Berg-Fels    // Name
+Note = Nur Fels-Kacheln (022c-023c wie in der Caeri-Karte; eigene Fels-IDs eintragen) steigen in Ringen an.    // Beschreibung
+Mode = Region    // Art
+Rings = 4    // Anzahl Ringe
+Step = 2    // Stufe je Ring
+RowsPerRing = 1    // Reihen je Ring
+Heights = 4 9 15 22 30 38 46 54    // Höhen je Ring
+Reference =     // Bezug
+Apply = RaiseOnly    // Anwenden
+MoveStatics = True    // Statics mitnehmen
+Textures = 022c-023c    // Nur Texturen
+LastReference = 0

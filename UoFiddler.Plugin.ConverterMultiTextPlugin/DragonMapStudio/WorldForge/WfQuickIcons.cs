@@ -426,6 +426,24 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         g.DrawLines(ok, new[] { new PointF(6, 6), new PointF(10, 11), new PointF(19, 1) });
                         break;
                     }
+                case "rings":
+                case "ringsapply":
+                    {
+                        // rings around an island, getting darker to the sea
+                        Color[] c = { Color.FromArgb(120, 90, 60), Color.FromArgb(170, 130, 80), Color.FromArgb(214, 170, 90), Grass };
+                        for (int k = 0; k < 4; k++)
+                        {
+                            using var br = new SolidBrush(c[k]);
+                            float m = 1 + k * 3f;
+                            g.FillEllipse(br, m, m * 0.7f + 2, 22 - 2 * m, (22 - 2 * m) * 0.75f);
+                        }
+                        if (key == "ringsapply")
+                        {
+                            using var play = new SolidBrush(Blue);
+                            g.FillPolygon(play, new[] { new PointF(15, 14), new PointF(23, 18.5f), new PointF(15, 23) });
+                        }
+                        break;
+                    }
                 case "watertwins":
                     Drop(g, Blue, 0.3f);
                     Text(g, "+", Green, 13, 8, 10f);

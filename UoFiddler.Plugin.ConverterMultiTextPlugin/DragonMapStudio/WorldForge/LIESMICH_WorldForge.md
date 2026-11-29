@@ -71,6 +71,29 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 74“: Ring-Profile (Küsten-Keil, Berg-Ringe), OSI-Original, Regionen
+
+* **Ring-Profile** (`Core/RingProfile.cs`, Dateien `DragonData/Ringprofile/*.txt`, Anleitung dort in `LIESMICH.md`): Höhen in Ringen um eine Kante, alles relativ.
+  * **Küste – Land:** Ringe vom Wasser ins Land. Die Küste fällt wie ein Keil zum Meer ab, Ring 1 am Wasser am tiefsten.
+  * **Küste – Meer:** Meeresboden in Stufen.
+  * **Region:** Ringe vom Rand der gezeichneten Region nach innen, z. B. ein Berg aus der Grashöhe ansteigend.
+  * Was du festlegst: Anzahl Ringe + Stufe je Ring oder Höhen je Ring (`-8 -6 -4 -2`, `3x-2`), Reihen je Ring, Bezugshöhe (gemessen oder fest), Setzen / nur senken / nur heben, Statics mitnehmen, nur bestimmte Texturen.
+* **Schnellleiste:**
+  * „Ring-Profil“: wählen, bearbeiten, speichern, Speichern als, auf die Auswahl anwenden.
+  * „Ringe anwenden“: das gewählte Profil auf die Auswahl.
+  * Die Auswahl ist eine **gezeichnete Region** (Lasso / Zauberstab) oder der markierte Bereich. Das gilt jetzt auch für „Küste bauen“ und „Küste prüfen“, also kann man auch einen Küsten-Stil nur in einer Region bauen.
+* **Küsten-Stil ▸ Land-Ringe:** Ein Ring-Profil wird vor der Küste angewendet (Keil). Das gilt für Dragon-Bau, WorldForge und die Schnellleiste. Die Wasserhöhe bleibt dabei auf der Land-Höhe vor dem Keil.
+  * Neuer Stil **OSI-Original**: wie die Original-Karte, Land-Ringe `OSI-Ufer` (−3, −1), 6 Reihen Meeresboden, dann Kartenwasser.
+* **WorldForge:**
+  * Korrektur-Lauf ▸ **Berg-Ringprofil**: Die Berg-Höhen je Ring kommen aus einem Profil (z. B. `Berg-Ringe`).
+  * Ring-Profile stehen in der Automatik-Liste („Bei WorldForge“ = nach jedem Bau).
+* Schmale Landzungen ohne echtes Land werden vor dem Zählen der Meeresboden-Reihen zu Meer. So zählen Bau und Prüfung von derselben Uferlinie.
+* Tests (echter Compiler bzw. Testkarten):
+  * Insel-Keil −8 −6 −4 −2 0.
+  * Küste mit Keil: Wasser bleibt auf −5, Prüfung ohne Fehler.
+  * Berg in gezeichneter Region: 10 → 14 19 25 32 40 48 56.
+  * OSI-Original und Caeri-High im Compiler ohne Fehler, Selbsttest-Ablauf 0 Probleme.
+
 ## Neu in „WorldForge 73“: Küsten-Prüfung, Selbsttest mit Küsten, Altlasten entfernt
 
 **Küsten-Prüfung** (`CoastBuilder.Verify`):

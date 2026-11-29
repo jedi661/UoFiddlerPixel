@@ -388,7 +388,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             ushort[] before = (ushort[])map.Pixels.Clone();
             var o = new MapFixOptions
             {
-                RemoveThin = f.RemoveThin, BridgeMissing = f.BridgeMissing, MountainProfile = f.MountainProfile, MountainHeights = f.MountainHeights,
+                RemoveThin = f.RemoveThin, BridgeMissing = f.BridgeMissing, MountainProfile = f.MountainProfile,
+                MountainHeights = RingProfile.Load(f.MountainRingProfile) is RingProfile rp ? string.Join(" ", rp.Values().Select(v => Math.Max(1, v))) : f.MountainHeights,
                 LimitSteps = f.LimitSteps, MaxStep = f.MaxStep, MaxMountainStep = f.MaxMountainStep, SurroundRules = f.SurroundRules ?? string.Empty,
                 WaterGroup = p.Groups.DeepWater, MountainGroup = p.Groups.Rock, FallbackGroup = p.Groups.Grass,
                 SkipGroups = p.Groups.CaveEntrance.ToString("x2")

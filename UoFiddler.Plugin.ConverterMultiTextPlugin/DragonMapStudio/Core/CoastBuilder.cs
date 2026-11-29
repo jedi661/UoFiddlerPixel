@@ -85,6 +85,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Category("4 Wasser-Statics"), DisplayName("Ecke: Land N + W")] public string CornerNW { get; set; } = "17a6";
         [Category("4 Wasser-Statics"), DisplayName("Ecke: Land N + O")] public string CornerNO { get; set; } = "17a5";
 
+        [Category("2 Höhen (relativ zum Land)"), DisplayName("Land-Ringe"), Description("Name eines Ring-Profils (DragonData\\Ringprofile), das VOR der Küste angewendet wird: das Land fällt in Ringen zum Meer ab (Keil). Leer = keins.")]
+        [TypeConverter(typeof(RingProfileNameConverter))]
+        public string LandRings { get; set; } = string.Empty;
+
+        [Category("2 Höhen (relativ zum Land)"), DisplayName("Grundhöhe"), Description("Leer = gemessen (häufigste Land-Höhe am Ufer je Gewässer; mit Land-Ringen: das Land hinter dem letzten Ring). Eine Zahl = feste Land-Höhe für alle Gewässer (z. B. 0).")]
+        public string BaseHeight { get; set; } = string.Empty;
+
         [Category("5 Sonstiges"), DisplayName("Uferkachel freiräumen"), Description("Pflanzen und Deko (Steine, Treibholz, Muscheln …) auf der gestreckten Uferkachel entfernen – sie trägt nur ihr Randstück (wie Caeri). Bauten (Stege, Brücken, Mauern, Böden) bleiben.")] public bool ClearPlants { get; set; } = true;
         [Category("5 Sonstiges"), DisplayName("Durchsichtige Kopien"), Description("Wenn es durchsichtige Kopien der Wasser-Statics gibt (Schnellleiste ▸ Wasser-Kopien anlegen), diese setzen.")] public bool SeeThrough { get; set; } = true;
 
@@ -198,6 +205,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
 
         /// <summary>True when the name means the new coast builder (not empty, not the old Dragon coast).</summary>
         public static bool IsNew(string name) => !string.IsNullOrWhiteSpace(name) && !name.StartsWith("Dragon", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Drop-down of the ring profiles (DragonData\\Ringprofile).</summary>
+    public sealed class RingProfileNameConverter : StringConverter
+    {
+        public override bool GetStandardValuesSupported(ITypeDescriptorContext context) => true;
+
+        public override bool GetStandardValuesExclusive(ITypeDescriptorContext context) => false;
+
+        public override StandardValuesCollection GetStandardValues(ITypeDescriptorContext context) => new StandardValuesCollection(new[] { string.Empty }.Concat(RingProfile.Names()).ToList());
     }
 
     /// <summary>Builds a coast style on a finished map (land tiles + statics).</summary>
@@ -324,8 +341,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         /// Changes that build the coast style in the area (one undo step). 'waterCells' (whole map, optional) says which cells
         /// are water (the compiler knows it from the groups); without it water = water land tiles or full water statics.
         /// </summary>
-        public static (List<StaticChange> statics, List<LandChange> land, int tiles, string report) Plan(MapData map, Rectangle area, CoastStyle s, bool[] waterCells = null)
+        public static (List<StaticChange> statics, List<LandChange> land, int tiles, string report) Plan(MapData map, Rectangle area, CoastStyle s, bool[] waterCells = null, int? baseOverride = null)
         {
+            if (baseOverride == null && int.TryParse(s.BaseHeight?.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int fixedBase))
+            {
+                baseOverride = fixedBase;
+            }
+            // with land rings the land right behind the shore was lowered by a known value: the water stays at the land height before
+            int ringOffset = RingShoreOffset(s);
             int W = map.Width, H = map.Height;
             area = Rectangle.Intersect(area, new Rectangle(0, 0, W, H));
             List<ushort[]> rowIds = (s.RowTextures ?? string.Empty).Split('|').Select(p => ParseRange(p).ToArray()).Where(a => a.Length > 0).ToList();
@@ -395,6 +418,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 cell[i] = Cell.Shore;
             }
             bool IsLand(int x, int y) => x >= 0 && y >= 0 && x < W && y < H && At(x, y) == Cell.Land;
+            // a thin tongue (shore cells without real land around) is sea – as with Caeri, where such cells are water from the start;
+            // so the rows of the sea bed are counted from the real shore (the same before and after the build)
+            shoreList.RemoveAll(i =>
+            {
+                int x = wide.X + i % w, y = wide.Y + i / w;
+                if (Around.Any(d => IsLand(x + d.dx, y + d.dy)))
+                {
+                    return false;
+                }
+                cell[i] = Cell.Water;
+                return true;
+            });
 
             // 2) water bodies and their land height (most common height of the land at their shore)
             var body = new int[w * h];
@@ -435,7 +470,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                                 int lx = wide.X + nx + ex, ly = wide.Y + ny + ey;
                                 if (IsLand(lx, ly))
                                 {
-                                    int lz = map.LandZ(lx, ly);
+                                    int lz = map.LandZ(lx, ly) - ringOffset;
                                     heights.TryGetValue(lz, out int c);
                                     heights[lz] = c + 1;
                                 }
@@ -443,7 +478,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                         }
                     }
                 }
-                bodyBase.Add(heights.Count > 0 ? heights.OrderByDescending(k => k.Value).ThenBy(k => k.Key).First().Key : map.LandZ(wide.X + start % w, wide.Y + start / w) - s.SurfaceDepth);
+                bodyBase.Add(baseOverride ?? (heights.Count > 0 ? heights.OrderByDescending(k => k.Value).ThenBy(k => k.Key).First().Key : map.LandZ(wide.X + start % w, wide.Y + start / w) - s.SurfaceDepth));
             }
 
             // 3) rows of the water from the shore
@@ -528,7 +563,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     if (c == Cell.Shore)
                     {
                         int b = BodyOfShore(x, y);
-                        int baseZ = b > 0 ? bodyBase[b] : map.LandZ(x, y);
+                        int baseZ = b > 0 ? bodyBase[b] : baseOverride ?? map.LandZ(x, y);
                         // land height right at this cell: the land west / north / north-west (corner model), else any land around
                         int localZ = baseZ;
                         bool upLand = false;
@@ -604,7 +639,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     }
 
                     // water cell
-                    int bb = body[li] > 0 ? bodyBase[body[li]] : map.LandZ(x, y) - s.SurfaceDepth;
+                    int bb = body[li] > 0 ? bodyBase[body[li]] : baseOverride ?? map.LandZ(x, y) - s.SurfaceDepth;
                     int d = dist[li];
                     statics.AddRange(here.Where(st => IsWaterItem(st.Id)).Select(MapData.Remove));
                     if (!wholeSea && (d == 0 || d > rows))
@@ -750,12 +785,41 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             return sb.ToString();
         }
 
-        /// <summary>The whole map (compiler step).</summary>
-        public static string ApplyAll(MapData map, CoastStyle s, bool[] waterCells = null)
+        /// <summary>Value of the land ring right behind the shore cell (ring 2 from the water; 0 without land rings).</summary>
+        public static int RingShoreOffset(CoastStyle s)
         {
-            var (statics, land, _, report) = Plan(map, new Rectangle(0, 0, map.Width, map.Height), s, waterCells);
-            map.Apply(statics, land);
-            return "Küste: " + report;
+            RingProfile ring = string.IsNullOrWhiteSpace(s.LandRings) ? null : RingProfile.Load(s.LandRings);
+            if (ring == null)
+            {
+                return 0;
+            }
+            List<int> values = ring.Values();
+            int idx = 1 / Math.Max(1, ring.RowsPerRing);
+            return idx < values.Count ? values[idx] : 0;
         }
+
+        /// <summary>Land rings of the style first (wedge), then the coast. Returns the report lines.</summary>
+        public static string Build(MapData map, Rectangle area, CoastStyle s, bool[] waterCells = null, HashSet<int> mask = null)
+        {
+            string ringReport = string.Empty;
+            RingProfile ring = string.IsNullOrWhiteSpace(s.LandRings) ? null : RingProfile.Load(s.LandRings);
+            if (ring != null)
+            {
+                ring.Mode = RingMode.CoastLand;
+                var r = ring.Plan(map, area, mask);
+                map.Apply(r.statics, r.land);
+                ringReport = r.report + " · ";
+            }
+            else if (!string.IsNullOrWhiteSpace(s.LandRings))
+            {
+                ringReport = $"Ring-Profil '{s.LandRings}' nicht gefunden · ";
+            }
+            var (statics, land, _, report) = Plan(map, area, s, waterCells);
+            map.Apply(statics, land);
+            return ringReport + report;
+        }
+
+        /// <summary>The whole map (compiler step).</summary>
+        public static string ApplyAll(MapData map, CoastStyle s, bool[] waterCells = null) => "Küste: " + Build(map, new Rectangle(0, 0, map.Width, map.Height), s, waterCells);
     }
 }

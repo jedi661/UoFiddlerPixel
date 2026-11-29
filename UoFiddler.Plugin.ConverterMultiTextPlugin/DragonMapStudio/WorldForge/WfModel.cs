@@ -574,6 +574,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DisplayName("Fehlende Übergänge überbrücken")] public bool BridgeMissing { get; set; } = true;
         [DisplayName("Berge zu Bergen (Profil)"), Description("Berge steigen in Ringen an (Höhen je Ring unten).")] public bool MountainProfile { get; set; } = true;
         [DisplayName("Berg-Höhen je Ring")] public string MountainHeights { get; set; } = "14 20 26 32 38 44 50 56 62 68 74 80";
+        [DisplayName("Berg-Ringprofil"), Description("Statt 'Berg-Höhen je Ring': die Höhen je Ring aus einem Ring-Profil (DragonData\\Ringprofile, Art 'Region'), z. B. 'Berg-Ringe'. Leer = die Liste oben.")]
+        [TypeConverter(typeof(RingProfileNameConverter))]
+        public string MountainRingProfile { get; set; } = string.Empty;
         [DisplayName("Stufen begrenzen"), Description("Zu steile Stufen zwischen Nachbarn glätten.")] public bool LimitSteps { get; set; } = true;
         [DisplayName("Größte Stufe")] public int MaxStep { get; set; } = 10;
         [DisplayName("Größte Stufe im Berg"), Description("Größere Stufen zeigen sich als schwarze Streifen im Berg.")] public int MaxMountainStep { get; set; } = 10;

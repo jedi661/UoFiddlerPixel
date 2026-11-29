@@ -220,7 +220,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     {
         Correction,
         Population,
-        HeightProfile
+        HeightProfile,
+        RingProfile
     }
 
     /// <summary>One pattern file in the quick bar list.</summary>
@@ -230,9 +231,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public WfAutoKind Kind { get; set; }
         public bool Active { get; set; }
 
-        public string Name => Path.GetFileName(File).Replace(".wfkorrektur.json", string.Empty).Replace(".wfbesetzung.json", string.Empty).Replace(".wfhoehen.json", string.Empty);
+        public string Name => Path.GetFileName(File).Replace(".wfkorrektur.json", string.Empty).Replace(".wfbesetzung.json", string.Empty).Replace(".wfhoehen.json", string.Empty).Replace(".txt", string.Empty);
 
-        public string KindText => Kind == WfAutoKind.Population ? "Besetzung" : Kind == WfAutoKind.HeightProfile ? "Höhenprofil" : "Korrektur";
+        public string KindText => Kind == WfAutoKind.Population ? "Besetzung" : Kind == WfAutoKind.HeightProfile ? "Höhenprofil" : Kind == WfAutoKind.RingProfile ? "Ring-Profil" : "Korrektur";
 
         public override string ToString() => (Active ? "✔ " : "   ") + KindText + " · " + Name;
     }
@@ -476,6 +477,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             return WfCorrectionPattern.All().Select(f => new WfAutoItem { File = f, Kind = WfAutoKind.Correction })
                 .Concat(WfPopulationPattern.All().Select(f => new WfAutoItem { File = f, Kind = WfAutoKind.Population }))
                 .Concat(WfHeightPattern.All().Select(f => new WfAutoItem { File = f, Kind = WfAutoKind.HeightProfile }))
+                .Concat(Core.RingProfile.Names().Select(n => new WfAutoItem { File = Path.Combine(Core.RingProfile.Folder, n + ".txt"), Kind = WfAutoKind.RingProfile }))
                 .Select(i =>
                 {
                     i.Active = active.Contains(Path.GetFileName(i.File));
@@ -515,6 +517,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 var (hs, hl, ht) = WfHeightProfile.Plan(h, map, area);
                 return (hs, hl, ht, h.Name);
             }
+            if (item.Kind == WfAutoKind.RingProfile)
+            {
+                Core.RingProfile r = Core.RingProfile.FromText(File.ReadAllText(item.File));
+                var (rs, rl, rt, _) = r.Plan(map, area);
+                return (rs, rl, rt, r.Name);
+            }
             WfCorrectionPattern c = WfCorrectionPattern.Load(item.File);
             var (s, l, t) = WfCorrection.Plan(c, map, area);
             return (s, l, t, c.Name);
@@ -553,7 +561,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public static string Describe(WfAutoItem item)
         {
             var sb = new StringBuilder();
-            if (item.Kind == WfAutoKind.HeightProfile)
+            if (item.Kind == WfAutoKind.RingProfile)
+            {
+                sb.AppendLine("RING-PROFIL " + Path.GetFileName(item.File));
+                sb.AppendLine(File.ReadAllText(item.File));
+            }
+            else if (item.Kind == WfAutoKind.HeightProfile)
             {
                 WfHeightPattern h = WfHeightPattern.Load(item.File);
                 sb.AppendLine($"HÖHENPROFIL '{h.Name}'  ({h.Created:yyyy-MM-dd HH:mm}, {h.Source})");
@@ -605,7 +618,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 foreach (WfAutoItem item in All())
                 {
-                    z.CreateEntryFromFile(item.File, (item.Kind == WfAutoKind.Population ? "Besetzung/" : item.Kind == WfAutoKind.HeightProfile ? "Hoehenprofile/" : "Korrekturen/") + Path.GetFileName(item.File));
+                    z.CreateEntryFromFile(item.File, (item.Kind == WfAutoKind.Population ? "Besetzung/" : item.Kind == WfAutoKind.HeightProfile ? "Hoehenprofile/" : item.Kind == WfAutoKind.RingProfile ? "Ringprofile/" : "Korrekturen/") + Path.GetFileName(item.File));
                     try
                     {
                         overview.AppendLine((item.Active ? "[bei WorldForge aktiv] " : string.Empty) + Describe(item));

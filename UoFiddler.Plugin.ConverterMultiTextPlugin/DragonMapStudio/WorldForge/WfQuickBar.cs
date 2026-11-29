@@ -50,6 +50,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             public bool MoveStatics { get; set; } = true;
             public bool Repeat { get; set; } = true;
             public string CoastStyle { get; set; } = "Caeri-High";
+            public string RingProfile { get; set; } = "Kueste-Keil";
         }
 
         private static string PlacementFile => Path.Combine(WfProject.Folder, "schnellleiste.json");
@@ -331,6 +332,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     case "osicoast": OsiCoast(); break;
                     case "osisettings": OsiSettings(); break;
                     case "coastcheck": CoastCheck(); break;
+                    case "rings": RingSettings(); break;
+                    case "ringsapply": ApplyRings(); break;
                     case "watertwins": WaterTwins(); break;
                     case "example": SaveExample(); break;
                     case "examplefolder":
@@ -517,8 +520,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 Say("Erst eine CGI-Karte bauen oder laden.");
                 return;
             }
-            bool whole = View.Area.IsEmpty;
-            if (whole && MessageBox.Show(this, $"Kein Bereich markiert – die Küste (Stil '{_coastStyle}') auf der ganzen Karte bauen?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            Rectangle area = Selection(map, out bool whole);
+            if (whole && MessageBox.Show(this, $"Kein Bereich / keine Region markiert – die Küste (Stil '{_coastStyle}') auf der ganzen Karte bauen?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
             }
@@ -528,11 +531,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 Say($"Küsten-Stil '{_coastStyle}' nicht gefunden (DragonData\\Kuesten). Unter 'Küsten-Stil' einen wählen.");
                 return;
             }
-            Rectangle area = whole ? new Rectangle(0, 0, map.Width, map.Height) : View.Area;
             Cursor = Cursors.WaitCursor;
             (List<StaticChange> statics, List<LandChange> land, int tiles, string report) plan;
             try
             {
+                RingProfile ring = string.IsNullOrWhiteSpace(style.LandRings) ? null : RingProfile.Load(style.LandRings);
+                if (ring != null)
+                {
+                    // the land rings of the style first (wedge to the sea), the water stays at the height behind the rings
+                    ring.Mode = RingMode.CoastLand;
+                    var r = ring.Plan(map, area, View.Mask);
+                    View.ApplyChanges(r.statics, r.land, r.report);
+                }
                 plan = CoastBuilder.Plan(map, area, style);
             }
             finally
@@ -552,6 +562,130 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             Say(message);
         }
 
+        /// <summary>The selection: the drawn region (lasso / magic wand, its bounding box – the map only changes inside it) or the marked rectangle; else the whole map.</summary>
+        private Rectangle Selection(MapData map, out bool whole)
+        {
+            whole = false;
+            HashSet<int> mask = View.Mask;
+            if (mask != null && mask.Count > 0)
+            {
+                int minX = mask.Min(i => i % map.Width), maxX = mask.Max(i => i % map.Width), minY = mask.Min(i => i / map.Width), maxY = mask.Max(i => i / map.Width);
+                return Rectangle.FromLTRB(minX, minY, maxX + 1, maxY + 1);
+            }
+            if (!View.Area.IsEmpty)
+            {
+                return View.Area;
+            }
+            whole = true;
+            return new Rectangle(0, 0, map.Width, map.Height);
+        }
+
+        private string _ringProfile = "Kueste-Keil";
+
+        /// <summary>Applies the chosen ring profile to the drawn region / marked area.</summary>
+        private void ApplyRings(RingProfile profile = null)
+        {
+            MapData map = View.MapShown;
+            if (map == null)
+            {
+                Say("Erst eine CGI-Karte bauen oder laden.");
+                return;
+            }
+            profile ??= RingProfile.Load(_ringProfile);
+            if (profile == null)
+            {
+                Say($"Ring-Profil '{_ringProfile}' nicht gefunden (DragonData\\Ringprofile).");
+                return;
+            }
+            Rectangle area = Selection(map, out bool whole);
+            if (whole && MessageBox.Show(this, $"Kein Bereich / keine Region markiert – das Ring-Profil '{profile.Name}' auf der ganzen Karte anwenden?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+            var plan = profile.Plan(map, area, View.Mask);
+            string message = plan.report + ". Strg+Z nimmt es zurück. Danach 'Küste bauen', damit die Wasser-Statics wieder passen.";
+            if (tsbFollow.Checked)
+            {
+                View.ApplyStepwise(plan.statics, plan.land, area, whole || area.Width > 60 || area.Height > 60, message, () => Say(message));
+                return;
+            }
+            View.ApplyChanges(plan.statics, plan.land, message);
+            View.SetAutoMarks(plan.land.Select(l => l.Index));
+            Say(message);
+        }
+
+        /// <summary>Ring profiles: choose, edit, apply, save, save as.</summary>
+        private void RingSettings()
+        {
+            using (var f = new Form { Text = "Ring-Profil (DragonData\\Ringprofile)", Width = 620, Height = 600, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
+            {
+                var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(6, 6, 6, 0) };
+                var combo = new ComboBox { Width = 260, DropDownStyle = ComboBoxStyle.DropDownList };
+                top.Controls.AddRange(new Control[] { new Label { Text = "Profil:", AutoSize = true, Margin = new Padding(0, 6, 4, 0) }, combo });
+                var grid = new PropertyGrid { Dock = DockStyle.Fill, ToolbarVisible = false };
+                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 42, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(6) };
+                var close = new Button { Text = "Schließen", DialogResult = DialogResult.Cancel, Width = 90 };
+                var apply = new Button { Text = "Auf Auswahl anwenden", Width = 150 };
+                var save = new Button { Text = "Speichern", Width = 90 };
+                var saveAs = new Button { Text = "Speichern als …", Width = 120 };
+                bar.Controls.AddRange(new Control[] { close, apply, save, saveAs });
+                f.Controls.Add(grid);
+                f.Controls.Add(top);
+                f.Controls.Add(bar);
+                f.CancelButton = close;
+                RingProfile current = null;
+                void Fill(string select)
+                {
+                    combo.Items.Clear();
+                    foreach (string n in RingProfile.Names())
+                    {
+                        combo.Items.Add(n);
+                    }
+                    int at = combo.Items.IndexOf(select);
+                    combo.SelectedIndex = at >= 0 ? at : (combo.Items.Count > 0 ? 0 : -1);
+                }
+                combo.SelectedIndexChanged += (s2, e2) =>
+                {
+                    current = combo.SelectedItem is string n ? RingProfile.Load(n) : null;
+                    grid.SelectedObject = current;
+                    if (current != null)
+                    {
+                        _ringProfile = (string)combo.SelectedItem;
+                        SavePlacement();
+                    }
+                };
+                apply.Click += (s2, e2) =>
+                {
+                    if (current != null)
+                    {
+                        ApplyRings(current);
+                    }
+                };
+                save.Click += (s2, e2) =>
+                {
+                    if (current != null)
+                    {
+                        current.Name = (string)combo.SelectedItem;
+                        Say("Ring-Profil gespeichert: " + current.Save());
+                    }
+                };
+                saveAs.Click += (s2, e2) =>
+                {
+                    string name = Ask("Name des neuen Ring-Profils (z. B. 'Berg-steil')", (current?.Name ?? "Ringe") + "-neu");
+                    if (current == null || string.IsNullOrWhiteSpace(name))
+                    {
+                        return;
+                    }
+                    current.Name = name.Trim().Replace(' ', '_');
+                    current.Save();
+                    Fill(current.Name);
+                    Say("Neues Ring-Profil: " + current.Name);
+                };
+                Fill(_ringProfile);
+                f.ShowDialog(this);
+            }
+        }
+
         /// <summary>Checks the coast of the marked area / the whole map against the chosen style and marks the problem cells.</summary>
         private void CoastCheck()
         {
@@ -562,7 +696,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 Say(map == null ? "Erst eine CGI-Karte bauen oder laden." : $"Küsten-Stil '{_coastStyle}' nicht gefunden.");
                 return;
             }
-            Rectangle area = View.Area.IsEmpty ? new Rectangle(0, 0, map.Width, map.Height) : View.Area;
+            Rectangle area = Selection(map, out _);
             Cursor = Cursors.WaitCursor;
             try
             {
@@ -851,6 +985,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             Size = new Size(Math.Max(260, p.W), Math.Max(120, p.H));
             tsbFollow.Checked = p.Follow;
             _coastStyle = string.IsNullOrWhiteSpace(p.CoastStyle) ? "Caeri-High" : p.CoastStyle;
+            _ringProfile = string.IsNullOrWhiteSpace(p.RingProfile) ? "Kueste-Keil" : p.RingProfile;
             tsbStaticsmove.Checked = View.EvenMoveStatics = p.MoveStatics;
             tsbRepeat.Checked = View.EvenRepeat = p.Repeat;
             View.EvenStep = Math.Max(1, p.Step);
@@ -878,7 +1013,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             try
             {
                 Directory.CreateDirectory(WfProject.Folder);
-                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked, CoastStyle = _coastStyle };
+                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked, CoastStyle = _coastStyle, RingProfile = _ringProfile };
                 File.WriteAllText(PlacementFile, JsonSerializer.Serialize(p));
             }
             catch (Exception)

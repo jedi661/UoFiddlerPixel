@@ -25,11 +25,18 @@ Die Logik stammt aus UO-Caeri (`src/Bmp/B2MRender.cs`: `PickSlot`, `PickItem`, `
    * `Rows > 0`: nur so viele Reihen, danach Kartenwasser auf der Wasserfläche (OSI nach Carmen).
 3. **Höhe des Landes:** Jedes zusammenhängende Gewässer nimmt die häufigste Land-Höhe an seinem Ufer.
 
+## Land-Ringe und Grundhöhe
+
+* **Land-Ringe:** Name eines Ring-Profils (`DragonData\Ringprofile`), das vor der Küste angewendet wird. Das Land fällt dann wie ein Keil zum Meer ab, z. B. `Kueste-Keil`: −8 −6 −4 −2.
+  * Die Wasserhöhe bleibt auf der Land-Höhe vor dem Keil. Sie wird aus dem Land direkt hinter dem Ufer minus dem Wert seines Rings berechnet, vor und nach dem Bau gleich.
+* **Grundhöhe:** leer = gemessen je Gewässer, eine Zahl = fest für alle Gewässer.
+
 ## Mitgelieferte Stile
 
 | Datei | Form |
 |---|---|
 | `Caeri-High.txt` | wie UO-Caeri: ganzes Meer Sand 15 unter Land mit 44er 5 unter Land, Eck-Versatz 11 (ab Werk für Dragon und WorldForge) |
+| `OSI-Original.txt` | wie die Original-Karte map0 (altes Dragon-Küsten-Profil): letzte Land-Reihen −3 / −1 (Land-Ringe `OSI-Ufer`), 6 Reihen Meeresboden auf −15 mit Wasser auf −5, dann Kartenwasser |
 | `OSI-Carmen.txt` | 4 Reihen Meeresboden, dann Kartenwasser. **Die braunen Land-IDs je Reihe bei `RowTextures` eintragen** (hell → braun → dunkel → dunkel) |
 
 ## Neue Küstenform anlegen

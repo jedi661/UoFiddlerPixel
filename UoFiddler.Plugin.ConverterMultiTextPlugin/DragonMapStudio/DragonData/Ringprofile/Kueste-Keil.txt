@@ -1,0 +1,13 @@
+﻿// Ring-Profil für Dragon Map Studio / WorldForge: Höhen in Ringen um eine Kante. Schlüssel = Wert.
+Name = Kueste-Keil    // Name
+Note = Küste fällt in 4 Ringen zum Meer ab: −8 −6 −4 −2 (Ring 1 = am Wasser).    // Beschreibung
+Mode = CoastLand    // Art
+Rings = 4    // Anzahl Ringe
+Step = 2    // Stufe je Ring
+RowsPerRing = 1    // Reihen je Ring
+Heights =     // Höhen je Ring
+Reference =     // Bezug
+Apply = LowerOnly    // Anwenden
+MoveStatics = True    // Statics mitnehmen
+Textures =     // Nur Texturen
+LastReference = 0

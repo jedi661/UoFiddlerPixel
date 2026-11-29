@@ -382,6 +382,12 @@
     * `WfSelfCheck.Ring(w)` statt `w.CoastRing` (der fehlt beim Baukasten → vorher keine Küstenstellen). Neue Stelle „Ufer auf Höhe“.
     * Behoben: Deko auf Uferkacheln (`IsDeco`: alles ohne Surface / Wall / Door / Roof / Bridge / Window), Landzungen ohne Land → Meeresboden, Pfützen (Wasser-Static auf Bodenhöhe) ≠ Meer (`IsSeaCell`: Mitte-Item über dem Boden). `CheckWorldForgeCoast` aus bei Küsten-Stil, alte Plan-Datei wird gelöscht.
     * Test: ganze Welt 0 Abweichungen, Selbsttest-Ablauf 15 Stellen 0 Probleme.
+64. **Neu (WorldForge 74)** Wunsch: Küsten-Keil in Ringen, Berg-Ringe aus Grashöhe, alte OSI-Küste in gezeichneter Region, alles definierbar / einlesbar:
+    * `Core/RingProfile.cs` (Mode CoastLand / CoastSea / Region, Values, RowsPerRing, Reference gemessen / fest, Apply Set / LowerOnly / RaiseOnly, Textures, Mask). Dateien `DragonData/Ringprofile/*.txt`.
+    * `CoastStyle.LandRings` + `BaseHeight`. `CoastBuilder.Build` = Ringe, dann Küste. Wasserhöhe je Gewässer = Land am Ufer − `RingShoreOffset` (Wert Ring 2) → vor und nach dem Bau gleich.
+    * Landzungen ohne Land-Nachbar werden vor dem Distanz-BFS zu Wasser (vorher zählten die Meeresboden-Reihen im Bau und in der Prüfung verschieden).
+    * Schnellleiste: `Selection()` (Maske → Bounding-Box, `EditMask` begrenzt die Änderung), Ring-Profil-Dialog, Ringe anwenden. `WfAutoKind.RingProfile`. `WfFixSettings.MountainRingProfile`.
+    * Stil `OSI-Original`. Tests siehe LIESMICH_WorldForge 74.
 
 ## Offen / als Nächstes
 

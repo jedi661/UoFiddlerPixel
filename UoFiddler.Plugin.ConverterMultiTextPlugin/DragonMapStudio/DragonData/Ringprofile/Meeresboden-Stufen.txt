@@ -1,0 +1,13 @@
+﻿// Ring-Profil für Dragon Map Studio / WorldForge: Höhen in Ringen um eine Kante. Schlüssel = Wert.
+Name = Meeresboden-Stufen    // Name
+Note = Meeresboden fällt vom Ufer hinaus in Stufen (relativ zum Land).    // Beschreibung
+Mode = CoastSea    // Art
+Rings = 4    // Anzahl Ringe
+Step = 2    // Stufe je Ring
+RowsPerRing = 1    // Reihen je Ring
+Heights = -15 -17 -19 -21 -23    // Höhen je Ring
+Reference =     // Bezug
+Apply = Set    // Anwenden
+MoveStatics = True    // Statics mitnehmen
+Textures =     // Nur Texturen
+LastReference = 0

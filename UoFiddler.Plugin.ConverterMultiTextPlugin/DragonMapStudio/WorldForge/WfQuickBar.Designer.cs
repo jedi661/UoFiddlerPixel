@@ -79,6 +79,10 @@
             tsbOsicoast = new System.Windows.Forms.ToolStripButton();
             tsbCoastcheck = new System.Windows.Forms.ToolStripButton();
             tsbOsisettings = new System.Windows.Forms.ToolStripButton();
+            sepLand26 = new System.Windows.Forms.ToolStripSeparator();
+            lblLand27 = new System.Windows.Forms.ToolStripLabel();
+            tsbRings = new System.Windows.Forms.ToolStripButton();
+            tsbRingsapply = new System.Windows.Forms.ToolStripButton();
             tsbWatertwins = new System.Windows.Forms.ToolStripButton();
             tsAuto = new WfClickStrip();
             lblAuto0 = new System.Windows.Forms.ToolStripLabel();
@@ -384,7 +388,7 @@
             tsLand.GripStyle = System.Windows.Forms.ToolStripGripStyle.Hidden;
             tsLand.ImageScalingSize = new System.Drawing.Size(24, 24);
             tsLand.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.Flow;
-            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, sepLand12, lblLand13, tsbBrushdown, tsbBrushup, tsbBrushlevel, cmbRadius, cmbStep, tsbStaticsmove, tsbRepeat, sepLand21, lblLand22, tsbOsicoast, tsbCoastcheck, tsbOsisettings, tsbWatertwins });
+            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, sepLand12, lblLand13, tsbBrushdown, tsbBrushup, tsbBrushlevel, cmbRadius, cmbStep, tsbStaticsmove, tsbRepeat, sepLand21, lblLand22, tsbOsicoast, tsbCoastcheck, tsbOsisettings, sepLand26, lblLand27, tsbRings, tsbRingsapply, tsbWatertwins });
             tsLand.Name = "tsLand";
             tsLand.Padding = new System.Windows.Forms.Padding(4, 2, 4, 2);
             tsLand.TabIndex = 0;
@@ -630,6 +634,37 @@
             tsbOsisettings.Text = "Küsten-Stil";
             tsbOsisettings.ToolTipText = "Küsten-Stil wählen / bearbeiten / als neue Küstenform speichern (DragonData\\Kuesten)";
             tsbOsisettings.Click += Item_Click;
+            // 
+            // sepLand26
+            // 
+            sepLand26.Name = "sepLand26";
+            // 
+            // lblLand27
+            // 
+            lblLand27.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            lblLand27.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
+            lblLand27.Name = "lblLand27";
+            lblLand27.Text = "Ringe";
+            // 
+            // tsbRings
+            // 
+            tsbRings.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbRings.Name = "tsbRings";
+            tsbRings.Size = new System.Drawing.Size(28, 28);
+            tsbRings.Tag = "rings";
+            tsbRings.Text = "Ring-Profil";
+            tsbRings.ToolTipText = "Ring-Profil: Höhen in Ringen um eine Kante – Küsten-Keil (Ring 1 am Wasser am tiefsten), Meeresboden in Stufen, Berg aus Grashöhe ansteigend. Wählen, Werte (Anzahl, Stufe, Höhen je Ring, Reihen je Ring) einstellen, speichern, auf die Auswahl anwenden";
+            tsbRings.Click += Item_Click;
+            // 
+            // tsbRingsapply
+            // 
+            tsbRingsapply.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbRingsapply.Name = "tsbRingsapply";
+            tsbRingsapply.Size = new System.Drawing.Size(28, 28);
+            tsbRingsapply.Tag = "ringsapply";
+            tsbRingsapply.Text = "Ringe anwenden";
+            tsbRingsapply.ToolTipText = "Ringe anwenden: das gewählte Ring-Profil auf die gezeichnete Region (Lasso / Zauberstab) oder den markierten Bereich";
+            tsbRingsapply.Click += Item_Click;
             // 
             // tsbWatertwins
             // 
@@ -916,6 +951,10 @@
         private System.Windows.Forms.ToolStripButton tsbOsicoast;
         private System.Windows.Forms.ToolStripButton tsbCoastcheck;
         private System.Windows.Forms.ToolStripButton tsbOsisettings;
+        private System.Windows.Forms.ToolStripSeparator sepLand26;
+        private System.Windows.Forms.ToolStripLabel lblLand27;
+        private System.Windows.Forms.ToolStripButton tsbRings;
+        private System.Windows.Forms.ToolStripButton tsbRingsapply;
         private System.Windows.Forms.ToolStripButton tsbWatertwins;
         private WfClickStrip tsAuto;
         private System.Windows.Forms.ToolStripLabel lblAuto0;
