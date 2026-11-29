@@ -835,6 +835,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 o.OutputFolder = _settings.OutputFolder;
             }
+            // a map made by WorldForge: its coast settings for every build (MUL, CGI view, live preview)
+            ApplyWorldForgeHints(o, _map?.FilePath, false);
             return o;
         }
 
@@ -875,7 +877,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             EnsureCaveRule(map);
             BuildOptions o = CurrentBuildOptions();
             adjust?.Invoke(o);
-            ApplyWorldForgeHints(o, sourceName);
+            ApplyWorldForgeHints(o, sourceName, true);
             // statics + height layer of the colour map (<map>.statics.bin)
             if (statics == null)
             {

@@ -25,7 +25,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     public sealed class WorldForgeForm : Form
     {
         /// <summary>Hands a finished world to the studio (colour map, statics layer, name, then build MUL).</summary>
-        public delegate void ResultHandler(IndexedMap map, StaticsLayer layer, string name, bool buildMul, Action<BuildOptions> adjustBuild);
+        public delegate void ResultHandler(IndexedMap map, StaticsLayer layer, string name, bool buildMul, Action<BuildOptions> adjustBuild, List<int[]> coastPlan);
 
         private readonly Func<DragonRuleSet> _rules;
         private readonly Func<IndexedMap> _studioMap;
@@ -1090,6 +1090,24 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 WfWaterSettings water = _project.Water;
                 string ids = string.Join(" ", WfProject.ParseIds(water.ShelfStatics).Where(WfValid.Static).Distinct().Select(i => i.ToString("x4")));
                 string waterGroup = _project.Groups.DeepWater.ToString("x2");
+                // plan of the coastline (x, y, land z, static id) – the studio compares the built map with it
+                var plan = new List<int[]>();
+                if (_world.CoastRing != null)
+                {
+                    var waterStatic = new Dictionary<int, ushort>();
+                    foreach (LayerStatic st in _world.Statics)
+                    {
+                        if (st.Absolute && st.Dz == water.CoastWaterZ)
+                        {
+                            waterStatic[st.Y * _world.Width + st.X] = st.Id;
+                        }
+                    }
+                    foreach (int i in _world.CoastRing.OrderBy(i => i))
+                    {
+                        waterStatic.TryGetValue(i, out ushort sid);
+                        plan.Add(new[] { i % _world.Width, i / _world.Width, (int)Math.Round(_world.Alt[i]), sid });
+                    }
+                }
                 _result(_worldMap.Clone(), WfForge.ToLayer(_world, _worldMap, _rules(), _project), SafeName(_project.Name), build, o =>
                 {
                     if (water.CoastMode == WfCoastMode.CentrEd || water.CoastMode == WfCoastMode.Gallery)
@@ -1112,7 +1130,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         o.CoastWaterStaticIds = ids;
                         o.WaterSurfaceZ = water.ShelfStaticZ;
                     }
-                });
+                }, plan);
                 Log(build ? "An Dragon Map Studio übergeben, MUL-Bau gestartet." : "An Dragon Map Studio übergeben.");
             }
             catch (Exception ex)

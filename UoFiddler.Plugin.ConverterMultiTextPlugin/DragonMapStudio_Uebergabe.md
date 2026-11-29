@@ -8,7 +8,7 @@
 * **Mein Teil:** nur `UoFiddler.Plugin.ConverterMultiTextPlugin/DragonMapStudio/**` und die `.csproj` des Plugins. Am restlichen UoFiddler ändere ich nichts.
   * Alles bis einschließlich Commit `4120625` („New design“) stammt vom Besitzer selbst.
   * Alles danach stammt von Claude.
-* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 60“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
+* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 61“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
 * **Arbeitsweise:**
   * Antworten auf Deutsch.
   * Nach jeder Änderung `DragonMapStudio_Hoehleneingang.zip` im Repo-Hauptordner neu bauen.
@@ -279,8 +279,18 @@
     * **UNUSED:** `WfValid.IsPlaceholder` erkennt das Platzhalter-Bild (dieselbe Art bei ≥ 6 namenlosen IDs, Hash der Pixel) → ungültig.
     * **Küsten-Art `Gallery`:** Schelf-Band + Küstenlinie. Band-Statics aus der TileData-Suche „shallow“, sonst 1797–179c. Rand-Ring abgedeckt, keine doppelten Wasser-Statics (auch nicht auf der Küstenreihe).
 
+51. **Fix (WorldForge 61)** Keine Küste kam in der CGI-Ansicht an:
+    * Die Hinweise (`ApplyWorldForgeHints`) hingen nur an `StartBuild`. CGI-Bau, Live-CGI und Vorschau nutzen `CurrentBuildOptions()` und bauten mit Küsten-Profil an.
+    * Mit Test nachgestellt: ohne Hinweise 86 224 Tiles 0064, 0 % geplante Küsten-Höhe; mit Hinweisen 0 Tiles 0064, 100 %.
+    * Jetzt wendet `CurrentBuildOptions()` die Hinweise der offenen Karte an (ohne Log, mit Log in `StartBuild`).
+    * **Küsten-Prüfung:**
+      * `TakeWorldForgeResult` schreibt `<karte>.worldforge-kueste.txt` (x y z static je Küsten-Tile).
+      * Nach „Aus Editor-Karte bauen“ (`Cgi.cs` → `CheckWorldForgeCoast`) wird verglichen: Höhe, Tile-ID, Static, Meeresgrund 0064, Wasser-Statics, aktive Compiler-Optionen → `<karte>.worldforge-pruefung.txt` + Log.
+    * `WfFix.RemovePonds`: Wasserflächen ≤ 4 Tiles ohne Fluss/See-Flag werden Land (sonst Dragon-Übergangskachel mit Wasser-Static = blaue Raute am Strand).
+
 ## Offen / als Nächstes
 
+* WorldForge 61 testen lassen: Karte NEU aus WorldForge übernehmen (sonst fehlen die Dateien .worldforge.txt / -kueste.txt), CGI bauen, Bericht <karte>.worldforge-pruefung.txt schicken lassen.
 * WorldForge 60 testen lassen: keine Wasser-Flecken am Strand, Schnee-Inseln ohne Gras-Ring, Berge ohne schwarze Streifen, Küsten-Art 'Galerie', kein UNUSED (Platzhalter-Erkennung).
 * WorldForge 59 testen lassen: CentrED-Küste im Client (Kanten passend, Sand scheint durch, nichts unter dem Land), Korrektur-Lauf (Berge, Übergänge), 'Korrekturen zeigen'.
 * WorldForge 58 testen lassen: Küsten im Client (Ufer-Kanten 17xx richtig gedreht? keine 'UNUSED' mehr?), Strand-/Seetang-Deko (Namen-Suche in der echten TileData), Felucca laden + Stil lernen (Laufzeit, Muster sinnvoll?), Vorlage aus Felucca in einen Archipel setzen, Bereiche (Strg + Ziehen).

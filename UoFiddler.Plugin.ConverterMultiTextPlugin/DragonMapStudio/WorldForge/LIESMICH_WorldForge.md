@@ -71,6 +71,20 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 61“: Küste kommt in der CGI-Ansicht an, Küsten-Prüfung
+
+* **Was in deinen Bildern zu sehen war:** Meeresgrund 0064 auf −7 bis −15 und Dragons Übergänge mit Dragons Höhen. Das ist die Küste des Studio-Compilers. Die WorldForge-Einstellungen galten bisher nur beim MUL-Bau, nicht beim Bau der CGI-Ansicht. Jetzt gelten sie überall (CGI-Ansicht, Live-CGI, Vorschau, MUL).
+* **Wichtig:** Übernimm die Welt **neu** aus WorldForge. Erst dann liegen neben der Karte die beiden Dateien `<karte>.worldforge.txt` (Einstellungen) und `<karte>.worldforge-kueste.txt` (Plan der Küste).
+* **Küsten-Prüfung:** Nach „Aus Editor-Karte bauen“ vergleicht das Studio jede geplante Küsten-Kachel mit dem gebauten Ergebnis. Geprüft werden:
+  * Höhe
+  * Kachel-ID
+  * Wasser-Static
+  * Meeresgrund 0064
+  * aktive Compiler-Einstellungen
+
+  Der Bericht steht in `<karte>.worldforge-pruefung.txt` neben der Karte, eine Zusammenfassung im Protokoll. Schick mir diesen Bericht, wenn etwas nicht passt.
+* **Mini-Teiche** (bis 4 Kacheln, kein Fluss oder See) werden zu Land. Dragon macht sonst eine einzelne Übergangs-Kachel mit Wasser-Static daraus, die blaue Raute am Strand.
+
 ## Neu in „WorldForge 60“: Fehler aus den Bildern behoben, Küsten-Art „Galerie“
 
 * **Keine Wasser-Flecken mehr am Strand.** Der Korrektur-Lauf hat reparierte Sand-Kacheln intern als Flachwasser gezählt, und die Küstenlinie hat dann Wasser-Statics darumgelegt. Im Test sind es jetzt 3 statt 220 Wasser-Flecken; die 3 sind echte kleine Teiche.

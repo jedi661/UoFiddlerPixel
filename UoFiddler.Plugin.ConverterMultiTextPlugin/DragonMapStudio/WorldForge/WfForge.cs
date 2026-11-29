@@ -211,6 +211,85 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             return count;
         }
 
+        /// <summary>Water areas of at most <paramref name="max"/> tiles (no river, no lake) become land like their neighbours.</summary>
+        public static int RemovePonds(WfWorld w, int max)
+        {
+            int W = w.Width, H = w.Height, n = W * H, changed = 0;
+            var seen = new bool[n];
+            var stack = new Stack<int>();
+            var cells = new List<int>();
+            for (int s = 0; s < n; s++)
+            {
+                if (seen[s] || !w.IsWater(s))
+                {
+                    continue;
+                }
+                cells.Clear();
+                stack.Push(s);
+                seen[s] = true;
+                bool keep = false;
+                while (stack.Count > 0)
+                {
+                    int i = stack.Pop();
+                    cells.Add(i);
+                    keep |= (w.Flags[i] & (WfFlag.River | WfFlag.Lake)) != 0;
+                    int x = i % W, y = i / W;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                        if (nx < 0 || ny < 0 || nx >= W || ny >= H)
+                        {
+                            keep = true;
+                            continue;
+                        }
+                        int j = ny * W + nx;
+                        if (!seen[j] && w.IsWater(j))
+                        {
+                            seen[j] = true;
+                            stack.Push(j);
+                        }
+                    }
+                }
+                if (keep || cells.Count > max)
+                {
+                    continue;
+                }
+                foreach (int i in cells)
+                {
+                    int x = i % W, y = i / W;
+                    var votes = new Dictionary<WfTerrain, int>();
+                    float sum = 0;
+                    int c = 0;
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            if (!w.InBounds(x + dx, y + dy))
+                            {
+                                continue;
+                            }
+                            int j = (y + dy) * W + x + dx;
+                            if (!w.IsWater(j))
+                            {
+                                votes.TryGetValue(w.Terrain[j], out int v);
+                                votes[w.Terrain[j]] = v + 1;
+                                sum += w.Alt[j];
+                                c++;
+                            }
+                        }
+                    }
+                    if (c == 0)
+                    {
+                        continue;
+                    }
+                    w.Terrain[i] = votes.OrderByDescending(kv => kv.Value).First().Key;
+                    w.Alt[i] = sum / c;
+                    changed++;
+                }
+            }
+            return changed;
+        }
+
         public static void Run(WfProject p, WfWorld w, DragonRuleSet rules, CancellationToken cancel)
         {
             WfFixSettings f = p.Fix;
@@ -412,6 +491,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             if (p.Fix.Enabled)
             {
                 WfFix.Run(p, w, rules, cancel);
+            }
+            int ponds = WfFix.RemovePonds(w, 4);
+            if (ponds > 0)
+            {
+                w.AddLog($"Mini-Teiche (≤ 4 Tiles, kein Fluss / See) zu Land: {ponds:N0} Tiles – Dragon macht daraus sonst einzelne Übergangs-Kacheln mit Wasser-Static");
             }
             if (p.Water.CoastMode == WfCoastMode.CentrEd || p.Water.CoastMode == WfCoastMode.Gallery)
             {
