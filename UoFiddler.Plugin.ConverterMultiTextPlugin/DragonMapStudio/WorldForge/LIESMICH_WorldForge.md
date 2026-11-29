@@ -71,6 +71,28 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 63“: Selbsttest mit Bildern
+
+Der Knopf **„Selbsttest (Bilder + Bericht)“** in der Werkzeugleiste:
+1. Baut die Welt, falls nötig.
+2. Sucht typische Stellen aus:
+   * Küsten in alle 8 Richtungen,
+   * Landzunge, Bucht, Schnee-Küste,
+   * Flussmündung, Stadt, Berg.
+3. Baut jede Stelle mit dem echten Compiler und denselben Einstellungen wie beim Übernehmen.
+4. Prüft jede Stelle:
+   * Höhe der Küsten-Reihe,
+   * Wasser-Static fehlt oder liegt unter dem Land,
+   * Sand-Küste mit anderer Kachel,
+   * Meeresgrund 0064.
+
+   Dazu kommt eine Prüfung der ganzen Welt: Einzel-Kacheln, steile Stufen, Nachbarn ohne Dragon-Übergang.
+5. Macht **Bilder der CGI-Ansicht** mit deinen Client-Grafiken (nah und weit), dazu die Übersicht.
+6. Lädt vier Küsten-Bilder der Galerie zum Vergleich (`galerie_*.png`).
+7. Packt alles in `WorldForge/Pruefung/<Datum_Zeit>.zip` und öffnet den Ordner.
+
+Das ZIP enthält `bericht.txt`, `stellen_raster.txt` (IDs, Z, Statics je Stelle) und alle Bilder. Schick es mir, dann kann ich genau dort ansetzen.
+
 ## Neu in „WorldForge 62“: Fehler markieren als Text, Küste ohne braune Zacken
 
 ### Fehler markieren (Text zum Schicken)

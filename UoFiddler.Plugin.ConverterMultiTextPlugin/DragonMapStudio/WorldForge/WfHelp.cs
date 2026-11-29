@@ -79,6 +79,11 @@ KÜSTEN-ART 'GALERIE' (seit 60): erst ein Flachwasser-Band vor dem Sandstrand (S
  'shallow'), nimmt es diese – das helle Flachwasser der Galerie braucht solche Grafiken (dort 3cae–3cb1; die fehlen in
  manchen Clients und erscheinen dann als UNUSED – solche IDs werden erkannt und nie gesetzt).
 
+SELBSTTEST (Knopf 'Selbsttest (Bilder + Bericht)')
+ Baut typische Stellen (Küsten in 8 Richtungen, Landzunge, Bucht, Schnee-Küste, Mündung, Stadt, Berg) mit dem Compiler,
+ prüft sie, macht Bilder der CGI-Ansicht mit deinen Client-Grafiken, lädt Galerie-Bilder zum Vergleich und packt alles in
+ WorldForge/Pruefung/<Datum_Zeit>.zip – dieses ZIP zum Auswerten schicken.
+
 KORREKTUR-LAUF (wie im Video: noch einmal über die Karte)
  Am Ende geht WorldForge mit der Dragon-Reparatur über die ganze Welt: Einzel-Tiles / 1-Tile-Streifen, Gruppen ohne
  Übergang (Brücken-Gruppe), Sumpf mit Gras umgeben, Berge zu Bergen (Höhe steigt in Ringen), zu große Sprünge.

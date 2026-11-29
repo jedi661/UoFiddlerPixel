@@ -8,7 +8,7 @@
 * **Mein Teil:** nur `UoFiddler.Plugin.ConverterMultiTextPlugin/DragonMapStudio/**` und die `.csproj` des Plugins. Am restlichen UoFiddler ändere ich nichts.
   * Alles bis einschließlich Commit `4120625` („New design“) stammt vom Besitzer selbst.
   * Alles danach stammt von Claude.
-* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 62“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
+* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 63“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
 * **Arbeitsweise:**
   * Antworten auf Deutsch.
   * Nach jeder Änderung `DragonMapStudio_Hoehleneingang.zip` im Repo-Hauptordner neu bauen.
@@ -297,8 +297,17 @@
       * Test (CGI-Weg): Küsten-Reihe 0016–0019 auf −6, Statics 17a3/17a8/17ab… auf −5, 100 % Höhe wie geplant, kein 0064.
     * `AdjustBuild` / `CoastPlan` aus `TakeOver` herausgezogen (auch für die CGI-Ansicht in WorldForge).
 
+53. **Neu (WorldForge 63)** Knopf „Selbsttest (Bilder + Bericht)“ (`WorldForgeForm.RunSelfCheck`, `WfSelfCheck`):
+    * Baut die Welt, falls nötig.
+    * `PickSpots` wählt Küsten in 8 Richtungen (je Sektor eine lange Strecke, ≥ 120 Tiles auseinander), Landzunge, Bucht, Schnee-Küste, Flussmündung, Stadt und Berg.
+    * Für jede Stelle: `BuildCutAsync` (64², echter Compiler, `AdjustBuild`), `CheckCut` (Küsten-Höhe, fehlendes / verdecktes Wasser-Static, Nicht-Sand unter Sand-Küste, 0064), `RenderCgi` (unsichtbare IsoMapView → `DrawToBitmap`, nah und weit) als PNG, `WfInspect`-Raster.
+    * `CheckWorld`: Einzel-Kacheln, Stufen, Nachbarn ohne Übergang. `FetchGallery`: 4 Galerie-Küsten (Ebene 9, 3×3).
+    * Ausgabe in `WorldForge/Pruefung/<Zeit>/` (bericht.txt, stellen_raster.txt, PNGs) + ZIP.
+    * Test ohne Oberfläche (1024²): 11 Küsten-Stellen mit Höhe falsch 0, Static fehlt 0, verdeckt 0, 0064 = 0.
+
 ## Offen / als Nächstes
 
+* WorldForge 63: Besitzer soll 'Selbsttest' drücken und das ZIP schicken (Bilder der CGI-Ansicht mit seinen Grafiken + bericht.txt + stellen_raster.txt + Galerie-Bilder).
 * WorldForge 62 testen lassen: Welt neu übernehmen, CGI bauen, Küste ohne Braun / Zacken? Fehler per Rechtsklick markieren und die Datei <karte>.worldforge-fehler.txt schicken lassen.
 * WorldForge 61 testen lassen: Karte NEU aus WorldForge übernehmen (sonst fehlen die Dateien .worldforge.txt / -kueste.txt), CGI bauen, Bericht <karte>.worldforge-pruefung.txt schicken lassen.
 * WorldForge 60 testen lassen: keine Wasser-Flecken am Strand, Schnee-Inseln ohne Gras-Ring, Berge ohne schwarze Streifen, Küsten-Art 'Galerie', kein UNUSED (Platzhalter-Erkennung).
