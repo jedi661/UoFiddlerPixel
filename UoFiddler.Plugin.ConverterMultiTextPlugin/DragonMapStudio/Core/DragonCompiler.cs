@@ -177,6 +177,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Browsable(false)]
         public bool ExtraHeightsAfterTransitions { get; set; }
 
+        /// <summary>Map (land) transitions of these groups (hex) are not applied – WorldForge coast: plain sand under the water statics.</summary>
+        [Browsable(false)]
+        public string SkipMapTransitionGroups { get; set; } = string.Empty;
+
         [Category("6 Küste"), DisplayName("Ufer-Statics Höhe"), Description("Feste Höhe der Ufer-Statics (Original map0: 1796, 17a9, 17ab, 179f … liegen auf -5 = Wasserhöhe).")]
         public int CoastStaticZ { get; set; } = -5;
 
@@ -585,9 +589,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         {
             var list = new List<CompiledRule>();
             var skip = new HashSet<int>();
-            if (layer == TransitionLayer.Static)
             {
-                foreach (string t in (_o.SkipStaticTransitionGroups ?? string.Empty).Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+                string skipList = layer == TransitionLayer.Static ? _o.SkipStaticTransitionGroups : _o.SkipMapTransitionGroups;
+                foreach (string t in (skipList ?? string.Empty).Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     if (HexList.TryParseHexAddress(t, out int g))
                     {

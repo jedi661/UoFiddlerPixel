@@ -47,7 +47,77 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     {
         private static readonly sbyte[] Cache = new sbyte[65536];
 
-        public static void Reset() => Array.Clear(Cache, 0, Cache.Length);
+        public static void Reset()
+        {
+            Array.Clear(Cache, 0, Cache.Length);
+            _placeholders = null;
+        }
+
+        private static HashSet<long> _placeholders;
+
+        /// <summary>Hash of the art picture (size + pixels), 0 = no art.</summary>
+        private static long ArtHash(int id)
+        {
+            Bitmap b = Ultima.Art.GetStatic(id);
+            if (b == null)
+            {
+                return 0;
+            }
+            lock (b)
+            {
+                BitmapData d = b.LockBits(new Rectangle(0, 0, b.Width, b.Height), ImageLockMode.ReadOnly, b.PixelFormat);
+                try
+                {
+                    unchecked
+                    {
+                        long h = 1469598103934665603L ^ (b.Width * 31L + b.Height);
+                        int bytes = Math.Abs(d.Stride) * b.Height;
+                        var buf = new byte[bytes];
+                        Marshal.Copy(d.Scan0, buf, 0, bytes);
+                        for (int k = 0; k < buf.Length; k++)
+                        {
+                            h = (h ^ buf[k]) * 1099511628211L;
+                        }
+                        return h;
+                    }
+                }
+                finally
+                {
+                    b.UnlockBits(d);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The client shows ids without real art as one picture ("UNUSED"). That picture is found once: the art that many
+        /// ids without a name share. Ids showing it are invalid.
+        /// </summary>
+        private static bool IsPlaceholder(int id)
+        {
+            if (_placeholders == null)
+            {
+                var count = new Dictionary<long, int>();
+                int last = Math.Min(UoArtCache.MaxItemId, 0xFFFF), seen = 0;
+                for (int k = 1; k <= last && seen < 4000; k++)
+                {
+                    string n = UoArtCache.ItemName(k).Trim().ToLowerInvariant();
+                    if (n.Length > 0 && !n.StartsWith("unused", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+                    long h = ArtHash(k);
+                    if (h == 0)
+                    {
+                        continue;
+                    }
+                    seen++;
+                    count.TryGetValue(h, out int c);
+                    count[h] = c + 1;
+                }
+                _placeholders = new HashSet<long>(count.Where(kv => kv.Value >= 6).Select(kv => kv.Key));
+            }
+            return _placeholders.Count > 0 && _placeholders.Contains(ArtHash(id));
+        }
 
         public static bool Static(ushort id)
         {
@@ -70,6 +140,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     {
                         ok = false;
                     }
+                    else if (UoArtCache.ArtAvailableCached && IsPlaceholder(id))
+                    {
+                        ok = false;
+                    }
                 }
                 catch (Exception)
                 {
@@ -84,6 +158,138 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     /// <summary>Correction run: Dragon's map repair over the colour map of the world; changes go back into the world and are marked.</summary>
     public static class WfFix
     {
+        /// <summary>
+        /// Slope limit: a land tile may be at most MaxStep (mountains MaxMountainStep) higher than any neighbour – too high tiles are
+        /// lowered step by step (peaks stay where the neighbours allow). Water, coast and protected tiles stay.
+        /// </summary>
+        public static int LimitSlopes(WfProject p, WfWorld w, CancellationToken cancel)
+        {
+            int W = w.Width, H = w.Height;
+            float stepLand = Math.Max(2, p.Fix.MaxStep), stepRock = Math.Max(2, p.Fix.MaxMountainStep);
+            var touched = new bool[W * H];
+            int count = 0;
+            for (int pass = 0; pass < 60; pass++)
+            {
+                cancel.ThrowIfCancellationRequested();
+                int changed = 0;
+                for (int y = 1; y < H - 1; y++)
+                {
+                    for (int x = 1; x < W - 1; x++)
+                    {
+                        int i = y * W + x;
+                        if (!w.IsLand(i) || (w.Flags[i] & WfFlag.Protected) != 0)
+                        {
+                            continue;
+                        }
+                        float step = WfTerrainInfo.IsMountain(w.Terrain[i]) ? stepRock : stepLand;
+                        float min = float.MaxValue;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            int j = k == 0 ? i - 1 : k == 1 ? i + 1 : k == 2 ? i - W : i + W;
+                            if (w.IsLand(j) && (w.CoastRing == null || !w.CoastRing.Contains(j)))
+                            {
+                                min = Math.Min(min, w.Alt[j]);
+                            }
+                        }
+                        if (min != float.MaxValue && w.Alt[i] > min + step)
+                        {
+                            w.Alt[i] = min + step;
+                            changed++;
+                            if (!touched[i])
+                            {
+                                touched[i] = true;
+                                count++;
+                            }
+                        }
+                    }
+                }
+                if (changed == 0)
+                {
+                    break;
+                }
+            }
+            return count;
+        }
+
+        /// <summary>Water areas of at most <paramref name="max"/> tiles (no river, no lake) become land like their neighbours.</summary>
+        public static int RemovePonds(WfWorld w, int max)
+        {
+            int W = w.Width, H = w.Height, n = W * H, changed = 0;
+            var seen = new bool[n];
+            var stack = new Stack<int>();
+            var cells = new List<int>();
+            for (int s = 0; s < n; s++)
+            {
+                if (seen[s] || !w.IsWater(s))
+                {
+                    continue;
+                }
+                cells.Clear();
+                stack.Push(s);
+                seen[s] = true;
+                bool keep = false;
+                while (stack.Count > 0)
+                {
+                    int i = stack.Pop();
+                    cells.Add(i);
+                    keep |= (w.Flags[i] & (WfFlag.River | WfFlag.Lake)) != 0;
+                    int x = i % W, y = i / W;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), ny = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                        if (nx < 0 || ny < 0 || nx >= W || ny >= H)
+                        {
+                            keep = true;
+                            continue;
+                        }
+                        int j = ny * W + nx;
+                        if (!seen[j] && w.IsWater(j))
+                        {
+                            seen[j] = true;
+                            stack.Push(j);
+                        }
+                    }
+                }
+                if (keep || cells.Count > max)
+                {
+                    continue;
+                }
+                foreach (int i in cells)
+                {
+                    int x = i % W, y = i / W;
+                    var votes = new Dictionary<WfTerrain, int>();
+                    float sum = 0;
+                    int c = 0;
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        for (int dx = -1; dx <= 1; dx++)
+                        {
+                            if (!w.InBounds(x + dx, y + dy))
+                            {
+                                continue;
+                            }
+                            int j = (y + dy) * W + x + dx;
+                            if (!w.IsWater(j))
+                            {
+                                votes.TryGetValue(w.Terrain[j], out int v);
+                                votes[w.Terrain[j]] = v + 1;
+                                sum += w.Alt[j];
+                                c++;
+                            }
+                        }
+                    }
+                    if (c == 0)
+                    {
+                        continue;
+                    }
+                    w.Terrain[i] = votes.OrderByDescending(kv => kv.Value).First().Key;
+                    w.Alt[i] = sum / c;
+                    changed++;
+                }
+            }
+            return changed;
+        }
+
         public static void Run(WfProject p, WfWorld w, DragonRuleSet rules, CancellationToken cancel)
         {
             WfFixSettings f = p.Fix;
@@ -120,6 +326,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             byGroup[p.Groups.DeepWater] = WfTerrain.DeepWater;
             byGroup[p.Groups.Grass] = WfTerrain.Grass;
+            // sand is land (beach / desert), never the shelf: a repaired sand tile must not become water
+            byGroup[p.Groups.Desert] = WfTerrain.Desert;
+            byGroup[p.Groups.Beach] = WfTerrain.Beach;
             w.Fixed = new bool[w.Width * w.Height];
             int changed = 0;
             for (int i = 0; i < before.Length; i++)
@@ -133,7 +342,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 w.Fixed[i] = true;
                 int g = c < group.Length ? group[c] : -1;
                 WfTerrain old = w.Terrain[i];
-                if (old == WfTerrain.Keep || p.Groups.GroupOf(old) != g)
+                if (old == WfTerrain.Keep || p.Groups.GroupOf(old) != g || old == WfTerrain.Shelf && g != p.Groups.DeepWater)
                 {
                     if (g >= 0 && byGroup.TryGetValue(g, out WfTerrain nt))
                     {
@@ -150,6 +359,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 {
                     w.Alt[i] = alt[c];
                 }
+            }
+            int smoothed = LimitSlopes(p, w, cancel);
+            if (smoothed > 0)
+            {
+                w.AddLog($"Korrektur-Lauf: {smoothed:N0} Hang-Tiles geglättet (keine Stufe über {p.Fix.MaxMountainStep} im Berg / {p.Fix.MaxStep} sonst – keine schwarzen Streifen)");
             }
             // plants that now stand in water
             int plants = w.Statics.RemoveAll(st => !st.Absolute && w.InBounds(st.X, st.Y) && w.Fixed[st.Y * w.Width + st.X] && w.IsWater(st.Y * w.Width + st.X));
@@ -278,7 +492,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 WfFix.Run(p, w, rules, cancel);
             }
-            if (p.Water.CoastMode == WfCoastMode.CentrEd)
+            int ponds = WfFix.RemovePonds(w, 4);
+            if (ponds > 0)
+            {
+                w.AddLog($"Mini-Teiche (≤ 4 Tiles, kein Fluss / See) zu Land: {ponds:N0} Tiles – Dragon macht daraus sonst einzelne Übergangs-Kacheln mit Wasser-Static");
+            }
+            if (p.Water.CoastMode == WfCoastMode.CentrEd || p.Water.CoastMode == WfCoastMode.Gallery)
             {
                 WfWater.Coastline(p, w, cancel);
             }

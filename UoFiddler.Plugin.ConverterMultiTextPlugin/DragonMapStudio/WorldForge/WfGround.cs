@@ -449,7 +449,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     if (d <= bw && !WfTerrainInfo.IsMountain(t) && t != WfTerrain.Lava)
                     {
                         WfTheme th = w.ThemeOf(i);
-                        w.Terrain[i] = th == WfTheme.Volcanic ? WfTerrain.Wasteland : th == WfTheme.Snow ? WfTerrain.SnowMeadow : WfTerrain.Beach;
+                        w.Terrain[i] = th == WfTheme.Volcanic ? WfTerrain.Wasteland : th == WfTheme.Snow ? WfTerrain.Snow : WfTerrain.Beach;
                         // a beach runs flat into the water (z 0 at the water line, rising slowly)
                         w.Alt[i] = Math.Min(w.Alt[i], (float)Math.Max(0, d * 0.7 - 0.7));
                     }
@@ -495,13 +495,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     }
                     return pn > fthr * 0.6 ? WfTerrain.Jungle : WfTerrain.Grass;
                 case WfTheme.Snow:
-                    return pn > fthr ? WfTerrain.SnowForest : WfTerrain.SnowMeadow;
+                    // Dragon IMod13: snow (07), snow forest (17) and snow meadow (16) have no transitions with each other –
+                    // the whole snow land is snow (07); the forests come as plants (snowforest.txt in groves)
+                    return WfTerrain.Snow;
                 case WfTheme.Desert:
                     if (pn > 0.78)
                     {
                         return WfTerrain.Wasteland;
                     }
-                    return mn > 0.85 ? WfTerrain.Savanna : WfTerrain.Desert;
+                    return mn > 0.85 ? WfTerrain.Dirt : WfTerrain.Desert; // savanna has no transition to desert
                 case WfTheme.Swamp:
                     if (mn > 0.42)
                     {
@@ -511,7 +513,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 case WfTheme.Savanna:
                     if (mn < 0.18)
                     {
-                        return WfTerrain.Desert;
+                        return WfTerrain.Dirt; // desert has no transition to savanna
                     }
                     return pn > 0.62 ? WfTerrain.Prairie : WfTerrain.Savanna;
                 case WfTheme.Volcanic:
@@ -527,7 +529,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     {
                         return WfTerrain.Swamp;
                     }
-                    return pn < 0.12 ? WfTerrain.Clearcut : WfTerrain.Grass;
+                    return WfTerrain.Grass; // clearcut has no transition to forest
             }
         }
 

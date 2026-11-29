@@ -71,6 +71,58 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 62“: Fehler markieren als Text, Küste ohne braune Zacken
+
+### Fehler markieren (Text zum Schicken)
+* **In der CGI-Ansicht des Studios:** Rechtsklick auf eine Stelle ▸ **„WorldForge: Fehler hier markieren …“** und eine kurze Notiz schreiben. Für das 11×11-Feld um die Stelle landet alles als Text-Raster in `<karte>.worldforge-fehler.txt` (und in der Zwischenablage):
+  * gebaut: Land-ID, Z, Statics mit Z und Namen,
+  * Farbkarte: Farbe, Gruppe, Farb-Höhe,
+  * Höhen-Ebene,
+  * WorldForge-Küsten-Plan,
+  * aktive Compiler-Einstellungen.
+
+  Mehrere Marker werden untereinander angehängt. Öffnen und Leeren geht über das Menü WorldForge.
+* **In WorldForge:** Mit Strg + Ziehen einen Bereich wählen, dann Rechtsklick in die Auswahl:
+  * **„In CGI ansehen“** baut den Ausschnitt (bis 512×512) mit dem echten Compiler und denselben Einstellungen und zeigt ihn in einem eigenen Fenster. Unten stehen Land, Z, Statics, Küsten-Plan und WorldForge-Daten der Kachel unter der Maus. Ein Rechtsklick dort setzt einen Marker.
+  * **„Als Text auswerten“** schreibt die WorldForge-Daten (Gelände, Höhe, Statics) der Auswahl als Text.
+
+  Beides landet in `WorldForge/Protokolle/worldforge-fehler.txt`.
+
+### Küste ohne braune Zacken
+* Die Küsten-Reihe liegt jetzt knapp unter den Wasser-Statics (Wasser-Höhe − 1 = −6) und bleibt **Sand**. Dragons braune Sand/Wasser-Übergänge kommen für WorldForge-Küsten nicht darunter. Das Static deckt die Kachel ab, und der Strand dahinter steigt sanft an.
+* Einstellbar unter Wasser:
+  * „Küste: Absenken“: Sanft (ab Werk) oder wie CentrED (−15 / −9 / −5 / −3),
+  * „Küste: Dragon-Ufer-Kacheln“ (ab Werk aus).
+* Dragons Küsten für normale Karten sind **nicht** verändert. Die neuen Compiler-Optionen sind ab Werk aus und greifen nur bei Karten mit `.worldforge.txt` daneben.
+
+## Neu in „WorldForge 61“: Küste kommt in der CGI-Ansicht an, Küsten-Prüfung
+
+* **Was in deinen Bildern zu sehen war:** Meeresgrund 0064 auf −7 bis −15 und Dragons Übergänge mit Dragons Höhen. Das ist die Küste des Studio-Compilers. Die WorldForge-Einstellungen galten bisher nur beim MUL-Bau, nicht beim Bau der CGI-Ansicht. Jetzt gelten sie überall (CGI-Ansicht, Live-CGI, Vorschau, MUL).
+* **Wichtig:** Übernimm die Welt **neu** aus WorldForge. Erst dann liegen neben der Karte die beiden Dateien `<karte>.worldforge.txt` (Einstellungen) und `<karte>.worldforge-kueste.txt` (Plan der Küste).
+* **Küsten-Prüfung:** Nach „Aus Editor-Karte bauen“ vergleicht das Studio jede geplante Küsten-Kachel mit dem gebauten Ergebnis. Geprüft werden:
+  * Höhe
+  * Kachel-ID
+  * Wasser-Static
+  * Meeresgrund 0064
+  * aktive Compiler-Einstellungen
+
+  Der Bericht steht in `<karte>.worldforge-pruefung.txt` neben der Karte, eine Zusammenfassung im Protokoll. Schick mir diesen Bericht, wenn etwas nicht passt.
+* **Mini-Teiche** (bis 4 Kacheln, kein Fluss oder See) werden zu Land. Dragon macht sonst eine einzelne Übergangs-Kachel mit Wasser-Static daraus, die blaue Raute am Strand.
+
+## Neu in „WorldForge 60“: Fehler aus den Bildern behoben, Küsten-Art „Galerie“
+
+* **Keine Wasser-Flecken mehr am Strand.** Der Korrektur-Lauf hat reparierte Sand-Kacheln intern als Flachwasser gezählt, und die Küstenlinie hat dann Wasser-Statics darumgelegt. Im Test sind es jetzt 3 statt 220 Wasser-Flecken; die 3 sind echte kleine Teiche.
+* **Kein Gras-Ring mehr auf Schnee-Inseln.** Deine Dragon-Regeln haben keinen Übergang zwischen Schnee (07), Schneewiese (16) und Schneewald (17). Schnee-Land ist jetzt durchgehend Schnee, die Wälder kommen als Pflanzen in Hainen.
+
+  Aus demselben Grund entfernt:
+  * Savanne in Wüste (jetzt Erdflecken),
+  * Lichtungen im Wald.
+* **Keine schwarzen Streifen mehr in Bergen.** Nach dem Korrektur-Lauf werden die Hänge geglättet. Zwischen zwei Nachbarn liegt jetzt höchstens 10 Z.
+* **Kein UNUSED.** WorldForge erkennt das Platzhalter-Bild des Clients und setzt solche IDs nie.
+* **Küsten-Art „Galerie“:** Vor dem Sandstrand liegt erst ein Flachwasser-Band, dann folgt die Küstenlinie wie bei CentrED.
+  * Das helle, durchscheinende Flachwasser der Galerie stammt von eigenen Flachwasser-Grafiken (im Video 3cae–3cb1). In deinem Client fehlen sie, deshalb erschien vorher „UNUSED“.
+  * Findet WorldForge in der TileData Grafiken mit „shallow“ im Namen, nimmt es diese, sonst die normalen Wasser-Statics.
+
 ## Neu in „WorldForge 59“: Küste wie CentrED#, Korrektur-Lauf
 
 ### Küste wie das Coastline-Werkzeug von CentrED#

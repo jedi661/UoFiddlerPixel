@@ -11,7 +11,9 @@
 //  ***************************************************************************/
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge;
@@ -28,6 +30,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 var item = new ToolStripMenuItem(L.T("&WorldForge"));
                 item.DropDownItems.Add(L.T("WorldForge öffnen …"), null, (s, e) => OpenWorldForge());
+                item.DropDownItems.Add(L.T("Fehler-Datei der Karte öffnen"), null, (s, e) => OpenWorldForgeErrorFile());
+                item.DropDownItems.Add(L.T("Fehler-Datei der Karte leeren"), null, (s, e) =>
+                {
+                    string f = ErrorPath();
+                    if (f != null && File.Exists(f) && MessageBox.Show(this, f + "\n\n" + L.T("Alle Marker löschen?"), "WorldForge", MessageBoxButtons.YesNo) == DialogResult.Yes)
+                    {
+                        File.Delete(f);
+                        Log("WorldForge: Fehler-Datei geleert.");
+                    }
+                });
                 item.DropDownItems.Add(L.T("WorldForge-Hilfe"), null, (s, e) =>
                     MessageBox.Show(this, L.T("WorldForge baut ganze Welten in Phasen (Grund, Wasser, Orte & Wege, Bewuchs, Höhlen) und übergibt sie als Farbkarte + Statics-Ebene. Hilfe im WorldForge-Fenster mit F1."),
                         "WorldForge", MessageBoxButtons.OK, MessageBoxIcon.Information));
@@ -60,7 +72,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         private static string HintPath(string mapFile) => mapFile + ".worldforge.txt";
 
         /// <summary>A map made by WorldForge: its coast settings for the compiler (file &lt;map&gt;.worldforge.txt).</summary>
-        private void ApplyWorldForgeHints(BuildOptions o, string sourceName)
+        private void ApplyWorldForgeHints(BuildOptions o, string sourceName, bool log)
         {
             try
             {
@@ -86,9 +98,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                         case "WaterSurfaceZ": if (int.TryParse(value, out int z)) { o.WaterSurfaceZ = z; } break;
                         case "SkipStaticTransitionGroups": o.SkipStaticTransitionGroups = value; break;
                         case "ExtraHeightsAfterTransitions": o.ExtraHeightsAfterTransitions = bool.TryParse(value, out bool h) && h; break;
+                        case "SkipMapTransitionGroups": o.SkipMapTransitionGroups = value; break;
                     }
                 }
-                Log($"WorldForge-Karte: Küsten-Einstellungen aus {Path.GetFileName(hint)} (Küsten-Profil {(o.CoastProfile ? "an" : "aus")}).");
+                if (log)
+                {
+                    Log($"WorldForge-Karte: Küsten-Einstellungen aus {Path.GetFileName(hint)} (Küsten-Profil {(o.CoastProfile ? "an" : "aus")}).");
+                }
             }
             catch (Exception ex)
             {
@@ -97,7 +113,197 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         }
 
         /// <summary>Saves the world next to the project (map + statics layer) and opens it in the editor.</summary>
-        private void TakeWorldForgeResult(IndexedMap map, StaticsLayer layer, string name, bool buildMul, Action<BuildOptions> adjustBuild)
+        private static string PlanPath(string mapFile) => mapFile + ".worldforge-kueste.txt";
+
+        /// <summary>Text file with the error markers of the open map (or of the settings folder without a map file).</summary>
+        private string ErrorPath()
+        {
+            string mapFile = _map?.FilePath;
+            if (!string.IsNullOrEmpty(mapFile))
+            {
+                return mapFile + ".worldforge-fehler.txt";
+            }
+            string dir = Path.Combine(StudioSettings.SettingsFolder, "Protokolle");
+            Directory.CreateDirectory(dir);
+            return Path.Combine(dir, "worldforge-fehler.txt");
+        }
+
+        private void OpenWorldForgeErrorFile()
+        {
+            string f = ErrorPath();
+            if (f == null || !File.Exists(f))
+            {
+                MessageBox.Show(this, L.T("Noch keine Marker. In der CGI-Ansicht: Rechtsklick ▸ 'WorldForge: Fehler hier markieren …'."), "WorldForge");
+                return;
+            }
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = f, UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                Log("Fehler-Datei: " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Error marker (CGI view, right click): asks for a note and writes everything about the 11×11 tiles around the spot
+        /// (built land / z / statics, colour / group / height, height and statics layer, planned coast, build options)
+        /// into &lt;map&gt;.worldforge-fehler.txt – a text to send for the analysis.
+        /// </summary>
+        private void MarkWorldForgeError(int x, int y)
+        {
+            if (_cgiMap == null)
+            {
+                return;
+            }
+            string note = null;
+            using (var f = new Form { Text = "WorldForge – Fehler markieren", Width = 520, Height = 170, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false })
+            {
+                var lbl = new Label { Text = $"{L.T("Stelle")} {x}, {y} – {L.T("was ist falsch? (z. B. 'braune Zacke', 'Static fehlt', 'Wasser auf Sand')")}", Left = 10, Top = 10, Width = 490 };
+                var box = new TextBox { Left = 10, Top = 34, Width = 485, Multiline = true, Height = 50 };
+                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Left = 340, Top = 92, Width = 75 };
+                var cancel = new Button { Text = L.T("Abbrechen"), DialogResult = DialogResult.Cancel, Left = 420, Top = 92, Width = 75 };
+                f.Controls.AddRange(new Control[] { lbl, box, ok, cancel });
+                f.AcceptButton = ok;
+                f.CancelButton = cancel;
+                if (f.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                note = box.Text;
+            }
+            try
+            {
+                string mapFile = _map?.FilePath;
+                var plan = string.IsNullOrEmpty(mapFile) ? null : WfInspect.LoadPlan(PlanPath(mapFile));
+                string text = WfInspect.Describe(note, x, y, 5, _cgiMap, _cgiFromEditor ? _map : null, _rules, _cgiFromEditor ? _staticsLayer : null, plan, null,
+                    CurrentBuildOptions(), (mapFile ?? "CGI") + "  " + BuildMark);
+                string file = ErrorPath();
+                File.AppendAllText(file, text);
+                try
+                {
+                    Clipboard.SetText(text);
+                }
+                catch (Exception)
+                {
+                    // clipboard busy
+                }
+                Log($"WorldForge: Marker {x},{y} gespeichert → {file} (auch in der Zwischenablage).");
+            }
+            catch (Exception ex)
+            {
+                Log("WorldForge-Marker: " + ex.Message);
+            }
+        }
+
+        private static string ReportPath(string mapFile) => mapFile + ".worldforge-pruefung.txt";
+
+        /// <summary>
+        /// After building the CGI map of a WorldForge map: compares the planned coastline (land z, water static) with what the
+        /// compiler built and writes a report next to the map (&lt;map&gt;.worldforge-pruefung.txt).
+        /// </summary>
+        private void CheckWorldForgeCoast(MapData data, BuildOptions o)
+        {
+            try
+            {
+                string mapFile = _map?.FilePath;
+                if (string.IsNullOrEmpty(mapFile) || !File.Exists(PlanPath(mapFile)))
+                {
+                    return;
+                }
+                var lines = new List<string>
+                {
+                    $"WorldForge – Küsten-Prüfung {DateTime.Now:yyyy-MM-dd HH:mm}  ({Path.GetFileName(mapFile)}, {data.Width}×{data.Height})",
+                    $"Compiler: CoastProfile={o.CoastProfile} CoastWaterStatics={o.CoastWaterStatics} SmoothCoast={o.SmoothCoast} SkipStaticTransitionGroups='{o.SkipStaticTransitionGroups}' ExtraHeightsAfterTransitions={o.ExtraHeightsAfterTransitions} ApplyMapTransitions={o.ApplyMapTransitions} ApplyStaticTransitions={o.ApplyStaticTransitions} ApplyUneven={o.ApplyUneven} MapTransitionZ={o.MapTransitionZ}",
+                    $"Höhen-Ebene: {o.ExtraHeights?.Count ?? 0:N0} Einträge, Statics-Ebene: {o.ExtraStatics?.Count ?? 0:N0}",
+                    string.Empty
+                };
+                int total = 0, zOk = 0, staticOk = 0, staticMissing = 0, planNoStatic = 0;
+                var zDiff = new Dictionary<int, int>();
+                var tileIds = new Dictionary<ushort, int>();
+                var samples = new List<string>();
+                foreach (string line in File.ReadLines(PlanPath(mapFile)))
+                {
+                    string[] a = line.Split(' ');
+                    if (a.Length < 4 || !int.TryParse(a[0], out int x) || !int.TryParse(a[1], out int y) || !int.TryParse(a[2], out int z) || !int.TryParse(a[3], out int sid))
+                    {
+                        continue;
+                    }
+                    if (!data.InBounds(x, y))
+                    {
+                        continue;
+                    }
+                    total++;
+                    int bz = data.LandZ(x, y);
+                    ushort tile = data.LandId(x, y);
+                    tileIds.TryGetValue(tile, out int tc);
+                    tileIds[tile] = tc + 1;
+                    int d = bz - z;
+                    zDiff.TryGetValue(d, out int dc);
+                    zDiff[d] = dc + 1;
+                    if (d == 0)
+                    {
+                        zOk++;
+                    }
+                    var statics = data.StaticsAt(x, y).ToList();
+                    if (sid == 0)
+                    {
+                        planNoStatic++;
+                    }
+                    else if (statics.Any(s => s.Id == sid))
+                    {
+                        staticOk++;
+                    }
+                    else
+                    {
+                        staticMissing++;
+                    }
+                    if ((d != 0 || (sid != 0 && !statics.Any(s => s.Id == sid))) && samples.Count < 60)
+                    {
+                        samples.Add($"  {x},{y}: geplant z {z} Static {sid:x4} – gebaut Tile {tile:x4} z {bz}, Statics: " +
+                                    string.Join(" ", statics.Select(s => $"{s.Id:x4}@{s.Z}")));
+                    }
+                }
+                // sea floor of the compiler's coast profile (0064) and Dragon water statics on the water
+                long floor = 0, waterStatics = 0;
+                for (int y = 0; y < data.Height; y++)
+                {
+                    for (int x = 0; x < data.Width; x++)
+                    {
+                        if (data.LandId(x, y) == 0x0064)
+                        {
+                            floor++;
+                        }
+                    }
+                }
+                foreach (StaticItem s in data.AllStatics())
+                {
+                    if (s.Id >= 0x1797 && s.Id <= 0x17B2)
+                    {
+                        waterStatics++;
+                    }
+                }
+                lines.Add($"Küsten-Tiles geplant: {total:N0}");
+                lines.Add($"  Höhe wie geplant: {zOk:N0} ({(total > 0 ? 100.0 * zOk / total : 0):0.0} %)");
+                lines.Add("  Abweichung gebaut − geplant: " + string.Join("  ", zDiff.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"{kv.Key:+0;-0;0}:{kv.Value}")));
+                lines.Add($"  Wasser-Static da: {staticOk:N0}, fehlt: {staticMissing:N0}, ohne Static geplant: {planNoStatic:N0}");
+                lines.Add("  Gebaute Tile-IDs der Küsten-Reihe: " + string.Join("  ", tileIds.OrderByDescending(kv => kv.Value).Take(14).Select(kv => $"{kv.Key:x4}:{kv.Value}")));
+                lines.Add($"Meeresgrund 0064 in der Karte: {floor:N0} Tiles{(floor > 0 && !o.CoastProfile ? " (nicht vom Küsten-Profil – aus Regeln / Übergängen)" : floor > 0 ? " (Küsten-Profil des Compilers war AN)" : string.Empty)}");
+                lines.Add($"Wasser-Statics 1797–17b2 in der Karte: {waterStatics:N0}");
+                lines.Add(string.Empty);
+                lines.Add("Beispiele mit Abweichung:");
+                lines.AddRange(samples);
+                File.WriteAllLines(ReportPath(mapFile), lines);
+                Log($"WorldForge-Küsten-Prüfung: {total:N0} Küsten-Tiles, Höhe ok {zOk:N0}, Static fehlt {staticMissing:N0}, Meeresgrund 0064: {floor:N0} – Bericht: {ReportPath(mapFile)}");
+            }
+            catch (Exception ex)
+            {
+                Log("WorldForge-Küsten-Prüfung: " + ex.Message);
+            }
+        }
+
+        private void TakeWorldForgeResult(IndexedMap map, StaticsLayer layer, string name, bool buildMul, Action<BuildOptions> adjustBuild, List<int[]> coastPlan)
         {
             if (!ConfirmDiscardMap())
             {
@@ -116,7 +322,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             // build hints next to the map: every later build of this map (also via the 'Bauen' tab) uses the WorldForge coast
             var probe = new BuildOptions();
             adjustBuild?.Invoke(probe);
-            File.WriteAllText(HintPath(path), $"CoastProfile={probe.CoastProfile}\nCoastWaterStatics={probe.CoastWaterStatics}\nSmoothCoast={probe.SmoothCoast}\nCoastWaterStaticIds={probe.CoastWaterStaticIds}\nWaterSurfaceZ={probe.WaterSurfaceZ}\nSkipStaticTransitionGroups={probe.SkipStaticTransitionGroups}\nExtraHeightsAfterTransitions={probe.ExtraHeightsAfterTransitions}\n");
+            if (coastPlan != null && coastPlan.Count > 0)
+            {
+                File.WriteAllLines(PlanPath(path), coastPlan.Select(a => string.Join(" ", a)));
+            }
+            File.WriteAllText(HintPath(path), $"CoastProfile={probe.CoastProfile}\nCoastWaterStatics={probe.CoastWaterStatics}\nSmoothCoast={probe.SmoothCoast}\nCoastWaterStaticIds={probe.CoastWaterStaticIds}\nWaterSurfaceZ={probe.WaterSurfaceZ}\nSkipStaticTransitionGroups={probe.SkipStaticTransitionGroups}\nExtraHeightsAfterTransitions={probe.ExtraHeightsAfterTransitions}\nSkipMapTransitionGroups={probe.SkipMapTransitionGroups}\n");
             map.FilePath = path;
             map.Modified = false;
             SetMap(map);

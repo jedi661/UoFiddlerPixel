@@ -2633,4 +2633,7 @@ An: vom Muster nur die Eingangs-Reihen (Mund, Rahmen, oben, vorn) auf Boden-Höh
 &WorldForge	&WorldForge
 WorldForge öffnen …	Open WorldForge …
 WorldForge-Hilfe	WorldForge help
+WorldForge: Fehler hier markieren …	WorldForge: mark error here …
+Fehler-Datei der Karte öffnen	Open the error file of the map
+Fehler-Datei der Karte leeren	Clear the error file of the map
 WorldForge baut ganze Welten in Phasen (Grund, Wasser, Orte & Wege, Bewuchs, Höhlen) und übergibt sie als Farbkarte + Statics-Ebene. Hilfe im WorldForge-Fenster mit F1.	WorldForge builds whole worlds in phases (ground, water, towns & roads, plants, caves) and hands them over as colour map + statics layer. Help in the WorldForge window with F1.

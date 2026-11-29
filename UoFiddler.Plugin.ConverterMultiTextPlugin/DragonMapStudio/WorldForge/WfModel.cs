@@ -363,7 +363,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     {
         [Description("Küstenlinie wie CentrED (Wasser-Statics auf dem Strandrand, Land abgesenkt)")] CentrEd,
         [Description("Flachwasser-Schelf (Sand unter Wasser-Statics, breit)")] Shelf,
+        [Description("Galerie: Flachwasser-Band + Küstenlinie wie CentrED")] Gallery,
         [Description("Nur Dragon (Compiler-Küste wie bisher)")] Dragon
+    }
+
+    public enum WfCoastDepth
+    {
+        [Description("Sanft (knapp unter dem Wasser, kein Braun)")] Soft,
+        [Description("Wie CentrED (−15 / −9 / −5 / −3)")] CentrEd
     }
 
     public enum WfCompilerCoast
@@ -429,6 +436,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public WfCoastMode CoastMode { get; set; } = WfCoastMode.CentrEd;
         [DisplayName("Küste: Wasser-Höhe (Z)"), Description("Höhe der Wasseroberfläche / der Küsten-Statics (CentrED: −5).")] public int CoastWaterZ { get; set; } = -5;
         [DisplayName("Küste: nur bis Land-Höhe"), Description("Höhere Küsten (Klippen) bleiben, wie sie sind.")] public int CoastMaxLandZ { get; set; } = 12;
+        [DisplayName("Küste: Absenken"), Description("Sanft = die Küsten-Reihe liegt knapp unter den Wasser-Statics (Wasser-Höhe − 1): das Static deckt die Kachel, kein Braun, keine Zacken. CentrED = die Werte des CentrED-Werkzeugs (−15 / −9 / −5 / −3).")]
+        public WfCoastDepth CoastDepth { get; set; } = WfCoastDepth.Soft;
+        [DisplayName("Küste: Dragon-Ufer-Kacheln"), Description("Aus = unter der Küste bleibt Sand (Dragons braune Sand/Wasser-Übergänge werden für diese Welt nicht gesetzt). An = Dragon-Übergänge wie gewohnt.")]
+        public bool CoastDragonShoreTiles { get; set; }
         [DisplayName("Küste: Pflanzen weg"), Description("Pflanzen auf der Küsten-Reihe entfernen (CentrED: 'Overwrite Existing Objects').")] public bool CoastClearPlants { get; set; } = true;
         [DisplayName("Schelf-Breite (Tiles)"), Description("Flachwasser vor Sandstränden: Sand-Boden mit Wasser-Statics darüber (wie in der Galerie / im Video). 0 = aus.")] public int ShelfWidth { get; set; } = 6;
         [DisplayName("Schelf: Wasser-Statics"), Description("Statics (hex, mit Komma), zufällig gewählt. Ab Werk die Wasser-Statics 1797–179c (wie Dragon). Die Ufer-Kanten kommen aus den Wasser-Übergängen der Dragon-Regeln. IDs, die es im Client nicht gibt, werden übersprungen.")] public string ShelfStatics { get; set; } = "1797,1798,1799,179a,179b,179c";
@@ -518,7 +529,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             new WfFloraRule { Terrain = WfTerrain.Rock, ItemFile = "rockveg.txt", Density = 0.04, Clustering = 0.5, Spacing = 0 },
             new WfFloraRule { Terrain = WfTerrain.SnowForest, ItemFile = "snowforest.txt", Density = 0.3, Clustering = 0.5 },
             new WfFloraRule { Terrain = WfTerrain.SnowMeadow, ItemFile = "snowmeadow.txt", Density = 0.06, Clustering = 0.6, Spacing = 0 },
-            new WfFloraRule { Terrain = WfTerrain.Snow, ItemFile = "alpine.txt", Density = 0.03, Clustering = 0.6 },
+            new WfFloraRule { Terrain = WfTerrain.Snow, ItemFile = "snowforest.txt", Density = 0.14, Clustering = 0.95 },
+            new WfFloraRule { Terrain = WfTerrain.Snow, ItemFile = "snowmeadow.txt", Density = 0.04, Clustering = 0.5, Spacing = 0 },
             new WfFloraRule { Terrain = WfTerrain.Lava, ItemFile = "lavarand.txt", Density = 0.03, Clustering = 0.3, Spacing = 0 },
             new WfFloraRule { Terrain = WfTerrain.Clearcut, ItemFile = "clearcut.txt", Density = 0.05, Clustering = 0.5, Spacing = 0 },
             new WfFloraRule { Terrain = WfTerrain.Beach, Names = "driftwood;drift wood;shell;seashell;dry grass;dead grass;beach grass;rock;rocks;pebble", Density = 0.045, Clustering = 0.4, Spacing = 0 },
@@ -549,10 +561,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DisplayName("Dünne Streifen entfernen")] public bool RemoveThin { get; set; } = true;
         [DisplayName("Fehlende Übergänge überbrücken")] public bool BridgeMissing { get; set; } = true;
         [DisplayName("Berge zu Bergen (Profil)"), Description("Berge steigen in Ringen an (Höhen je Ring unten).")] public bool MountainProfile { get; set; } = true;
-        [DisplayName("Berg-Höhen je Ring")] public string MountainHeights { get; set; } = "20 30 50 60 65 70 80 90";
+        [DisplayName("Berg-Höhen je Ring")] public string MountainHeights { get; set; } = "14 20 26 32 38 44 50 56 62 68 74 80";
         [DisplayName("Stufen begrenzen"), Description("Zu steile Stufen zwischen Nachbarn glätten.")] public bool LimitSteps { get; set; } = true;
         [DisplayName("Größte Stufe")] public int MaxStep { get; set; } = 10;
-        [DisplayName("Größte Stufe im Berg")] public int MaxMountainStep { get; set; } = 20;
+        [DisplayName("Größte Stufe im Berg"), Description("Größere Stufen zeigen sich als schwarze Streifen im Berg.")] public int MaxMountainStep { get; set; } = 10;
         [DisplayName("Umgeben-Regeln"), Description("Gruppe:Rand-Gruppe:Breite (hex), z. B. 18:00:2 = Sumpf mit 2 Tiles Gras umgeben.")] public string SurroundRules { get; set; } = "18:00:2";
         public override string ToString() => Enabled ? "an" : "aus";
     }
