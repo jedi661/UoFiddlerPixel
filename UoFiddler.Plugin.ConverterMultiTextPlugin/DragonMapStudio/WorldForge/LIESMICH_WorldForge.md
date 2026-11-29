@@ -71,6 +71,17 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 68“: Schnellleiste reagiert sofort
+
+* **Erster Klick zählt:** Nach dem Markieren in der Karte ist das Studio-Fenster aktiv. Eine normale Werkzeugleiste in einem anderen Fenster schluckt dann den ersten Klick. Die Schnellleiste nutzt jetzt `WfClickStrip`: Der Knopf wirkt sofort, und das Studio-Fenster bleibt aktiv. Auswahl, Bereich und Tastatur (Entf, Strg+Z) bleiben bei der Karte.
+* **Aktives Werkzeug leuchtet** wie in der alten Werkzeugleiste: Auswählen, Bereich, Textur malen, Pipette. Beide Leisten zeigen dasselbe Werkzeug.
+* **Knöpfe werden aktiv, sobald etwas markiert ist:**
+  * Statics-Knöpfe, wenn Statics gewählt sind.
+  * Bereichs-Knöpfe, wenn ein Bereich markiert ist.
+  * Rückgängig und Wiederholen, wenn es etwas zurückzunehmen gibt.
+  * Der Fenstertitel zeigt, was gerade gewählt oder markiert ist.
+* Die alte Werkzeugleiste bleibt unverändert. Die Schnellleiste ist nur ein zusätzlicher, schneller Zugriff.
+
 ## Neu in „WorldForge 67“: breite Schnellleiste mit Symbolen, Besetzung, Durchsichtig, Automatik
 
 Die Schnellleiste ist jetzt ein eigenes, breites Fenster mit Symbol-Knöpfen. Hältst du die Maus auf einen Knopf, steht im Tooltip, was er macht.

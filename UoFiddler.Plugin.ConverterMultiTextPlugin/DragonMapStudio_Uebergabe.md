@@ -343,6 +343,10 @@
     * `IsoMapView.QuickBar.cs`: `SelectedStatics`, `ReplaceSelectionIds`, Markierungen (`SetAutoMarks`, `DrawAutoMarks` – eine Zeile in `OnPaint`), `ApplyStepwise` (BeginLand / EndLand = ein Undo-Schritt, Timer, orange Linie, Kamera folgt).
     * Automatik nach dem Bau: `ApplyWorldForgeAutomation` nach `CheckWorldForgeCoast` (nur Karten mit .worldforge.txt), `WorldForgeForm.BuildCutAsync`.
     * Test: Besetzung 2 086 → geleert → 1 678 Statics; Textur-Korrektur aus 10 Tiles → 839 von 872 Küsten-Tiles (17a8) bekommen 0019.
+58. **Fix (WorldForge 68)** Besitzer: Schnellleiste reagierte nach dem Markieren nicht (erster Klick ging verloren, kein aktiver Zustand):
+    * `WfClickStrip` (ToolStrip, WM_MOUSEACTIVATE → MA_NOACTIVATE, über der Muster-Liste MA_ACTIVATE); Designer nutzt sie für tsMain / tsLand / tsAuto.
+    * `SyncState` (alle 200 ms): Werkzeug-Knöpfe Checked wie `isoView.Tool`, Knöpfe Enabled nach Auswahl / Bereich / CanUndo / CanRedo, Titel mit Zustand. Nach jedem Knopf Owner aktivieren + `isoView.Focus()`.
+    * Alte CGI-Werkzeugleiste nicht verändert.
 
 ## Offen / als Nächstes
 

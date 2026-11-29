@@ -36,7 +36,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         private Rectangle _beforeArea;
         private bool _pickLand;
         private ushort _shownLand = 0xFFFF;
-        private readonly Timer _poll = new Timer { Interval = 400 };
+        private readonly Timer _poll = new Timer { Interval = 200 };
 
         private sealed class Placement
         {
@@ -153,7 +153,41 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tsAuto.Enabled = !busy;
             tsLand.Enabled = !busy;
             tsMain.Enabled = !busy;
+
+            // active tool lit up like in the old tool bar (both bars show the same tool)
+            tsbSelect.Checked = View.Tool == IsoTool.Select && !_pickLand;
+            tsbArea.Checked = View.Tool == IsoTool.Area;
+            tsbLandset.Checked = View.Tool == IsoTool.LandSet;
+            tsbPicker.Checked = _pickLand;
+
+            // buttons for the selection / the marked area are active as soon as something is selected / marked
+            MapData map = View.MapShown;
+            bool sel = map != null && View.SelectedStatics.Count > 0;
+            bool area = map != null && !View.Area.IsEmpty;
+            foreach (ToolStripItem i in new ToolStripItem[] { tsbZup, tsbZdown, tsbZup5, tsbZdown5, tsbNorth, tsbSouth, tsbWest, tsbEast, tsbCopy, tsbCopyeast, tsbCopysouth, tsbDelete, tsbSeethrough, tsbOpaque })
+            {
+                i.Enabled = sel;
+            }
+            tsbSame.Enabled = sel && area;
+            foreach (ToolStripItem i in new ToolStripItem[] { tsbFill, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, tsbRemember, tsbPopulation, tsbApply })
+            {
+                i.Enabled = area;
+            }
+            tsbLearn.Enabled = map != null && _before != null;
+            tsbApplymap.Enabled = map != null;
+            tsbUndo.Enabled = map != null && map.CanUndo;
+            tsbRedo.Enabled = map != null && map.CanRedo;
+            string state = map == null
+                ? "Keine CGI-Karte gebaut."
+                : $"{(sel ? View.SelectedStatics.Count + " Statics gewählt" : "keine Statics gewählt")} · {(area ? $"Bereich {View.Area.Width}×{View.Area.Height}" : "kein Bereich")}";
+            if (state != _lastState)
+            {
+                _lastState = state;
+                Text = "Schnellleiste – " + state;
+            }
         }
+
+        private string _lastState;
 
         private void Item_Click(object sender, EventArgs e)
         {
@@ -253,8 +287,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             if (key != "folder" && key != "export")
             {
+                // back to the map (keys like Entf / Strg+Z go to the map again)
+                if (ActiveForm == this)
+                {
+                    Owner?.Activate();
+                }
                 View.Focus();
             }
+            SyncState();
         }
 
         private void View_MouseDown(object sender, MouseEventArgs e)

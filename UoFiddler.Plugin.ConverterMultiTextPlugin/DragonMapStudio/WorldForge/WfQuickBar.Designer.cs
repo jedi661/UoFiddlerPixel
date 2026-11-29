@@ -24,7 +24,7 @@
         /// </summary>
         private void InitializeComponent()
         {
-            tsMain = new System.Windows.Forms.ToolStrip();
+            tsMain = new WfClickStrip();
             lblMain0 = new System.Windows.Forms.ToolStripLabel();
             tsbSave = new System.Windows.Forms.ToolStripButton();
             tsbArtsave = new System.Windows.Forms.ToolStripButton();
@@ -52,7 +52,7 @@
             tsbEye = new System.Windows.Forms.ToolStripButton();
             tsbWaterview = new System.Windows.Forms.ToolStripButton();
             tsbItemcatalog = new System.Windows.Forms.ToolStripButton();
-            tsLand = new System.Windows.Forms.ToolStrip();
+            tsLand = new WfClickStrip();
             lblLand0 = new System.Windows.Forms.ToolStripLabel();
             tsbLandcurrent = new System.Windows.Forms.ToolStripButton();
             tsbLandcatalog = new System.Windows.Forms.ToolStripButton();
@@ -65,7 +65,7 @@
             tsbLandonlyup = new System.Windows.Forms.ToolStripButton();
             tsbLandonlydown = new System.Windows.Forms.ToolStripButton();
             tsbSmooth = new System.Windows.Forms.ToolStripButton();
-            tsAuto = new System.Windows.Forms.ToolStrip();
+            tsAuto = new WfClickStrip();
             lblAuto0 = new System.Windows.Forms.ToolStripLabel();
             tsbRemember = new System.Windows.Forms.ToolStripButton();
             tsbLearn = new System.Windows.Forms.ToolStripButton();
@@ -678,7 +678,7 @@
 
         #endregion
 
-        private System.Windows.Forms.ToolStrip tsMain;
+        private WfClickStrip tsMain;
         private System.Windows.Forms.ToolStripLabel lblMain0;
         private System.Windows.Forms.ToolStripButton tsbSave;
         private System.Windows.Forms.ToolStripButton tsbArtsave;
@@ -706,7 +706,7 @@
         private System.Windows.Forms.ToolStripButton tsbEye;
         private System.Windows.Forms.ToolStripButton tsbWaterview;
         private System.Windows.Forms.ToolStripButton tsbItemcatalog;
-        private System.Windows.Forms.ToolStrip tsLand;
+        private WfClickStrip tsLand;
         private System.Windows.Forms.ToolStripLabel lblLand0;
         private System.Windows.Forms.ToolStripButton tsbLandcurrent;
         private System.Windows.Forms.ToolStripButton tsbLandcatalog;
@@ -719,7 +719,7 @@
         private System.Windows.Forms.ToolStripButton tsbLandonlyup;
         private System.Windows.Forms.ToolStripButton tsbLandonlydown;
         private System.Windows.Forms.ToolStripButton tsbSmooth;
-        private System.Windows.Forms.ToolStrip tsAuto;
+        private WfClickStrip tsAuto;
         private System.Windows.Forms.ToolStripLabel lblAuto0;
         private System.Windows.Forms.ToolStripButton tsbRemember;
         private System.Windows.Forms.ToolStripButton tsbLearn;
