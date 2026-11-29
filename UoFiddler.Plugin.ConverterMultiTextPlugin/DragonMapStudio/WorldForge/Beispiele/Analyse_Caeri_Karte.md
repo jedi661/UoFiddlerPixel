@@ -53,16 +53,16 @@ Weitere Beobachtungen:
 * Die Ecken 13045 und 13048 liegen zum Teil auf dem Feld (x+1, y+1) mit Z −44. Das ist Caeris Trick für die Zeichenreihenfolge: 129 + 61 + 51 Stück bei 13045, 102 + 24 bei 13048.
 * An schrägen Küsten entsteht eine Treppe aus Ecke und Spitze, zum Beispiel 47 / 41 im Beispiel `Caeri_Kueste_Ecken_Spitzen_01`.
 
-## Was WorldForge / Dragon daraus übernimmt
+## Was WorldForge / Dragon daraus übernimmt (ab WorldForge 72)
 
-* **OSI-Küste, Voreinstellung „Caeri (ganzes Meer)“** (Schnellleiste ▸ OSI-Einstellungen, oder „Meeresboden-Reihen“ = 0):
-  * Das ganze Meer wird Sand auf −15 mit 44er auf −5, ohne Kartenwasser.
-  * Die letzte Land-Reihe wird auf −15 abgesenkt und trägt die Randstücke.
-  * Geometrisch ist das dieselbe Küste wie bei Caeri: Die abgesenkte Reihe wird zur ersten Wasser-Reihe, nur eine Kachel weiter innen.
-* Die Randstücke kommen aus der CentrED-Tabelle (klassische IDs 179d–17ac, die passen in die normale statics.mul). Durchsichtig werden sie mit „Wasser-Kopien anlegen“.
-* **Offen:** die genaue Zuordnung Caeri-Item ↔ klassische ID.
-  * Dafür bräuchte ich Caeris `Skripte/ItemTransition-Translucent.txt` und `ItemTransition-Water.txt`.
-  * Beide haben dieselben Reihen / Positionen / Extras, nur andere IDs. Damit lassen sich Caeri-Karten 1:1 ins Studio laden und auch dort die Kacheln mit Wasser-Items wie bei Caeri belegen (statt der abgesenkten Land-Reihe).
+* Der **Küsten-Baukasten** (`Core/CoastBuilder.cs`, Stil `DragonData/Kuesten/Caeri-High.txt`) baut die Küste nach Caeris Code. Er ist ab Werk aktiv im Dragon-Compiler und in WorldForge.
+  * Die Uferkachel bleibt **nicht abgesenkt**. Sie folgt dem Ecken-Modell: Land-Höhe, wenn im W / N / NW Land liegt, sonst Meeresboden. Damit ist sie immer gestreckt.
+  * Sie trägt genau ein Randstück (Spitze / Ecke / Kante wie `PickSlot`).
+  * Das übrige Meer liegt 15 unter Land mit 44er 5 unter Land, Ecken Z+11 auf (x+1, y+1).
+  * Alles relativ zur Land-Höhe.
+* **Geklärt:** Caeri-Item ↔ klassische ID laufen umgekehrt (13041 + k ↔ 17ac − k). Die Tabelle steht in `DragonData/Kuesten/LIESMICH.md`.
+* Durchsichtig werden die klassischen IDs mit Schnellleiste ▸ „Wasser-Kopien anlegen“.
+* Noch offen: Caeris Low-Küste und das direkte Laden von Caeri-Karten (ext.mul) ins Studio.
 
 ## Berge (laut Besitzer noch nicht ausgebaut)
 

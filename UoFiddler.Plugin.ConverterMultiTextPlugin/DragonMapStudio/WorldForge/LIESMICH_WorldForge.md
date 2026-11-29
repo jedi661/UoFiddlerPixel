@@ -71,6 +71,24 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 72“: Küsten-Baukasten nach UO-Caeri – für Dragon und WorldForge
+
+Die Küste wird jetzt nach der Logik aus Caeris Quellcode gebaut (`B2MRender.cs`: `PickSlot`, `PickItem`, `BuildHeights`). Die Logik ist an der Caeri-Karte nachgeprüft und **relativ zur Land-Höhe**, gilt also auf jeder Z-Ebene.
+Beschreibung und Tabelle: `DragonData/Kuesten/LIESMICH.md`.
+
+* **Neu im Kern:** `Core/CoastBuilder.cs` mit Stil-Dateien `DragonData/Kuesten/*.txt`. Mitgeliefert: `Caeri-High` (ab Werk) und `OSI-Carmen`. Eine neue Küstenform ist eine neue Datei (Schnellleiste ▸ Küsten-Stil ▸ Speichern als …).
+* **Dragon-Compiler:** Neue Einstellung „Küsten-Stil“ (ab Werk Caeri-High).
+  * Sie ersetzt die alte Küste: Küsten-Profil, Dragon-Wasser-Statics und Küste glätten wirken dann nicht mehr mit.
+  * `Dragon (alt)` schaltet die alte Küste wieder ein.
+* **WorldForge:** Küsten-Art „Küsten-Baukasten“ ist Standard, alte Projekte werden beim Laden darauf umgestellt. CentrED-Küste, Schelf und Galerie wirken dann nicht mehr mit.
+  * Der Compiler baut die Küste beim Übernehmen, in der CGI-Ansicht, bei Ausschnitten und im Selbsttest.
+  * Den Stil wählst du unter Wasser ▸ Küsten-Stil.
+* **Schnellleiste:** „Küste bauen“ (Bereich / ganze Karte, schrittweise sichtbar) und „Küsten-Stil“ (wählen, bearbeiten, als neue Form speichern).
+* **Test (echter Compiler, WorldForge-Welt 512²):** 3 738 Uferkacheln, 1 480 Kanten, 1 079 Ecken (296 versetzt auf Z+11), 1 155 Spitzen, 211 526 Meeresboden-Kacheln.
+  * See auf einem Plateau mit Land Z 20: Uferkachel 20 (gestreckt), Meeresboden 5, Wasser 15, versetzte Ecken 26 – dieselbe Logik, nur höher.
+* Die Zuordnung Caeri-IDs ↔ klassische IDs ist geklärt: Die Caeri-Nummern laufen umgekehrt, 13041 + k ↔ 17ac − k.
+* WorldForge-Karten, die vor Version 72 übernommen wurden, bitte **neu übernehmen**. Sonst liegen die alten Küsten-Statics im Statics-Layer noch mit drin.
+
 ## Neu in „WorldForge 71“: Caeri-Karte ausgewertet, Voreinstellung „ganzes Meer“
 
 * Die Caeri-Karte des Besitzers ist ausgewertet: `Beispiele/Analyse_Caeri_Karte.md`.

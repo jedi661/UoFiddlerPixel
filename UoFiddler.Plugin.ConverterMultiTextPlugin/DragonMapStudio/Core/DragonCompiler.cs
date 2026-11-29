@@ -104,6 +104,14 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Browsable(false), System.Text.Json.Serialization.JsonIgnore]
         public List<LayerStatic> ExtraStatics { get; set; }
 
+        /// <summary>Coast style (DragonData\Kuesten\&lt;name&gt;.txt) built as the last step; 'Dragon (alt)' / empty = the old Dragon coast.</summary>
+        [Category("6 Küste"), DisplayName("Küsten-Stil"), Description("Küsten-Baukasten nach UO-Caeri (Stil-Datei in DragonData\\Kuesten): Uferkachel gestreckt, ein Randstück je Uferkachel, Meeresboden 15 unter Land mit 44er-Wasser 5 unter Land, Eck-Items Z+11 versetzt – alles relativ zur Land-Höhe. Ersetzt Küsten-Profil, Dragon-Wasser-Statics und Küste glätten. 'Dragon (alt)' = die alte Küste.")]
+        [TypeConverter(typeof(CoastStyleNameConverter))]
+        public string CoastStyleName { get; set; } = "Caeri-High";
+
+        [Category("6 Küste"), DisplayName("Wasser-Gruppen"), Description("Dragon-Gruppen (hex), die Wasser sind (IMod13: 02).")]
+        public string CoastWaterGroups { get; set; } = "02";
+
         /// <summary>
         /// Last step before the files are written (and before the in-memory map is returned): gets the finished map (land + statics)
         /// and may change it, e.g. the OSI coast of WorldForge. Null = nothing (default). Not saved.
@@ -399,7 +407,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 ApplyTransitions(TransitionLayer.Map, result, progress, 15, 45, cancel);
             }
 
-            if (_o.CoastProfile)
+            if (_o.CoastProfile && !NewCoast)
             {
                 (long land, long water) = ApplyCoastProfile(cancel);
                 _log($"Küsten-Profil: {land:N0} Land-Tiles, {water:N0} Wasser-Tiles angepasst.");
@@ -409,7 +417,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     _log($"Küste weich: {soft:N0} Tile-Höhen angepasst (keine Zacken).");
                 }
             }
-            else if (_o.SmoothCoast)
+            else if (_o.SmoothCoast && !NewCoast)
             {
                 long smoothed = SmoothCoastHeights(cancel);
                 _log($"Küste geglättet: {smoothed:N0} Tile-Höhen angepasst.");
@@ -513,11 +521,33 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     _log($"Doppelte Statics entfernt: {result.DuplicatesRemoved:N0}");
                 }
             }
-            if (_o.PostProcess != null)
+            CoastStyle coastStyle = NewCoast ? CoastStyle.Load(_o.CoastStyleName) : null;
+            if (NewCoast && coastStyle == null)
+            {
+                _log($"Küsten-Stil '{_o.CoastStyleName}' nicht gefunden (DragonData\\Kuesten) – keine Küste gebaut.");
+            }
+            if (_o.PostProcess != null || coastStyle != null)
             {
                 var finished = new MapData(_w, _h, _tile, _z);
                 finished.Statics.AddRange(_statics);
-                _o.PostProcess(finished, _log);
+                if (coastStyle != null)
+                {
+                    var water = new HashSet<int>();
+                    foreach (string t in (_o.CoastWaterGroups ?? "02").Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        if (HexList.TryParseHexAddress(t, out int g))
+                        {
+                            water.Add(g);
+                        }
+                    }
+                    var cells = new bool[_w * _h];
+                    for (int i = 0; i < cells.Length; i++)
+                    {
+                        cells[i] = water.Contains(_group[i]);
+                    }
+                    _log(CoastBuilder.ApplyAll(finished, coastStyle, cells));
+                }
+                _o.PostProcess?.Invoke(finished, _log);
                 _statics = finished.ToEntries();
             }
             if (!_inMemory)
@@ -534,6 +564,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         }
 
         private bool _inMemory;
+
+        /// <summary>The coast builder (coast style) replaces the old Dragon coast.</summary>
+        private bool NewCoast => CoastStyleNameConverter.IsNew(_o.CoastStyleName);
 
         /// <summary>Runs all steps without writing files (for the CGI view). Statics are always created.</summary>
         public MapData BuildInMemory(IndexedMap source, IProgress<int> progress, CancellationToken cancel)
@@ -605,6 +638,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             var skip = new HashSet<int>();
             {
                 string skipList = layer == TransitionLayer.Static ? _o.SkipStaticTransitionGroups : _o.SkipMapTransitionGroups;
+                if (layer == TransitionLayer.Static && NewCoast)
+                {
+                    // the coast builder sets the water statics: no Dragon water statics (x2water)
+                    skipList = (skipList ?? string.Empty) + " " + _o.CoastWaterGroups;
+                }
                 foreach (string t in (skipList ?? string.Empty).Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     if (HexList.TryParseHexAddress(t, out int g))
@@ -893,7 +931,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         /// <summary>Water statics on the sea floor band, except where a coast transition static already lies.</summary>
         private long AddCoastWaterStatics()
         {
-            if (_coastBand == null || !_o.CoastWaterStatics)
+            if (_coastBand == null || !_o.CoastWaterStatics || NewCoast)
             {
                 return 0;
             }

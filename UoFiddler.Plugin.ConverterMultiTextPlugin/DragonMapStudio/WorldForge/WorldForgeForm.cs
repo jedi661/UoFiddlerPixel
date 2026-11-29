@@ -1137,15 +1137,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             WfWaterSettings water = _project.Water;
             string ids = string.Join(" ", WfProject.ParseIds(water.ShelfStatics).Where(WfValid.Static).Distinct().Select(i => i.ToString("x4")));
             string waterGroup = _project.Groups.DeepWater.ToString("x2");
+            // the coast builder of the compiler only for the coast mode 'coast builder'; the old modes keep their own coast
+            o.CoastStyleName = water.CoastMode == WfCoastMode.Osi ? (string.IsNullOrWhiteSpace(water.CoastStyle) ? "Caeri-High" : water.CoastStyle) : CoastStyleNameConverter.OldDragon;
+            o.CoastWaterGroups = waterGroup;
             if (water.CoastMode == WfCoastMode.Osi)
             {
-                // OSI coast: built by the compiler as the last step on the finished map; no other coast, no Dragon water statics
+                // coast builder: built by the compiler as the last step on the finished map; no other coast, no Dragon water statics
                 o.CoastProfile = false;
                 o.CoastWaterStatics = false;
                 o.SmoothCoast = false;
-                o.SkipStaticTransitionGroups = waterGroup;
                 o.ExtraHeightsAfterTransitions = true;
-                WfOsiCoast.Attach(o, water.Osi ?? new WfOsiSettings());
             }
             else if (water.CoastMode == WfCoastMode.CentrEd || water.CoastMode == WfCoastMode.Gallery)
             {

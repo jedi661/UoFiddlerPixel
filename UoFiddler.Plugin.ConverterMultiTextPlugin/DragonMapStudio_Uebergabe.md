@@ -367,6 +367,16 @@
     * Land −50, ganzes Meer Sand −65 + 13040 auf −55, Randstücke auf der ersten Wasser-Kachel nach Land-Maske (Tabelle in `Beispiele/Analyse_Caeri_Karte.md`), Ecken 13045/13048 teils (x+1, y+1) Z −44.
     * Beispiel-Ausschnitte `Beispiele/*/Caeri_*` (Text). `WfOsiSettings.Rows = 0` = ganzes Meer (`CaeriPreset`), Knöpfe OSI / Caeri im Einstellungs-Dialog.
     * Offen: `ItemTransition-Translucent.txt` / `-Water.txt` vom Besitzer → 1:1-Zuordnung Caeri ↔ 179d–17ac, Caeri-Karten (ext.mul) ins Studio laden.
+62. **Neu (WorldForge 72)** Küsten-Baukasten nach UO-Caeri-Quellcode (Besitzer hat `UO-Caeri-main.zip` geschickt; Repo privat):
+    * `Core/CoastBuilder.cs` + `CoastStyle` (Stil-Dateien `DragonData/Kuesten/*.txt`, key = value, `CoastStyleNameConverter`).
+      * Uferkachel = Land neben Wasser (Dragon setzt die Übergänge auf die Land-Seite) bzw. Gruppen-Maske aus dem Compiler.
+      * Höhe nach Ecken-Modell (Land W / N / NW → Land-Höhe, sonst Boden).
+      * Ein Randstück nach `PickSlot` (cnt 0 Spitze, 2 Ecke, sonst Kante S, W, N, O), Eck-Versatz (x+1, y+1) Z+11 wenn Wasser.
+      * Wasser: Boden −15 / 44er −5 relativ zur häufigsten Ufer-Land-Höhe je Gewässer. `Rows` 0 = ganzes Meer.
+    * `BuildOptions.CoastStyleName` (ab Werk Caeri-High, `Dragon (alt)` = alte Küste) + `CoastWaterGroups`. `NewCoast` schaltet CoastProfile / SmoothCoast / CoastWaterStatics und die Static-Übergänge der Wasser-Gruppen ab. Gebaut vor `PostProcess`.
+    * WorldForge: `CoastMode` ab Werk Osi (= Baukasten), `WfWaterSettings.CoastStyle`, Migration `WfProject.CoastRules < 72`. `AdjustBuild` setzt `CoastStyleName` (alte Modi → Dragon (alt)). Hinweis-Datei schreibt / liest `CoastStyleName` / `CoastWaterGroups`. `WfOsiSettings` ist nur noch für alte Projekte da.
+    * Test: siehe LIESMICH_WorldForge 72 (Plateau-See relativ korrekt).
+    * Offen: Caeri-Low-Küste, Caeri-Karten (ext.mul) direkt laden, braune IDs für OSI-Carmen vom Besitzer.
 
 ## Offen / als Nächstes
 

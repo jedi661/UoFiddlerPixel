@@ -31,6 +31,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         {
             try
             {
+                // the coast builder (Core) sets the see-through copies of the water statics when there are any
+                CoastBuilder.Translucent = id => (ushort)WfSeeThrough.KnownTwin(id);
+                CoastBuilder.Original = id => (ushort)WfSeeThrough.OriginalOfSafe(id);
                 var item = new ToolStripMenuItem(L.T("&WorldForge"));
                 item.DropDownItems.Add(L.T("WorldForge öffnen …"), null, (s, e) => OpenWorldForge());
                 item.DropDownItems.Add(L.T("Schnellleiste (CGI) ein / aus"), null, (s, e) => ToggleQuickBar());
@@ -107,12 +110,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                         case "SkipStaticTransitionGroups": o.SkipStaticTransitionGroups = value; break;
                         case "ExtraHeightsAfterTransitions": o.ExtraHeightsAfterTransitions = bool.TryParse(value, out bool h) && h; break;
                         case "SkipMapTransitionGroups": o.SkipMapTransitionGroups = value; break;
-                        case "OsiCoast": WfOsiCoast.Attach(o, WfOsiSettings.FromJson(value)); break;
+                        case "CoastStyleName": o.CoastStyleName = value; break;
+                        case "CoastWaterGroups": if (value.Length > 0) { o.CoastWaterGroups = value; } break;
                     }
                 }
                 if (log)
                 {
-                    Log($"WorldForge-Karte: Küsten-Einstellungen aus {Path.GetFileName(hint)} (Küsten-Profil {(o.CoastProfile ? "an" : "aus")}).");
+                    Log($"WorldForge-Karte: Küsten-Einstellungen aus {Path.GetFileName(hint)} (Küsten-Stil '{o.CoastStyleName}', Küsten-Profil {(o.CoastProfile ? "an" : "aus")}).");
                 }
             }
             catch (Exception ex)
@@ -524,7 +528,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 File.WriteAllLines(PlanPath(path), coastPlan.Select(a => string.Join(" ", a)));
             }
             File.WriteAllText(HintPath(path), $"CoastProfile={probe.CoastProfile}\nCoastWaterStatics={probe.CoastWaterStatics}\nSmoothCoast={probe.SmoothCoast}\nCoastWaterStaticIds={probe.CoastWaterStaticIds}\nWaterSurfaceZ={probe.WaterSurfaceZ}\nSkipStaticTransitionGroups={probe.SkipStaticTransitionGroups}\nExtraHeightsAfterTransitions={probe.ExtraHeightsAfterTransitions}\nSkipMapTransitionGroups={probe.SkipMapTransitionGroups}\n" +
-                (WfOsiCoast.SettingsOf(probe) is WfOsiSettings osi ? $"OsiCoast={osi.ToJson()}\n" : string.Empty));
+                $"CoastStyleName={probe.CoastStyleName}\nCoastWaterGroups={probe.CoastWaterGroups}\n");
             map.FilePath = path;
             map.Modified = false;
             SetMap(map);

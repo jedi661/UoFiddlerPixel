@@ -49,6 +49,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             public int Step { get; set; } = 1;
             public bool MoveStatics { get; set; } = true;
             public bool Repeat { get; set; } = true;
+            public string CoastStyle { get; set; } = "Caeri-High";
         }
 
         private static string PlacementFile => Path.Combine(WfProject.Folder, "schnellleiste.json");
@@ -505,6 +506,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             Say($"Besetzung gelernt: {report}. Angewendet wird sie nur auf leere Tiles mit derselben Textur.");
         }
 
+        private string _coastStyle = "Caeri-High";
+
         private void OsiCoast()
         {
             MapData map = View.MapShown;
@@ -514,26 +517,31 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 return;
             }
             bool whole = View.Area.IsEmpty;
-            if (whole && MessageBox.Show(this, "Kein Bereich markiert – die OSI-Küste auf der ganzen Karte bauen?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            if (whole && MessageBox.Show(this, $"Kein Bereich markiert – die Küste (Stil '{_coastStyle}') auf der ganzen Karte bauen?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
             }
+            CoastStyle style = CoastStyle.Load(_coastStyle);
+            if (style == null)
+            {
+                Say($"Küsten-Stil '{_coastStyle}' nicht gefunden (DragonData\\Kuesten). Unter 'Küsten-Stil' einen wählen.");
+                return;
+            }
             Rectangle area = whole ? new Rectangle(0, 0, map.Width, map.Height) : View.Area;
-            WfOsiSettings osi = WfOsiSettings.LoadOrDefault();
             Cursor = Cursors.WaitCursor;
             (List<StaticChange> statics, List<LandChange> land, int tiles, string report) plan;
             try
             {
-                plan = WfOsiCoast.Plan(map, area, osi);
+                plan = CoastBuilder.Plan(map, area, style);
             }
             finally
             {
                 Cursor = Cursors.Default;
             }
-            string message = $"OSI-Küste: {plan.report}. Strg+Z nimmt alles zurück.";
+            string message = $"Küste: {plan.report}. Strg+Z nimmt alles zurück.";
             if (tsbFollow.Checked)
             {
-                Say("OSI-Küste läuft durch den Bereich …");
+                Say("Küste läuft durch den Bereich …");
                 View.ApplyStepwise(plan.statics, plan.land, area, whole || area.Width > 60 || area.Height > 60, message, () => Say(message));
                 return;
             }
@@ -543,36 +551,68 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             Say(message);
         }
 
+        /// <summary>Coast styles: choose, edit, save, save as a new form.</summary>
         private void OsiSettings()
         {
-            WfOsiSettings osi = WfOsiSettings.LoadOrDefault();
-            using (var f = new Form { Text = "OSI-Küste – Einstellungen (Schnellleiste)", Width = 560, Height = 520, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
+            using (var f = new Form { Text = "Küsten-Stil (DragonData\\Kuesten)", Width = 620, Height = 640, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
             {
-                var grid = new PropertyGrid { Dock = DockStyle.Fill, SelectedObject = osi, ToolbarVisible = false, PropertySort = PropertySort.NoSort };
-                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 40, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(6) };
-                var ok = new Button { Text = "Speichern", DialogResult = DialogResult.OK, Width = 90 };
-                var cancel = new Button { Text = "Abbrechen", DialogResult = DialogResult.Cancel, Width = 90 };
-                var reset = new Button { Text = "OSI (4 Reihen)", Width = 110 };
-                reset.Click += (s, e) =>
-                {
-                    osi = WfOsiSettings.OsiPreset();
-                    grid.SelectedObject = osi;
-                };
-                var caeri = new Button { Text = "Caeri (ganzes Meer)", Width = 140 };
-                caeri.Click += (s, e) =>
-                {
-                    osi = WfOsiSettings.CaeriPreset();
-                    grid.SelectedObject = osi;
-                };
-                bar.Controls.AddRange(new Control[] { cancel, ok, reset, caeri });
+                var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(6, 6, 6, 0) };
+                var combo = new ComboBox { Width = 260, DropDownStyle = ComboBoxStyle.DropDownList };
+                var lbl = new Label { Text = "Stil:", AutoSize = true, Margin = new Padding(0, 6, 4, 0) };
+                top.Controls.AddRange(new Control[] { lbl, combo });
+                var grid = new PropertyGrid { Dock = DockStyle.Fill, ToolbarVisible = false };
+                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 42, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(6) };
+                var close = new Button { Text = "Schließen", DialogResult = DialogResult.Cancel, Width = 90 };
+                var use = new Button { Text = "Verwenden", DialogResult = DialogResult.OK, Width = 90 };
+                var save = new Button { Text = "Speichern", Width = 90 };
+                var saveAs = new Button { Text = "Speichern als …", Width = 120 };
+                bar.Controls.AddRange(new Control[] { close, use, save, saveAs });
                 f.Controls.Add(grid);
+                f.Controls.Add(top);
                 f.Controls.Add(bar);
-                f.AcceptButton = ok;
-                f.CancelButton = cancel;
-                if (f.ShowDialog(this) == DialogResult.OK)
+                f.CancelButton = close;
+                CoastStyle current = null;
+                void Fill(string select)
                 {
-                    osi.Save();
-                    Say("OSI-Küste gespeichert: " + osi + ", Texturen '" + osi.RowTextures + "'. (In WorldForge: Wasser ▸ Küsten-Art 'OSI' – eigene Einstellungen im Projekt.)");
+                    combo.Items.Clear();
+                    foreach (string n in CoastStyle.Names())
+                    {
+                        combo.Items.Add(n);
+                    }
+                    int at = combo.Items.IndexOf(select);
+                    combo.SelectedIndex = at >= 0 ? at : (combo.Items.Count > 0 ? 0 : -1);
+                }
+                combo.SelectedIndexChanged += (s, e) =>
+                {
+                    current = combo.SelectedItem is string n ? CoastStyle.Load(n) : null;
+                    grid.SelectedObject = current;
+                };
+                save.Click += (s, e) =>
+                {
+                    if (current != null)
+                    {
+                        current.Name = (string)combo.SelectedItem;
+                        Say("Küsten-Stil gespeichert: " + current.Save());
+                    }
+                };
+                saveAs.Click += (s, e) =>
+                {
+                    string name = Ask("Name der neuen Küstenform (z. B. 'Kueste-Fels-steil')", (current?.Name ?? "Kueste") + "-neu");
+                    if (current == null || string.IsNullOrWhiteSpace(name))
+                    {
+                        return;
+                    }
+                    current.Name = name.Trim().Replace(' ', '_');
+                    current.Save();
+                    Fill(current.Name);
+                    Say("Neue Küstenform angelegt: " + current.Name);
+                };
+                Fill(_coastStyle);
+                if (f.ShowDialog(this) == DialogResult.OK && combo.SelectedItem is string chosen)
+                {
+                    _coastStyle = chosen;
+                    SavePlacement();
+                    Say($"Küsten-Stil '{chosen}' wird verwendet (Schnellleiste). Für Dragon-Bau / WorldForge: Einstellung 'Küsten-Stil'.");
                 }
             }
         }
@@ -782,6 +822,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             Size = new Size(Math.Max(260, p.W), Math.Max(120, p.H));
             tsbFollow.Checked = p.Follow;
+            _coastStyle = string.IsNullOrWhiteSpace(p.CoastStyle) ? "Caeri-High" : p.CoastStyle;
             tsbStaticsmove.Checked = View.EvenMoveStatics = p.MoveStatics;
             tsbRepeat.Checked = View.EvenRepeat = p.Repeat;
             View.EvenStep = Math.Max(1, p.Step);
@@ -809,7 +850,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             try
             {
                 Directory.CreateDirectory(WfProject.Folder);
-                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked };
+                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked, CoastStyle = _coastStyle };
                 File.WriteAllText(PlacementFile, JsonSerializer.Serialize(p));
             }
             catch (Exception)

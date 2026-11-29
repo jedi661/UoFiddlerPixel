@@ -606,8 +606,8 @@
             tsbOsicoast.Name = "tsbOsicoast";
             tsbOsicoast.Size = new System.Drawing.Size(28, 28);
             tsbOsicoast.Tag = "osicoast";
-            tsbOsicoast.Text = "OSI-Küste";
-            tsbOsicoast.ToolTipText = "OSI-Küste im markierten Bereich bauen (ohne Bereich: ganze Karte): Uferreihe −15 mit Randstücken, braune Meeresboden-Reihen auf −15 mit 44er-Wasser auf −5, letzte Reihe gestreckt zum Kartenwasser";
+            tsbOsicoast.Text = "Küste bauen";
+            tsbOsicoast.ToolTipText = "Küste bauen im markierten Bereich (ohne Bereich: ganze Karte) mit dem gewählten Küsten-Stil: Uferkachel gestreckt mit Randstück, Meeresboden 15 unter Land mit 44er-Wasser 5 unter Land, Ecken Z+11 versetzt – relativ zur Land-Höhe";
             tsbOsicoast.Click += Item_Click;
             // 
             // tsbOsisettings
@@ -616,8 +616,8 @@
             tsbOsisettings.Name = "tsbOsisettings";
             tsbOsisettings.Size = new System.Drawing.Size(28, 28);
             tsbOsisettings.Tag = "osisettings";
-            tsbOsisettings.Text = "OSI-Einstellungen";
-            tsbOsisettings.ToolTipText = "OSI-Küste einstellen: Meeresboden-Z, Wasser-Z, Anzahl Reihen, Texturen je Reihe (hell → braun → dunkel), Uferreihe, Wasser-Statics";
+            tsbOsisettings.Text = "Küsten-Stil";
+            tsbOsisettings.ToolTipText = "Küsten-Stil wählen / bearbeiten / als neue Küstenform speichern (DragonData\\Kuesten)";
             tsbOsisettings.Click += Item_Click;
             // 
             // tsbWatertwins
