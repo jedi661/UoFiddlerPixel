@@ -161,7 +161,21 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [Description("Gebirgszug (Linie von A nach B)")] MountainRange,
         [Description("See (im Land)")] Lake,
         [Description("Stadt")] Town,
-        [Description("Dungeon-Bereich")] DungeonArea
+        [Description("Dungeon-Bereich")] DungeonArea,
+        [Description("Bereich (neu würfeln, löschen, Meer, Land …)")] Region,
+        [Description("Vorlage (ausgeschnittenes Stück einer Karte)")] Template
+    }
+
+    /// <summary>What a <see cref="WfFeatureKind.Region"/> does with its rectangle.</summary>
+    public enum WfRegionAction
+    {
+        [Description("Neu würfeln (anderer Seed nur hier; Küste bleibt)")] Reroll,
+        [Description("Bewuchs entfernen")] ClearFlora,
+        [Description("Alle Statics entfernen")] ClearStatics,
+        [Description("Zu Meer machen")] ToSea,
+        [Description("Zu Land machen (Thema des Bereichs)")] ToLand,
+        [Description("Keine Städte / Wege hier")] NoTowns,
+        [Description("Bewuchs verdichten (doppelt)")] DenseFlora
     }
 
     public enum WfTheme
@@ -261,6 +275,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [Category("6 Dungeon"), DisplayName("Dungeons im Bereich")]
         public int Dungeons { get; set; } = 6;
 
+        [Category("7 Bereich"), DisplayName("Aktion"), Description("Nur für Art 'Bereich': was im Rechteck (Mitte ± Radius X / Y) passiert.")]
+        public WfRegionAction RegionAction { get; set; } = WfRegionAction.Reroll;
+
+        [Category("8 Vorlage"), DisplayName("Vorlagen-Datei"), Description("Nur für Art 'Vorlage': *.wftemplate.json (Extras ▸ Vorlage aus Auswahl speichern).")]
+        public string TemplateFile { get; set; } = string.Empty;
+
+        [Category("8 Vorlage"), DisplayName("Statics der Vorlage"), Description("Die Statics der Vorlage mit einsetzen (Häuser, Bäume …).")]
+        public bool TemplateStatics { get; set; } = true;
+
+        [Category("8 Vorlage"), DisplayName("Wasser der Vorlage"), Description("Aus = nur das Land der Vorlage wird eingesetzt (Meer bleibt, wie es ist).")]
+        public bool TemplateWater { get; set; }
+
         public WfFeature Clone() => (WfFeature)MemberwiseClone();
 
         [Browsable(false), JsonIgnore]
@@ -276,7 +302,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     int r = Math.Max(4, RadiusX);
                     return Rectangle.FromLTRB(Math.Min(X, X2) - r, Math.Min(Y, Y2) - r, Math.Max(X, X2) + r, Math.Max(Y, Y2) + r);
                 }
-                if (Kind == WfFeatureKind.DungeonArea)
+                if (Kind == WfFeatureKind.DungeonArea || Kind == WfFeatureKind.Region || Kind == WfFeatureKind.Template)
                 {
                     return new Rectangle(X - RadiusX, Y - RadiusY, RadiusX * 2, RadiusY * 2);
                 }
@@ -286,6 +312,38 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         }
 
         public override string ToString() => $"{Name}  [{WfModelText.KindName(Kind)}{(IsLandShape ? ", " + WfModelText.ThemeName(Theme) : string.Empty)}]{(Enabled ? string.Empty : "  (aus)")}";
+    }
+
+    /// <summary>Shows a float[] as "0 1 1,5 …" in the PropertyGrid (and reads it back).</summary>
+    public sealed class WfFloatArrayConverter : TypeConverter
+    {
+        public override bool CanConvertFrom(ITypeDescriptorContext context, Type sourceType) => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
+
+        public override object ConvertFrom(ITypeDescriptorContext context, System.Globalization.CultureInfo culture, object value)
+        {
+            if (value is string text)
+            {
+                var list = new List<float>();
+                foreach (string part in text.Split(new[] { ' ', ';', '|' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    if (float.TryParse(part.Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float f))
+                    {
+                        list.Add(f);
+                    }
+                }
+                return list.Count == 0 ? null : list.ToArray();
+            }
+            return base.ConvertFrom(context, culture, value);
+        }
+
+        public override object ConvertTo(ITypeDescriptorContext context, System.Globalization.CultureInfo culture, object value, Type destinationType)
+        {
+            if (destinationType == typeof(string))
+            {
+                return value is float[] a ? string.Join(" ", a.Select(f => f.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))) : string.Empty;
+            }
+            return base.ConvertTo(context, culture, value, destinationType);
+        }
     }
 
     public static class WfModelText
@@ -301,11 +359,25 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         }
     }
 
+    public enum WfCoastMode
+    {
+        [Description("Küstenlinie wie CentrED (Wasser-Statics auf dem Strandrand, Land abgesenkt)")] CentrEd,
+        [Description("Flachwasser-Schelf (Sand unter Wasser-Statics, breit)")] Shelf,
+        [Description("Nur Dragon (Compiler-Küste wie bisher)")] Dragon
+    }
+
+    public enum WfCompilerCoast
+    {
+        [Description("WorldForge (Compiler-Küste aus)")] WorldForge,
+        [Description("Dragon-Compiler (mit WorldForge-Statics)")] Dragon
+    }
+
     public enum WfBase
     {
         [Description("Elemente (Inseln, Ringe, Vulkane … aus der Liste)")] Features,
         [Description("Skizze / Bild (plus Elemente)")] Sketch,
-        [Description("Aktuelle Karte aus Dragon Map Studio")] StudioMap
+        [Description("Aktuelle Karte aus Dragon Map Studio")] StudioMap,
+        [Description("UO-Karte (map#.mul / .uop + Statics)")] MulMap
     }
 
     public enum WfSketchMode
@@ -324,7 +396,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     [TypeConverter(typeof(ExpandableObjectConverter))]
     public sealed class WfGroundSettings
     {
-        [DisplayName("Strand-Breite (Tiles)")] public int BeachWidth { get; set; } = 4;
+        [DisplayName("Strand-Breite (Tiles)")] public int BeachWidth { get; set; } = 6;
         [DisplayName("Land-Grundhöhe (Z)")] public int BaseAltitude { get; set; } = 2;
         [DisplayName("Anstieg ins Inland (Z)"), Description("So viel steigt das Land von der Küste zur Mitte.")] public int InlandRise { get; set; } = 14;
         [DisplayName("Hügel (Z)"), Description("Stärke der Hügel.")] public int Hills { get; set; } = 8;
@@ -335,6 +407,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DisplayName("Wasserhöhe (Z)")] public int WaterAltitude { get; set; } = -5;
         [DisplayName("Norden kalt"), Description("Für Thema 'Automatisch': Norden kalt, Süden warm.")] public bool NorthCold { get; set; } = true;
         [DisplayName("Einzel-Tiles entfernen"), Description("Glättet die Gelände-Klassen (keine 1-Tile-Flecken, weniger harte Übergänge).")] public bool CleanUp { get; set; } = true;
+        [DisplayName("Genaue Höhen"), Description("Weicht die Höhe eines Tiles um 2 oder mehr von der Höhe seiner Dragon-Farbe ab, kommt sie in die Höhen-Ebene (der Compiler setzt sie genau). Wichtig für geladene UO-Karten und Gebirge.")]
+        public bool ExactHeights { get; set; } = true;
+
+        [DisplayName("Küsten-Profil (gelernt)"), Description("Höhe des Landes je Abstand zum Meer (0, 1, 2 … Tiles), aus einer UO-Karte gelernt. Leer = Strand flach, dann Anstieg.")]
+        [TypeConverter(typeof(WfFloatArrayConverter))]
+        public float[] CoastProfile { get; set; }
         public override string ToString() => "Grund";
     }
 
@@ -347,8 +425,19 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DisplayName("Ufer-Breite (Sand)")] public int BankWidth { get; set; } = 2;
         [DisplayName("Mäander (0..1)"), Description("Wie stark der Fluss schlängelt.")] public double Meander { get; set; } = 0.6;
         [DisplayName("See an der Quelle"), Description("Kleiner Bergsee am Anfang jedes Flusses.")] public bool SourceLakes { get; set; } = true;
-        [DisplayName("Schelf-Breite (Tiles)"), Description("Flachwasser um die Küsten: Sand-Boden mit Wasser-Statics darüber (wie im Video). 0 = aus.")] public int ShelfWidth { get; set; }
-        [DisplayName("Schelf: Wasser-Statics"), Description("Statics (hex, mit Komma), zufällig gewählt.")] public string ShelfStatics { get; set; } = "1797,1798,1799,179a,179b,179c";
+        [DisplayName("Küsten-Art"), Description("CentrED = wie das Coastline-Werkzeug von CentrED# (das Video): die äußerste Land-Reihe am Strand bekommt Wasser-Statics auf Z −5 (Kanten 179d–17ac je Richtung, sonst 1797–179c) und wird nach Richtung abgesenkt (−15 / −9 / −5 / −3) – der Sand scheint durch, die Küste blendet über. Schelf = breiter Sand unter Wasser-Statics. Dragon = nur die Compiler-Küste.")]
+        public WfCoastMode CoastMode { get; set; } = WfCoastMode.CentrEd;
+        [DisplayName("Küste: Wasser-Höhe (Z)"), Description("Höhe der Wasseroberfläche / der Küsten-Statics (CentrED: −5).")] public int CoastWaterZ { get; set; } = -5;
+        [DisplayName("Küste: nur bis Land-Höhe"), Description("Höhere Küsten (Klippen) bleiben, wie sie sind.")] public int CoastMaxLandZ { get; set; } = 12;
+        [DisplayName("Küste: Pflanzen weg"), Description("Pflanzen auf der Küsten-Reihe entfernen (CentrED: 'Overwrite Existing Objects').")] public bool CoastClearPlants { get; set; } = true;
+        [DisplayName("Schelf-Breite (Tiles)"), Description("Flachwasser vor Sandstränden: Sand-Boden mit Wasser-Statics darüber (wie in der Galerie / im Video). 0 = aus.")] public int ShelfWidth { get; set; } = 6;
+        [DisplayName("Schelf: Wasser-Statics"), Description("Statics (hex, mit Komma), zufällig gewählt. Ab Werk die Wasser-Statics 1797–179c (wie Dragon). Die Ufer-Kanten kommen aus den Wasser-Übergängen der Dragon-Regeln. IDs, die es im Client nicht gibt, werden übersprungen.")] public string ShelfStatics { get; set; } = "1797,1798,1799,179a,179b,179c";
+        [DisplayName("Schelf: Wasser-Höhe (Z)"), Description("Höhe der Wasser-Statics (Video: −5).")] public int ShelfStaticZ { get; set; } = -5;
+        [DisplayName("Schelf: Boden-Höhe (Z)"), Description("Höhe des Sand-Bodens unter dem Flachwasser (tiefer als die Wasser-Statics).")] public int ShelfFloorZ { get; set; } = -8;
+        [DisplayName("Schelf: Rand abdecken"), Description("Auch den ersten Ring am tiefen Wasser mit Wasser-Statics belegen: die Ufer-Übergangs-Tiles (braune Zacken) sind dann nicht zu sehen.")] public bool ShelfCoverEdge { get; set; }
+        [DisplayName("Schelf nur vor Sand"), Description("Kein Flachwasser vor Fels-, Schnee- und Lava-Küsten (wie im Original).")] public bool ShelfOnlyBeach { get; set; } = true;
+        [DisplayName("Küste beim MUL-Bau"), Description("WorldForge = das Küsten-Profil des Studio-Compilers (Meeresgrund 0064 auf −15, Wasser-Statics 1797–179c) wird für diese Welt abgeschaltet, die Küste kommt nur aus WorldForge. Dragon = Compiler-Küste bleibt an, benutzt aber die Schelf-Statics von WorldForge.")]
+        public WfCompilerCoast CompilerCoast { get; set; } = WfCompilerCoast.WorldForge;
         public override string ToString() => "Wasser";
     }
 
@@ -376,10 +465,32 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DisplayName("Dichte (0..1)"), Description("Anteil der Tiles mit einer Pflanze (Dschungel im Video: ~0,6).")] public double Density { get; set; } = 0.1;
         [DisplayName("Gruppen (0..1)"), Description("0 = gleichmäßig, 1 = Haine und Lichtungen.")] public double Clustering { get; set; } = 0.6;
         [DisplayName("Abstand großer Teile"), Description("Freie Tiles um Bäume aus mehreren Teilen.")] public int Spacing { get; set; } = 1;
+        [DisplayName("Namen (TileData)"), Description("Statt / zusätzlich zur Item-Datei: Teile, deren TileData-Name eines der Wörter enthält (mit ; getrennt), z. B. 'driftwood;shell'.")] public string Names { get; set; } = string.Empty;
+        [DisplayName("Höhe fest (Z)"), Description("Leer = auf den Boden. Sonst feste Höhe (z. B. −5 für Seetang im Flachwasser).")] public int? FixedZ { get; set; }
 
-        public WfFloraRule Clone() => (WfFloraRule)MemberwiseClone();
+        /// <summary>Learned patterns (from a UO map): frequency + parts (id, z above the land, hue, dx, dy).</summary>
+        [Browsable(false)] public List<ItemGroupDefLite> Patterns { get; set; } = new List<ItemGroupDefLite>();
 
-        public override string ToString() => $"{WfTerrainInfo.Name(Terrain)}: {ItemFile} {Density:0.##}";
+        public WfFloraRule Clone()
+        {
+            var c = (WfFloraRule)MemberwiseClone();
+            c.Patterns = Patterns?.Select(q => q.Clone()).ToList() ?? new List<ItemGroupDefLite>();
+            return c;
+        }
+
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string Source => Patterns != null && Patterns.Count > 0 ? $"gelernt ({Patterns.Count} Muster)" : !string.IsNullOrWhiteSpace(Names) ? "Namen: " + Names : ItemFile;
+
+        public override string ToString() => $"{WfTerrainInfo.Name(Terrain)}: {Source} {Density:0.##}";
+    }
+
+    /// <summary>A plant / object pattern: frequency + parts (serialisable, like a line of a Dragon item file).</summary>
+    public sealed class ItemGroupDefLite
+    {
+        public int Frequency { get; set; } = 1;
+        public List<int[]> Parts { get; set; } = new List<int[]>();   // id, z, hue, dx, dy
+
+        public ItemGroupDefLite Clone() => new ItemGroupDefLite { Frequency = Frequency, Parts = Parts.Select(a => (int[])a.Clone()).ToList() };
     }
 
     [TypeConverter(typeof(ExpandableObjectConverter))]
@@ -409,7 +520,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             new WfFloraRule { Terrain = WfTerrain.SnowMeadow, ItemFile = "snowmeadow.txt", Density = 0.06, Clustering = 0.6, Spacing = 0 },
             new WfFloraRule { Terrain = WfTerrain.Snow, ItemFile = "alpine.txt", Density = 0.03, Clustering = 0.6 },
             new WfFloraRule { Terrain = WfTerrain.Lava, ItemFile = "lavarand.txt", Density = 0.03, Clustering = 0.3, Spacing = 0 },
-            new WfFloraRule { Terrain = WfTerrain.Clearcut, ItemFile = "clearcut.txt", Density = 0.05, Clustering = 0.5, Spacing = 0 }
+            new WfFloraRule { Terrain = WfTerrain.Clearcut, ItemFile = "clearcut.txt", Density = 0.05, Clustering = 0.5, Spacing = 0 },
+            new WfFloraRule { Terrain = WfTerrain.Beach, Names = "driftwood;drift wood;shell;seashell;dry grass;dead grass;beach grass;rock;rocks;pebble", Density = 0.045, Clustering = 0.4, Spacing = 0 },
+            new WfFloraRule { Terrain = WfTerrain.Shelf, Names = "seaweed;kelp;coral;sea weed", Density = 0.035, Clustering = 0.7, Spacing = 0, FixedZ = -5 }
         };
 
         public override string ToString() => $"Bewuchs ({Rules.Count} Regeln)";
@@ -426,6 +539,22 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DisplayName("Dungeon-Größe (Tiles)")] public int DungeonSize { get; set; } = 120;
         [DisplayName("Boden-Höhe (Z)")] public int FloorAltitude { get; set; }
         public override string ToString() => "Höhlen & Dungeons";
+    }
+
+    [TypeConverter(typeof(ExpandableObjectConverter))]
+    public sealed class WfFixSettings
+    {
+        [DisplayName("Korrektur-Lauf"), Description("Am Ende über die ganze Welt gehen und Fehler beheben (Dragon-Reparatur: dünne Streifen, fehlende Übergänge, Sumpf mit Gras umgeben, Berg-Profil, zu steile Stufen). Jede korrigierte Stelle wird markiert ('Korrekturen zeigen').")]
+        public bool Enabled { get; set; } = true;
+        [DisplayName("Dünne Streifen entfernen")] public bool RemoveThin { get; set; } = true;
+        [DisplayName("Fehlende Übergänge überbrücken")] public bool BridgeMissing { get; set; } = true;
+        [DisplayName("Berge zu Bergen (Profil)"), Description("Berge steigen in Ringen an (Höhen je Ring unten).")] public bool MountainProfile { get; set; } = true;
+        [DisplayName("Berg-Höhen je Ring")] public string MountainHeights { get; set; } = "20 30 50 60 65 70 80 90";
+        [DisplayName("Stufen begrenzen"), Description("Zu steile Stufen zwischen Nachbarn glätten.")] public bool LimitSteps { get; set; } = true;
+        [DisplayName("Größte Stufe")] public int MaxStep { get; set; } = 10;
+        [DisplayName("Größte Stufe im Berg")] public int MaxMountainStep { get; set; } = 20;
+        [DisplayName("Umgeben-Regeln"), Description("Gruppe:Rand-Gruppe:Breite (hex), z. B. 18:00:2 = Sumpf mit 2 Tiles Gras umgeben.")] public string SurroundRules { get; set; } = "18:00:2";
+        public override string ToString() => Enabled ? "an" : "aus";
     }
 
     /// <summary>A WorldForge project (saved as *.worldforge.json).</summary>
@@ -445,11 +574,19 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [Category("2 Skizze"), DisplayName("Skizze glätten (Tiles)"), Description("Mehrheits-Filter gegen Pixel-Rauschen aus Fotos / JPGs.")] public int SketchSmooth { get; set; } = 2;
         [Category("2 Skizze"), DisplayName("Thema ohne Element"), Description("Thema für Land der Skizze, das kein Element überdeckt (Umriss-Modus).")] public WfTheme SketchTheme { get; set; } = WfTheme.Auto;
 
+        [Category("2b UO-Karte"), DisplayName("Karten-Datei"), Description("map#.mul oder map#LegacyMUL.uop. staidx#.mul / statics#.mul werden im selben Ordner gesucht.")] public string MulMapFile { get; set; } = string.Empty;
+        [Category("2b UO-Karte"), DisplayName("Statics der Karte behalten"), Description("Die Statics der UO-Karte kommen mit (Häuser, Bäume …). Aus = nur der Boden, WorldForge setzt neu.")] public bool KeepMulStatics { get; set; } = true;
+        [Category("2b UO-Karte"), DisplayName("Nur Ausschnitt X"), Description("Ausschnitt der UO-Karte (0 = ab Rand). Breite / Höhe = 0: bis zum Ende.")] public int MulX { get; set; }
+        [Category("2b UO-Karte"), DisplayName("Nur Ausschnitt Y")] public int MulY { get; set; }
+        [Category("2b UO-Karte"), DisplayName("Ausschnitt Breite")] public int MulW { get; set; }
+        [Category("2b UO-Karte"), DisplayName("Ausschnitt Höhe")] public int MulH { get; set; }
+
         [Category("3 Phasen"), DisplayName("Grund")] public WfGroundSettings Ground { get; set; } = new WfGroundSettings();
         [Category("3 Phasen"), DisplayName("Wasser")] public WfWaterSettings Water { get; set; } = new WfWaterSettings();
         [Category("3 Phasen"), DisplayName("Orte & Wege")] public WfSettlementSettings Settlements { get; set; } = new WfSettlementSettings();
         [Category("3 Phasen"), DisplayName("Bewuchs")] public WfFloraSettings Flora { get; set; } = new WfFloraSettings();
         [Category("3 Phasen"), DisplayName("Höhlen & Dungeons")] public WfDungeonSettings Dungeons { get; set; } = new WfDungeonSettings();
+        [Category("3 Phasen"), DisplayName("Korrektur-Lauf")] public WfFixSettings Fix { get; set; } = new WfFixSettings();
         [Category("4 Dragon"), DisplayName("Gruppen")] public WfGroupMap Groups { get; set; } = new WfGroupMap();
 
         [Browsable(false)] public List<WfFeature> Features { get; set; } = new List<WfFeature>();
@@ -471,6 +608,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             p.Flora.Rules ??= WfFloraSettings.DefaultRules();
             p.Dungeons ??= new WfDungeonSettings();
             p.Groups ??= new WfGroupMap();
+            p.Fix ??= new WfFixSettings();
             p.Features ??= new List<WfFeature>();
             return p;
         }

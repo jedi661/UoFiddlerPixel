@@ -65,6 +65,37 @@ GRUNDLAGE (Reiter 'Welt & Phasen')
  Aktuelle Karte  die in Dragon Map Studio offene Karte (Farben → Gelände; unbekannte Farben bleiben).
                  Flüsse, Städte, Wege, Bewuchs und Höhlen kommen darauf – das eigene Gemalte bleibt.
 
+KÜSTEN (seit WorldForge 59: wie das Coastline-Werkzeug von CentrED#)
+ Jede Land-Kachel am Wasser (Strandrand) bekommt ein Wasser-Static auf Z −5: Kante 179d–17ac je nach Richtung des
+ Wassers, sonst 1797–179c. Die Kachel wird nach Richtung abgesenkt (−15 / −9 / −5 / −3), der Sand scheint durch und
+ die Küste blendet über. Pflanzen auf dieser Reihe werden entfernt. Klippen (Land über 'nur bis Land-Höhe') bleiben.
+ Beim Bauen bleiben für diese Welt aus: Küsten-Profil des Compilers, Dragons Wasser-Statics (Water2x / x2Water),
+ und die genauen Höhen werden nach den Land-Übergängen noch einmal gesetzt (Datei <karte>.worldforge.txt).
+ Andere Küsten-Arten: 'Flachwasser-Schelf' (breit, Sand unter Wasser) oder 'Nur Dragon'.
+ PRÜFUNG: jedes Static, das es im Client nicht gibt ('unused' / ohne Grafik), wird am Ende entfernt (Protokoll).
+
+KORREKTUR-LAUF (wie im Video: noch einmal über die Karte)
+ Am Ende geht WorldForge mit der Dragon-Reparatur über die ganze Welt: Einzel-Tiles / 1-Tile-Streifen, Gruppen ohne
+ Übergang (Brücken-Gruppe), Sumpf mit Gras umgeben, Berge zu Bergen (Höhe steigt in Ringen), zu große Sprünge.
+ Das Protokoll nennt je Art die Anzahl und Beispiel-Koordinaten. 'Korrekturen zeigen' färbt in der Vorschau
+ korrigierte Tiles magenta und die Küstenlinie türkis. Einstellungen: Welt & Phasen ▸ Korrektur-Lauf.
+
+BEREICHE MARKIEREN (Strg + Ziehen in der Vorschau, dann Rechtsklick in die Auswahl)
+ Bereich: neu würfeln (nur dort anderer Seed, Küste bleibt), Bewuchs entfernen, alle Statics entfernen, zu Meer,
+ zu Land (Thema), keine Städte / Wege, Bewuchs verdichten. Jeder Bereich ist ein Element: verschieben, ändern, löschen.
+ Rechtsklick auf ein Element: neu würfeln, kopieren, aus- / einschalten, löschen.
+
+UO-KARTEN LADEN, LERNEN, VORLAGEN
+ Extras ▸ UO-Karte als Grundlage öffnen: map#.mul / .uop mit staidx / statics (Felucca, eigene Shards …), auch nur ein
+ Ausschnitt. Genaue Höhen und Statics bleiben; unbekannte Übergangs-Tiles werden aus den Nachbarn erraten.
+ Extras ▸ Stil lernen (nach F6): je Gelände die echten Pflanzen-Muster (IDs, Höhe, Häufigkeit), Dichte, Haine;
+ Küsten-Profil (Höhe je Abstand zum Meer), Strand-Breite, Flachwasser-Statics → *.wfstyle.json.
+ Extras ▸ Stil anwenden: in jeder anderen Welt (Zufalls-Archipel, Skizze …) – dann wächst dort derselbe Bewuchs.
+ Auswahl ▸ Vorlage speichern: ein Stück (Stadt, Insel, Burg …) mit Gelände, Höhen und Statics → *.wftemplate.json;
+ Rechtsklick ▸ Hier hinzufügen ▸ Vorlage setzt es in neue Welten (Element 'Vorlage', ziehbar). So entstehen
+ Musterbeispiele aus echten Karten zum Mischen.
+ Genaue Höhen: weicht ein Tile 2 oder mehr von seiner Farb-Höhe ab, kommt die Höhe in die Höhen-Ebene.
+
 DRAGON-GRUPPEN
  'Welt & Phasen' ▸ Gruppen: welche Dragon-Gruppe jede Gelände-Klasse bekommt (IMod13-Vorgabe).
  Die Höhe wird über die Farbe mit der passenden Höhe der Gruppe gesetzt.

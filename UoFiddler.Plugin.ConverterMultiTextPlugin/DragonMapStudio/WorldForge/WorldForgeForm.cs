@@ -25,7 +25,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     public sealed class WorldForgeForm : Form
     {
         /// <summary>Hands a finished world to the studio (colour map, statics layer, name, then build MUL).</summary>
-        public delegate void ResultHandler(IndexedMap map, StaticsLayer layer, string name, bool buildMul);
+        public delegate void ResultHandler(IndexedMap map, StaticsLayer layer, string name, bool buildMul, Action<BuildOptions> adjustBuild);
 
         private readonly Func<DragonRuleSet> _rules;
         private readonly Func<IndexedMap> _studioMap;
@@ -46,6 +46,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         private readonly ToolStripStatusLabel _pos = new ToolStripStatusLabel { Width = 120 };
         private readonly ToolStripComboBox _view = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150 };
         private readonly ToolStripButton _auto = new ToolStripButton("Auto-Vorschau") { CheckOnClick = true, Checked = true };
+        private readonly ToolStripButton _showFixes = new ToolStripButton("Korrekturen zeigen") { CheckOnClick = true, ToolTipText = "Magenta = vom Korrektur-Lauf geändert, Türkis = Küstenlinie (abgesenkt, Wasser-Statics)." };
         private readonly ToolStripDropDownButton _phases = new ToolStripDropDownButton("Phasen");
         private readonly ToolStripButton _cancel = new ToolStripButton("Abbrechen") { Enabled = false };
         private ToolStripButton _take;
@@ -118,6 +119,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tool.Items.Add(_takeBuild);
             tool.Items.Add(new ToolStripSeparator());
             var extras = new ToolStripDropDownButton("Extras");
+            extras.DropDownItems.Add("UO-Karte als Grundlage öffnen (map#.mul / .uop) …", null, (s, e) => { if (ConfirmDiscard()) { OpenMulMap(); } });
+            extras.DropDownItems.Add("Stil aus der gebauten Welt lernen (Pflanzen, Küste, Flachwasser) …", null, (s, e) => LearnStyle());
+            extras.DropDownItems.Add("Stil anwenden …", null, (s, e) => ApplyStyle());
+            extras.DropDownItems.Add(new ToolStripSeparator());
+            extras.DropDownItems.Add("Vorlage aus der Auswahl speichern (Strg + Ziehen in der Vorschau) …", null, (s, e) => SaveTemplate(_preview.Selection));
+            extras.DropDownItems.Add("Vorlage einsetzen …", null, (s, e) => InsertTemplate(null));
+            extras.DropDownItems.Add(new ToolStripSeparator());
             extras.DropDownItems.Add("Gelände-Legende als PNG speichern (für Skizzen) …", null, (s, e) => SaveLegend());
             extras.DropDownItems.Add("Vorschau als PNG speichern …", null, (s, e) => SavePreviewPng());
             extras.DropDownItems.Add("Farbkarte (BMP/PNG) + Statics-Ebene speichern …", null, (s, e) => ExportFiles());
@@ -182,6 +190,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             viewBar.Items.Add(_view);
             var showFeatures = new ToolStripButton("Elemente zeigen") { CheckOnClick = true, Checked = true };
             showFeatures.CheckedChanged += (s, e) => { _preview.ShowFeatures = showFeatures.Checked; _preview.Invalidate(); };
+            _showFixes.CheckedChanged += (s, e) => RenderWorld();
+            viewBar.Items.Add(_showFixes);
             viewBar.Items.Add(showFeatures);
             var grid = new ToolStripButton("Raster 512") { CheckOnClick = true };
             grid.CheckedChanged += (s, e) => { _preview.ShowGrid = grid.Checked; _preview.Invalidate(); };
@@ -208,15 +218,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 Changed();
             };
             _preview.MapPositionChanged += p => _pos.Text = $"X {p.X}  Y {p.Y}";
-            _preview.MapContextRequested += (mp, sp) =>
+            _preview.MapContextRequested += (mp, sp) => ShowMapMenu(mp, sp);
+            _preview.SelectionRectChanged += (s, e) =>
             {
-                var menu = new ContextMenuStrip();
-                foreach (WfFeatureKind k in Enum.GetValues(typeof(WfFeatureKind)))
-                {
-                    WfFeatureKind kind = k;
-                    menu.Items.Add("Hier: " + WfModelText.KindName(kind), null, (s, e) => AddFeature(kind, mp));
-                }
-                menu.Show(_preview, sp);
+                Rectangle r = _preview.Selection;
+                SetStatus(r.IsEmpty ? "Keine Auswahl." : $"Auswahl {r.X},{r.Y} – {r.Width}×{r.Height}: Rechtsklick in die Auswahl für Bereich-Aktionen / Vorlage.");
             };
 
             var mainSplit = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 380, FixedPanel = FixedPanel.Panel1 };
@@ -308,6 +314,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             _floraGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Dichte", DataPropertyName = nameof(WfFloraRule.Density), Width = 55 });
             _floraGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Gruppen", DataPropertyName = nameof(WfFloraRule.Clustering), Width = 60 });
             _floraGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Abstand", DataPropertyName = nameof(WfFloraRule.Spacing), Width = 55 });
+            _floraGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Namen (TileData, mit ;)", DataPropertyName = nameof(WfFloraRule.Names), Width = 160 });
+            _floraGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Z fest", DataPropertyName = nameof(WfFloraRule.FixedZ), Width = 45 });
+            _floraGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Quelle", DataPropertyName = nameof(WfFloraRule.Source), Width = 150, ReadOnly = true });
             _floraGrid.DataError += (s, e) => e.ThrowException = false;
             _floraGrid.CellValueChanged += (s, e) => Changed();
             _floraGrid.UserDeletedRow += (s, e) => Changed();
@@ -369,7 +378,6 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         private void NewArchipelago(bool dungeons)
         {
             var p = new WfProject { Name = "Archipel", Width = 2304, Height = 1600, Seed = Environment.TickCount & 0xFFFF };
-            p.Water.ShelfWidth = 3;
             p.Features = WfRandomWorld.Archipelago(p.Width, p.Height, p.Seed, dungeons);
             SetProject(p, null);
             Log($"Neue Welt: Zufalls-Archipel, Seed {p.Seed}, {p.Features.Count} Elemente.");
@@ -702,6 +710,268 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             Changed();
         }
 
+        // ================================================================== map menu, regions, templates, learning
+
+        private void ShowMapMenu(Point mp, Point sp)
+        {
+            var menu = new ContextMenuStrip();
+            Rectangle sel = _preview.Selection;
+            if (!sel.IsEmpty && sel.Contains(mp))
+            {
+                menu.Items.Add(new ToolStripLabel($"Auswahl {sel.Width}×{sel.Height}") { Font = new Font(Font, FontStyle.Bold) });
+                foreach (WfRegionAction a in Enum.GetValues(typeof(WfRegionAction)))
+                {
+                    WfRegionAction action = a;
+                    menu.Items.Add("Bereich: " + DescOf(action), null, (s, e) => AddRegion(sel, action));
+                }
+                menu.Items.Add("Dungeon-Bereich hier", null, (s, e) => AddRect(WfFeatureKind.DungeonArea, sel, "Dungeons"));
+                menu.Items.Add("Vorlage aus der Auswahl speichern …", null, (s, e) => SaveTemplate(sel));
+                menu.Items.Add("Auswahl aufheben", null, (s, e) => { _preview.Selection = Rectangle.Empty; _preview.Invalidate(); });
+                menu.Items.Add(new ToolStripSeparator());
+            }
+            WfFeature f = _preview.FeatureAt(sp);
+            if (f != null)
+            {
+                menu.Items.Add(new ToolStripLabel(f.Name) { Font = new Font(Font, FontStyle.Bold) });
+                menu.Items.Add("Element neu würfeln (andere Form / Wälder)", null, (s, e) =>
+                {
+                    f.SeedOffset = (f.SeedOffset + 1 + Environment.TickCount % 997) % 100000;
+                    _featureGrid.Refresh();
+                    Changed();
+                });
+                menu.Items.Add("Element kopieren", null, (s, e) => { SelectFeature(f, true); DuplicateFeature(); });
+                menu.Items.Add(f.Enabled ? "Element ausschalten" : "Element einschalten", null, (s, e) =>
+                {
+                    f.Enabled = !f.Enabled;
+                    RefreshList();
+                    Changed();
+                });
+                menu.Items.Add("Element löschen", null, (s, e) => { SelectFeature(f, true); DeleteFeature(); });
+                menu.Items.Add(new ToolStripSeparator());
+            }
+            var add = new ToolStripMenuItem("Hier hinzufügen");
+            foreach (WfFeatureKind k in Enum.GetValues(typeof(WfFeatureKind)))
+            {
+                WfFeatureKind kind = k;
+                if (kind == WfFeatureKind.Template)
+                {
+                    add.DropDownItems.Add("Vorlage …", null, (s, e) => InsertTemplate(mp));
+                    continue;
+                }
+                add.DropDownItems.Add(WfModelText.KindName(kind), null, (s, e) => AddFeature(kind, mp));
+            }
+            menu.Items.Add(add);
+            menu.Show(_preview, sp);
+        }
+
+        private void AddRect(WfFeatureKind kind, Rectangle r, string name)
+        {
+            int same = _project.Features.Count(q => q.Kind == kind);
+            var f = new WfFeature
+            {
+                Kind = kind, Name = name + (same > 0 ? " " + (same + 1) : string.Empty), X = r.X + r.Width / 2, Y = r.Y + r.Height / 2,
+                RadiusX = Math.Max(4, r.Width / 2), RadiusY = Math.Max(4, r.Height / 2), Theme = WfTheme.Temperate, SeedOffset = Environment.TickCount & 0x3FF
+            };
+            _project.Features.Add(f);
+            RefreshList();
+            SelectFeature(f, true);
+            Changed();
+        }
+
+        private void AddRegion(Rectangle r, WfRegionAction action)
+        {
+            AddRect(WfFeatureKind.Region, r, "Bereich " + DescOf(action).Split(' ')[0]);
+            if (_preview.Selected is WfFeature f)
+            {
+                f.RegionAction = action;
+                _featureGrid.Refresh();
+                RefreshList();
+            }
+            _preview.Selection = Rectangle.Empty;
+            Log($"Bereich angelegt: {DescOf(action)} – {r.Width}×{r.Height} bei {r.X},{r.Y}. Wirkt beim nächsten Vorschau / Bauen; als Element in der Liste änder- und löschbar.");
+        }
+
+        private void SaveTemplate(Rectangle r)
+        {
+            if (r.IsEmpty)
+            {
+                MessageBox.Show(this, "Zuerst in der Vorschau mit Strg + Ziehen einen Bereich markieren.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (!_worldIsFull || _world == null)
+            {
+                MessageBox.Show(this, "Vorlagen werden aus der gebauten Welt (volle Größe, mit Statics) ausgeschnitten: zuerst 'Welt bauen' (F6).", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            string name = Prompt("Name der Vorlage:", _project.Name + " " + r.X + "_" + r.Y);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return;
+            }
+            WfTemplate t = WfTemplate.FromWorld(_world, r, name);
+            t.Source = _project.Name;
+            string path = t.Save();
+            Log($"Vorlage gespeichert: {path} ({t.Width}×{t.Height}, {t.Statics.Count:N0} Statics). Einsetzen: Rechtsklick ▸ Hier hinzufügen ▸ Vorlage.");
+        }
+
+        private void InsertTemplate(Point? at)
+        {
+            Directory.CreateDirectory(WfTemplate.Folder);
+            using (var dlg = new OpenFileDialog { Filter = "WorldForge-Vorlage|*.wftemplate.json", InitialDirectory = WfTemplate.Folder })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                WfTemplate t;
+                try
+                {
+                    t = WfTemplate.Load(dlg.FileName);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Vorlage nicht lesbar: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                Point c = at ?? new Point(_project.Width / 2, _project.Height / 2);
+                var f = new WfFeature
+                {
+                    Kind = WfFeatureKind.Template, Name = t.Name, TemplateFile = dlg.FileName, X = c.X, Y = c.Y,
+                    RadiusX = Math.Max(2, t.Width / 2), RadiusY = Math.Max(2, t.Height / 2)
+                };
+                _project.Features.Add(f);
+                RefreshList();
+                SelectFeature(f, true);
+                Changed();
+                Log($"Vorlage '{t.Name}' eingesetzt ({t.Width}×{t.Height}) – mit der Maus an ihren Platz ziehen.");
+            }
+        }
+
+        private void OpenMulMap()
+        {
+            using (var dlg = new OpenFileDialog { Filter = "UO-Karte|map*.mul;map*LegacyMUL.uop|Alle Dateien|*.*", Title = "UO-Karte wählen (map0.mul …)" })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                var p = new WfProject { Name = Path.GetFileNameWithoutExtension(dlg.FileName), Base = WfBase.MulMap, MulMapFile = dlg.FileName };
+                p.Water.ShelfWidth = 0;
+                try
+                {
+                    MapSizePreset size = MulMapIO.GuessSize(dlg.FileName, 0, 0, MulMapIO.GuessMapNumber(dlg.FileName));
+                    p.Width = size.Width;
+                    p.Height = size.Height;
+                }
+                catch (Exception)
+                {
+                    // size from the loaded map later
+                }
+                // a loaded map keeps its own towns and plants: WorldForge only adds what is switched on
+                p.Settlements.Towns = false;
+                p.Settlements.Roads = false;
+                p.Flora.Enabled = false;
+                p.Water.Rivers = false;
+                p.Dungeons.CaveEntrances = 0;
+                SetProject(p, null);
+                _tabs.SelectedIndex = 1;
+                Log($"UO-Karte als Grundlage: {dlg.FileName}. Statics bleiben (Einstellung 'Statics der Karte behalten'). Phasen sind aus – " +
+                    "einschalten, was dazukommen soll. Dann F6 und 'Extras ▸ Stil lernen' oder Auswahl ▸ 'Vorlage speichern'. Ausschnitt: 'Welt & Phasen ▸ UO-Karte'.");
+            }
+        }
+
+        private void LearnStyle()
+        {
+            if (!_worldIsFull || _world == null)
+            {
+                MessageBox.Show(this, "Gelernt wird aus der gebauten Welt mit ihren Statics (am besten eine geladene UO-Karte): zuerst 'Welt bauen' (F6).", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            if (_world.Statics.Count == 0)
+            {
+                MessageBox.Show(this, "Die gebaute Welt hat keine Statics – nichts zu lernen.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            string name = Prompt("Name des Stils:", _project.Name);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return;
+            }
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                WfStyle style = WfLearn.Learn(_world, name);
+                style.Source = _project.Base == WfBase.MulMap ? _project.MulMapFile : _project.Name;
+                string path = style.Save();
+                Log($"=== Stil '{name}' gelernt: {style.Flora.Count} Pflanzen-Regeln → {path} ===");
+                foreach (string line in style.Report)
+                {
+                    Log("  " + line);
+                }
+                if (MessageBox.Show(this, "Auch die Städte / Gebäude-Gebiete der Karte als Vorlagen speichern?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                {
+                    List<string> towns = WfLearn.ExtractTowns(_world, name);
+                    Log($"Städte als Vorlagen: {towns.Count} gespeichert in {WfTemplate.Folder}");
+                    foreach (string t in towns)
+                    {
+                        Log("  " + Path.GetFileName(t));
+                    }
+                }
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+            Log("Anwenden: 'Extras ▸ Stil anwenden' in einem anderen Projekt (z. B. Zufalls-Archipel).");
+        }
+
+        private void ApplyStyle()
+        {
+            Directory.CreateDirectory(WfStyle.Folder);
+            using (var dlg = new OpenFileDialog { Filter = "WorldForge-Stil|*.wfstyle.json", InitialDirectory = WfStyle.Folder })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                try
+                {
+                    WfStyle style = WfStyle.Load(dlg.FileName);
+                    DialogResult r = MessageBox.Show(this, $"Stil '{style.Name}': {style.Flora.Count} Pflanzen-Regeln.\n\nJa = Regeln gleicher Gelände ersetzen\nNein = dazunehmen",
+                        Text, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                    if (r == DialogResult.Cancel)
+                    {
+                        return;
+                    }
+                    style.ApplyTo(_project, r == DialogResult.Yes);
+                    _project.Flora.Enabled = true;
+                    BindFlora();
+                    _projectGrid.Refresh();
+                    Changed();
+                    Log($"Stil '{style.Name}' angewendet ({style.Flora.Count} Regeln, Küsten-Profil {(style.CoastProfile != null ? "ja" : "nein")}, Flachwasser-Statics {(string.IsNullOrEmpty(style.ShelfStatics) ? "-" : style.ShelfStatics)}).");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Stil nicht lesbar: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
+
+        private string Prompt(string label, string value)
+        {
+            using (var f = new Form { Text = Text, Width = 420, Height = 140, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false })
+            {
+                var lbl = new Label { Text = label, Left = 10, Top = 10, Width = 390 };
+                var box = new TextBox { Text = value, Left = 10, Top = 32, Width = 385 };
+                var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Left = 240, Top = 62, Width = 75 };
+                var cancel = new Button { Text = "Abbrechen", DialogResult = DialogResult.Cancel, Left = 320, Top = 62, Width = 75 };
+                f.Controls.AddRange(new Control[] { lbl, box, ok, cancel });
+                f.AcceptButton = ok;
+                f.CancelButton = cancel;
+                return f.ShowDialog(this) == DialogResult.OK ? box.Text.Trim() : null;
+            }
+        }
+
         // ================================================================== build
 
         private void StartPreview()
@@ -796,7 +1066,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             try
             {
                 _preview.SetMapSize(_world.Scale >= 0.999 ? _world.Width : _project.Width, _world.Scale >= 0.999 ? _world.Height : _project.Height);
-                _preview.SetImage(WfForge.Render(_world, view, palette, _worldMap, 2400));
+                _preview.SetImage(WfForge.Render(_world, view, palette, _worldMap, 2400, _showFixes.Checked));
             }
             catch (Exception ex)
             {
@@ -817,7 +1087,32 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             try
             {
-                _result(_worldMap.Clone(), WfForge.ToLayer(_world), SafeName(_project.Name), build);
+                WfWaterSettings water = _project.Water;
+                string ids = string.Join(" ", WfProject.ParseIds(water.ShelfStatics).Where(WfValid.Static).Distinct().Select(i => i.ToString("x4")));
+                string waterGroup = _project.Groups.DeepWater.ToString("x2");
+                _result(_worldMap.Clone(), WfForge.ToLayer(_world, _worldMap, _rules(), _project), SafeName(_project.Name), build, o =>
+                {
+                    if (water.CoastMode == WfCoastMode.CentrEd)
+                    {
+                        // WorldForge set the coast (statics on the beach edge, lowered land): no compiler coast, no Dragon water statics
+                        o.CoastProfile = false;
+                        o.CoastWaterStatics = false;
+                        o.SmoothCoast = false;
+                        o.SkipStaticTransitionGroups = waterGroup;
+                        o.ExtraHeightsAfterTransitions = true;
+                    }
+                    else if (water.CoastMode == WfCoastMode.Shelf || water.CompilerCoast == WfCompilerCoast.WorldForge && water.CoastMode != WfCoastMode.Dragon)
+                    {
+                        o.CoastProfile = false;
+                        o.CoastWaterStatics = false;
+                        o.SmoothCoast = false;
+                    }
+                    else if (ids.Length > 0)
+                    {
+                        o.CoastWaterStaticIds = ids;
+                        o.WaterSurfaceZ = water.ShelfStaticZ;
+                    }
+                });
                 Log(build ? "An Dragon Map Studio übergeben, MUL-Bau gestartet." : "An Dragon Map Studio übergeben.");
             }
             catch (Exception ex)
@@ -874,7 +1169,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     return;
                 }
                 IndexedBitmapIO.Save(dlg.FileName, _worldMap, _rules().GetColors());
-                WfForge.ToLayer(_world).Save(StaticsLayer.PathFor(dlg.FileName));
+                WfForge.ToLayer(_world, _worldMap, _rules(), _project).Save(StaticsLayer.PathFor(dlg.FileName));
                 Log($"Gespeichert: {dlg.FileName} + {Path.GetFileName(StaticsLayer.PathFor(dlg.FileName))} ({_world.Statics.Count:N0} Statics)");
             }
         }

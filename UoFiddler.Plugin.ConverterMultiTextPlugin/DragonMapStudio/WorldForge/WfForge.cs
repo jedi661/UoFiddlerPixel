@@ -15,6 +15,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -41,6 +42,126 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [System.ComponentModel.Description("Dragon-Farben")] Dragon
     }
 
+    /// <summary>Checks static ids against the client files (art present, tiledata name not "unused"); cached.</summary>
+    public static class WfValid
+    {
+        private static readonly sbyte[] Cache = new sbyte[65536];
+
+        public static void Reset() => Array.Clear(Cache, 0, Cache.Length);
+
+        public static bool Static(ushort id)
+        {
+            sbyte c = Cache[id];
+            if (c != 0)
+            {
+                return c > 0;
+            }
+            bool ok = id != 0;
+            if (ok)
+            {
+                try
+                {
+                    string name = UoArtCache.ItemName(id).Trim().ToLowerInvariant();
+                    if (name.StartsWith("unused", StringComparison.Ordinal))
+                    {
+                        ok = false;
+                    }
+                    else if (UoArtCache.ArtAvailableCached && !UoArtCache.IsValidStatic(id))
+                    {
+                        ok = false;
+                    }
+                }
+                catch (Exception)
+                {
+                    ok = true;
+                }
+            }
+            Cache[id] = (sbyte)(ok ? 1 : -1);
+            return ok;
+        }
+    }
+
+    /// <summary>Correction run: Dragon's map repair over the colour map of the world; changes go back into the world and are marked.</summary>
+    public static class WfFix
+    {
+        public static void Run(WfProject p, WfWorld w, DragonRuleSet rules, CancellationToken cancel)
+        {
+            WfFixSettings f = p.Fix;
+            IndexedMap map = WfForge.ToColorMap(p, w, rules, quiet: true);
+            ushort[] before = (ushort[])map.Pixels.Clone();
+            var o = new MapFixOptions
+            {
+                RemoveThin = f.RemoveThin, BridgeMissing = f.BridgeMissing, MountainProfile = f.MountainProfile, MountainHeights = f.MountainHeights,
+                LimitSteps = f.LimitSteps, MaxStep = f.MaxStep, MaxMountainStep = f.MaxMountainStep, SurroundRules = f.SurroundRules ?? string.Empty,
+                WaterGroup = p.Groups.DeepWater, MountainGroup = p.Groups.Rock, FallbackGroup = p.Groups.Grass,
+                SkipGroups = p.Groups.CaveEntrance.ToString("x2")
+            };
+            MapFixReport report;
+            try
+            {
+                report = MapFixer.Fix(map, rules, o, null, cancel);
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                w.AddLog("Korrektur-Lauf: Fehler – " + ex.Message);
+                return;
+            }
+            var group = new int[rules.Palette.Count];
+            var alt = new int[rules.Palette.Count];
+            for (int k = 0; k < group.Length; k++)
+            {
+                group[k] = rules.Palette[k].Defined ? rules.Palette[k].Group : -1;
+                alt[k] = rules.Palette[k].Altitude;
+            }
+            var byGroup = new Dictionary<int, WfTerrain>();
+            for (int t = WfTerrainInfo.Count - 1; t >= 0; t--)
+            {
+                byGroup[p.Groups.GroupOf((WfTerrain)t)] = (WfTerrain)t;
+            }
+            byGroup[p.Groups.DeepWater] = WfTerrain.DeepWater;
+            byGroup[p.Groups.Grass] = WfTerrain.Grass;
+            w.Fixed = new bool[w.Width * w.Height];
+            int changed = 0;
+            for (int i = 0; i < before.Length; i++)
+            {
+                ushort c = map.Pixels[i];
+                if (c == before[i])
+                {
+                    continue;
+                }
+                changed++;
+                w.Fixed[i] = true;
+                int g = c < group.Length ? group[c] : -1;
+                WfTerrain old = w.Terrain[i];
+                if (old == WfTerrain.Keep || p.Groups.GroupOf(old) != g)
+                {
+                    if (g >= 0 && byGroup.TryGetValue(g, out WfTerrain nt))
+                    {
+                        w.Terrain[i] = nt;
+                    }
+                    else
+                    {
+                        w.Original ??= new ushort[w.Width * w.Height];
+                        w.Original[i] = c;
+                        w.Terrain[i] = WfTerrain.Keep;
+                    }
+                }
+                if (c < alt.Length)
+                {
+                    w.Alt[i] = alt[c];
+                }
+            }
+            // plants that now stand in water
+            int plants = w.Statics.RemoveAll(st => !st.Absolute && w.InBounds(st.X, st.Y) && w.Fixed[st.Y * w.Width + st.X] && w.IsWater(st.Y * w.Width + st.X));
+            w.AddLog($"Korrektur-Lauf: {changed:N0} Tiles korrigiert{(plants > 0 ? $", {plants} Pflanzen aus dem Wasser" : string.Empty)}");
+            foreach (MapFixEntry e in report.Entries.Where(e => e.Count > 0))
+            {
+                string where = e.Samples.Count > 0 ? "  z. B. " + string.Join(", ", e.Samples.Take(4).Select(pt => $"{(int)(pt.X / w.Scale)},{(int)(pt.Y / w.Scale)}")) : string.Empty;
+                w.AddLog($"   {e.TitleDe}: {e.Count:N0}{(e.Fixed ? " behoben" : " (nur gemeldet)")}{where}");
+            }
+        }
+    }
+
     public static class WfForge
     {
         public static readonly (WfPhases phase, string name)[] PhaseNames =
@@ -65,6 +186,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 tw = studioMap.Width;
                 th = studioMap.Height;
             }
+            else if (p.Base == WfBase.MulMap)
+            {
+                WfMulMap mul = WfMulMap.Load(p, rules, null, cancel);
+                tw = mul.Map.Width;
+                th = mul.Map.Height;
+            }
             scale = Math.Clamp(scale, 0.02, 1);
             int W = Math.Max(8, (int)Math.Round(tw * scale)), H = Math.Max(8, (int)Math.Round(th * scale));
             if (scale >= 0.999)
@@ -85,6 +212,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     throw new InvalidOperationException("Grundlage 'Aktuelle Karte' gewählt, aber in Dragon Map Studio ist keine Karte offen.");
                 }
                 WfGround.FromColorMap(p, w, studioMap, rules);
+                WfGround.LandSeaRegions(p, w);
+                WfTemplates.PasteAll(p, w, cancel);
+            }
+            else if (p.Base == WfBase.MulMap)
+            {
+                WfMulMap mul = WfMulMap.Load(p, rules, null, cancel);
+                WfGround.FromColorMap(p, w, mul.Map, rules);
+                mul.ApplyTo(p, w);
+                WfGround.LandSeaRegions(p, w);
+                WfTemplates.PasteAll(p, w, cancel);
             }
             else
             {
@@ -111,7 +248,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
             if ((phases & WfPhases.Water) != 0)
             {
-                WfWater.Run(p, w, cancel);
+                WfWater.Run(p, w, rules, cancel);
                 Stamp(w, "Wasser", sw);
             }
             progress?.Report(45);
@@ -131,6 +268,36 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 WfFlora.Run(p, w, rules, cancel);
                 Stamp(w, "Bewuchs", sw);
+            }
+            if (p.Features.Any(f => f.Enabled && f.Kind == WfFeatureKind.Region))
+            {
+                WfRegions.ApplyAfter(p, w, q => Build(q, rules, studioMap, scale, phases, null, cancel, sketchImage), cancel);
+            }
+            // correction run (Dragon repair over the whole world), then the coastline on the final land
+            if (p.Fix.Enabled)
+            {
+                WfFix.Run(p, w, rules, cancel);
+            }
+            if (p.Water.CoastMode == WfCoastMode.CentrEd)
+            {
+                WfWater.Coastline(p, w, cancel);
+            }
+            // no static that the client does not have ("unused" / no art) – from any source
+            var bad = new Dictionary<ushort, int>();
+            int removed = w.Statics.RemoveAll(st =>
+            {
+                if (WfValid.Static(st.Id))
+                {
+                    return false;
+                }
+                bad.TryGetValue(st.Id, out int c);
+                bad[st.Id] = c + 1;
+                return true;
+            });
+            if (removed > 0)
+            {
+                w.AddLog($"Prüfung: {removed:N0} Statics entfernt, die es im Client nicht gibt (unused / ohne Grafik): " +
+                         string.Join(", ", bad.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"{kv.Key:x4}×{kv.Value}")));
             }
             progress?.Report(100);
             return w;
@@ -155,7 +322,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         // ================================================================== output
 
         /// <summary>The world as a Dragon colour map (colour = group + altitude of the terrain class).</summary>
-        public static IndexedMap ToColorMap(WfProject p, WfWorld w, DragonRuleSet rules)
+        public static IndexedMap ToColorMap(WfProject p, WfWorld w, DragonRuleSet rules, bool quiet = false)
         {
             var map = new IndexedMap(w.Width, w.Height, 0, rules.ColorBits == 16 ? 16 : 8);
             var cache = new Dictionary<int, int[]>();
@@ -210,7 +377,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     map.Pixels[i] = (ushort)Math.Max(0, idx);
                 }
             });
-            foreach (int g in missing)
+            foreach (int g in quiet ? new HashSet<int>() : missing)
             {
                 w.AddLog($"Hinweis: Gruppe {rules.HexGroup(g)} hat keine Farbe in den Regeln – dort wird Gras ({rules.HexGroup(fallbackGroup)}) benutzt.");
             }
@@ -218,18 +385,49 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             return map;
         }
 
-        /// <summary>The statics of the world as a Dragon Map Studio statics layer (the Dragon item rules still add their own plants).</summary>
-        public static StaticsLayer ToLayer(WfWorld w)
+        /// <summary>
+        /// The statics of the world as a Dragon Map Studio statics layer (the Dragon item rules still add their own plants).
+        /// With <paramref name="map"/>: heights that differ from the colour by 2 or more go into the height layer (exact heights).
+        /// </summary>
+        public static StaticsLayer ToLayer(WfWorld w, IndexedMap map = null, DragonRuleSet rules = null, WfProject p = null)
         {
             var layer = new StaticsLayer();
             layer.Items.AddRange(w.Statics);
+            if (map != null && rules != null && (p == null || p.Ground.ExactHeights))
+            {
+                var alt = new int[rules.Palette.Count];
+                for (int k = 0; k < alt.Length; k++)
+                {
+                    alt[k] = rules.Palette[k].Altitude;
+                }
+                const int limit = 6_000_000;
+                int added = 0;
+                for (int i = 0; i < map.Pixels.Length && added < limit; i++)
+                {
+                    if (!w.IsLand(i) && w.Terrain[i] != WfTerrain.Shelf)
+                    {
+                        continue;
+                    }
+                    int c = map.Pixels[i];
+                    int z = Math.Clamp((int)Math.Round(w.Alt[i]), -128, 127);
+                    if (c < alt.Length && Math.Abs(alt[c] - z) >= 2)
+                    {
+                        layer.Heights[(i % map.Width, i / map.Width)] = ((sbyte)z, (ushort)c);
+                        added++;
+                    }
+                }
+                if (added > 0)
+                {
+                    w.AddLog($"Höhen-Ebene: {added:N0} Tiles mit genauer Höhe{(added >= limit ? " (Grenze erreicht)" : string.Empty)}");
+                }
+            }
             layer.Complete = false;
             layer.Modified = true;
             return layer;
         }
 
         /// <summary>Preview picture of the world (at most <paramref name="maxSize"/> pixels wide / high).</summary>
-        public static Bitmap Render(WfWorld w, WfView view, Color[] palette, IndexedMap colorMap, int maxSize)
+        public static Bitmap Render(WfWorld w, WfView view, Color[] palette, IndexedMap colorMap, int maxSize, bool showFixes = false)
         {
             int f = Math.Max(1, (int)Math.Ceiling(Math.Max(w.Width, w.Height) / (double)Math.Max(64, maxSize)));
             int bw = Math.Max(1, w.Width / f), bh = Math.Max(1, w.Height / f);
@@ -273,6 +471,36 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                             float d = w.Alt[i] - w.Alt[(y - f) * w.Width + x - f];
                             double k = Math.Clamp(1 + d * 0.06 / f, 0.7, 1.3);
                             c = Color.FromArgb(Math.Clamp((int)(c.R * k), 0, 255), Math.Clamp((int)(c.G * k), 0, 255), Math.Clamp((int)(c.B * k), 0, 255));
+                        }
+                    }
+                    if (showFixes)
+                    {
+                        // anything corrected in this block of pixels → magenta, coastline → cyan
+                        bool fixedHere = false, coastHere = false;
+                        for (int yy = y; yy < Math.Min(w.Height, y + f) && !fixedHere; yy++)
+                        {
+                            for (int xx = x; xx < Math.Min(w.Width, x + f); xx++)
+                            {
+                                int j = yy * w.Width + xx;
+                                if (w.Fixed != null && w.Fixed[j])
+                                {
+                                    fixedHere = true;
+                                    break;
+                                }
+                                coastHere |= w.CoastRing != null && w.CoastRing.Contains(j);
+                            }
+                        }
+                        if (fixedHere)
+                        {
+                            c = Color.Magenta;
+                        }
+                        else if (coastHere)
+                        {
+                            c = Color.Cyan;
+                        }
+                        else
+                        {
+                            c = Blend(c, Color.Black, 0.45);
                         }
                     }
                     px[by * bw + bx] = c.ToArgb();

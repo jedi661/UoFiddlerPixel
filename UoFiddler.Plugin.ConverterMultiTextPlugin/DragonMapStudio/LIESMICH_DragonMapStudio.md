@@ -1478,3 +1478,9 @@ Menü **WorldForge → WorldForge öffnen …** öffnet den Welt-Generator. Er a
 * **Ins Studio übernehmen** öffnet die Welt als Farbkarte + Statics-Ebene im Karten-Editor. **Übernehmen + MUL bauen** startet danach gleich den Bau.
 
 Die ausführliche Anleitung steht in `WorldForge/LIESMICH_WorldForge.md` und im WorldForge-Fenster unter F1.
+
+Neu seit „WorldForge 57“:
+* Küsten wie in der Galerie (Flachwasser mit Wasser-Statics auf −5, ohne Zickzack)
+* Bereiche markieren (Strg + Ziehen): neu würfeln, löschen, Meer, Land
+* UO-Karten laden und daraus einen Stil lernen
+* Vorlagen aus echten Karten ausschneiden und einsetzen

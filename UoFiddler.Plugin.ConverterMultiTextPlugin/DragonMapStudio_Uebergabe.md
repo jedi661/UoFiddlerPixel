@@ -8,7 +8,7 @@
 * **Mein Teil:** nur `UoFiddler.Plugin.ConverterMultiTextPlugin/DragonMapStudio/**` und die `.csproj` des Plugins. Am restlichen UoFiddler ändere ich nichts.
   * Alles bis einschließlich Commit `4120625` („New design“) stammt vom Besitzer selbst.
   * Alles danach stammt von Claude.
-* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 28.11.2026 – WorldForge 56“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
+* **Stand:** siehe letzter Commit auf dem Branch. Im Fenstertitel steht **„Stand 29.11.2026 – WorldForge 59“**. Das ist `BuildMark` in `DragonMapStudioForm.CgiLayout.cs` und wird bei jeder Änderung hochgezählt, damit man sieht, ob die neue DLL läuft.
 * **Arbeitsweise:**
   * Antworten auf Deutsch.
   * Nach jeder Änderung `DragonMapStudio_Hoehleneingang.zip` im Repo-Hauptordner neu bauen.
@@ -220,8 +220,55 @@
       * Häuser nur mit Test-Multis (`WfSettlements.OverrideHouses`).
     * **Oberfläche, echte multi.mul / TileData und Client noch nicht getestet.**
 
+47. **Neu (WorldForge 57)**
+    * **Küsten:** Ursache der Zickzack-Streifen war das Küsten-Profil des Compilers (`CoastProfile` / `CoastWaterStatics` 1797–179c, Meeresgrund 0064 auf −15).
+      * `StartBuild` hat dafür den optionalen Parameter `adjust`. „Übernehmen + MUL bauen“ schaltet die Compiler-Küste je nach `WfWaterSettings.CompilerCoast` ab oder setzt die WorldForge-IDs.
+      * Schelf neu (`WfWater.Shelf`): nur vor Sand, Breite 6 mit Rauschen, Boden −8, Statics 3cb0/3cb1/3cae absolut auf −5, Rand-Ring abgedeckt, keine Einzel-Tiles.
+      * Strand flach (Z 0 am Wasser), Breite 6.
+    * **Bewuchs-Regeln:** `Names` (TileData-Namen-Suche `WfFlora.ByName`, ohne Wand/Dach/Tür/Fläche), `FixedZ`, `Patterns` (gelernt). Ab Werk Strand-Deko und Seetang/Korallen auf dem Schelf.
+    * **Bereiche** (`WfFeatureKind.Region`, `WfRegionAction`):
+      * zu Meer und zu Land in der Grund-Phase,
+      * NoTowns,
+      * DenseFlora,
+      * nach den Phasen `WfRegions.ApplyAfter`: Reroll baut die Welt mit anderem Seed und übernimmt Tiles mit gleicher Land/Wasser-Art, mit Höhen-Naht; ClearFlora; ClearStatics.
+    * **Vorlagen** (`WfTemplate`, `*.wftemplate.json` in `WorldForge/Vorlagen`): Gelände, Höhe, Farbe, Statics absolut. Eingesetzt mit `WfTemplates.PasteAll` (Protected).
+    * **UO-Karte als Grundlage** (`WfBase.MulMap`, `WfMulMap`): `MulMapIO` + `MapToBitmapConverter`, unbekannte Tiles mit freier Farbe → aus den Nachbarn erraten (`WfWorld.Uncertain`), Land ≤ −3 → Schelf, genaue Höhen, Statics absolut.
+    * **Lernen** (`WfLearn.Learn` → `WfStyle`, `*.wfstyle.json` in `WorldForge/Stile`):
+      * Pflanzen-Muster je Gelände (Tile-Stapel ≤ 4, ohne Orte), Dichte, Gruppen (Nachbar-Statistik),
+      * Wasser-Statics → `ShelfStatics`,
+      * Küsten-Profil, Strand-Breite.
+    * **Genaue Höhen:** `WfForge.ToLayer(w, map, rules, p)` schreibt Abweichungen ≥ 2 von der Farb-Höhe in `StaticsLayer.Heights` (Grenze 6 Mio.).
+    * **Oberfläche:** Strg + Ziehen = Auswahl, Rechtsklick-Menü (Bereich-Aktionen, Vorlage, Element neu würfeln / aus / löschen), Extras (UO-Karte, Stil lernen / anwenden, Vorlage speichern / einsetzen), Raster der Bewuchs-Regeln mit Namen / Z / Quelle.
+    * **Getestet:** Welt → MUL (Compiler) → als UO-Karte laden: mittlere Höhenabweichung 0,52. Stil lernen: Schelf-Statics erkannt, Küsten-Profil −0,7…10. Stil anwenden, Vorlage, Reroll, ClearFlora, ToSea laufen, Vorschau ok.
+
+48. **Fix (WorldForge 58)** „UNUSED“ an den Küsten:
+    * Die Video-IDs 3cb0/3cb1/3cae gibt es im Client des Besitzers nicht.
+    * Neu `WfValid.Static`: ein Name, der mit „unused“ beginnt, oder fehlende Art macht ein Static ungültig. Am Ende von `WfForge.Build` werden alle ungültigen Statics entfernt (Protokoll). Auch die Namen-Suche und die Schelf-Statics prüfen damit.
+    * Schelf-Statics wie Dragon: `WfWater.WaterEdges` liest die Static-Übergangsregeln der Wasser-Gruppe (Water2x.txt) und wählt die Maske (A = Wasser/Schelf, B = Land) → Ufer-Kanten 17xx, in der Fläche 1797–179c. `ShelfCoverEdge` ist ab Werk aus.
+    * `<karte>.worldforge.txt` neben der übernommenen Karte; `StartBuild` → `ApplyWorldForgeHints` setzt Küsten-Profil, Wasser-Statics und Glätten auch beim normalen Bauen.
+    * `WfLearn.ExtractTowns`: Gebäude-Gebiete (Tiles mit ≥ 3 Statics in 16er-Zellen) → Vorlagen. Dafür gibt es eine Frage nach „Stil lernen“.
+
+49. **Neu (WorldForge 59)**
+    * **Küste wie CentrED#** (`WfWater.Coastline`, Port des `CoastlineTool` aus kaczy93/centredsharp):
+      * Land-Tiles am Wasser: Richtungen der Wasser-Nachbarn (N, Right, E, Down, S, Left, W, Up), Kontext-Tile NW.
+      * Absenken auf −15 / −9 / −5 / −3, Static auf −5: Kanten 179d–17ac nach Tabelle, Wasser 1797–179c, wenn das Kontext-Tile Wasser ist oder abgesenkt ohne Kante.
+      * Pflanzen der Reihe werden entfernt; die Reihe steht in `WfWorld.CoastRing`.
+      * Modus `WfWaterSettings.CoastMode` (CentrEd ab Werk, Shelf, Dragon).
+    * **Compiler:** neue Optionen, beide ab Werk aus:
+      * `SkipStaticTransitionGroups` (hex, in `Compile` für Static-Regeln),
+      * `ExtraHeightsAfterTransitions` (Höhen-Ebene nach Land-Übergängen / Unebenheit / Küste noch einmal setzen).
+
+      Beide werden über `<karte>.worldforge.txt` gesetzt.
+    * **Korrektur-Lauf** `WfFix.Run`: `MapFixer.Fix` auf der Farbkarte der Welt, Änderungen zurück in die Welt (Gelände aus der Gruppe, Höhe aus der Farbe), `WfWorld.Fixed`, Protokoll je `MapFixEntry`. Läuft vor der Küstenlinie. Einstellungen in `WfFixSettings`. Die Vorschau „Korrekturen zeigen“ färbt korrigierte Tiles magenta und die Küste türkis.
+    * **Test** (1024², echter Compiler, MUL gelesen):
+      * 14 967 Küsten-Tiles, 97 % genau auf der geplanten Höhe,
+      * 9 429 Küsten-Statics, kein Tile mit doppeltem Wasser-Static,
+      * Korrektur-Lauf 16 717 Tiles (Streifen, Brücken, Sumpf, Berg-Höhe, Sprünge).
+
 ## Offen / als Nächstes
 
+* WorldForge 59 testen lassen: CentrED-Küste im Client (Kanten passend, Sand scheint durch, nichts unter dem Land), Korrektur-Lauf (Berge, Übergänge), 'Korrekturen zeigen'.
+* WorldForge 58 testen lassen: Küsten im Client (Ufer-Kanten 17xx richtig gedreht? keine 'UNUSED' mehr?), Strand-/Seetang-Deko (Namen-Suche in der echten TileData), Felucca laden + Stil lernen (Laufzeit, Muster sinnvoll?), Vorlage aus Felucca in einen Archipel setzen, Bereiche (Strg + Ziehen).
 * WorldForge 56 testen lassen: Fenster, Ziehen der Elemente, Auto-Vorschau, Bauen (F6), Übernehmen + MUL bauen; Häuser aus der echten multi.mul (passen die Größen?), Planken / Laternen aus der TileData, Wasser-Statics des Schelfs im Client; Dichte des Bewuchses nachstellen.
 
 * Werkstatt 42 testen lassen: Höhle mit Mausrad beim Malen, Eingang per Klick (Standard + gespeichert, Vorschau, Höhe), Anker gespeicherter Eingänge passt?
