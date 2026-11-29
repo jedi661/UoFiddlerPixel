@@ -101,6 +101,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tool.Items.Add(new ToolStripButton("Speichern", null, (s, e) => SaveProject(false)));
             tool.Items.Add(new ToolStripButton("Speichern unter …", null, (s, e) => SaveProject(true)));
             tool.Items.Add(new ToolStripSeparator());
+            tool.Items.Add(new ToolStripButton("Meine Sets", null, (s, e) => OpenSets()) { ToolTipText = "Deine Farb-Stempel, Vorlagen und Streu-Sets aus Dragon: markieren und per Klick in die Vorschau setzen (oder zufällig verteilen)." });
             tool.Items.Add(new ToolStripButton("Welt-Rezept", null, (s, e) => OpenRecipe()) { ToolTipText = "Welt aus einem Rezept: wie viele Kontinente / Inseln / Eilande, Größe, Form (rund, länglich, lang und schmal, zerklüftet, Ring, Atoll, Vulkan), Themen, Berge, Flüsse, Seen, Städte, Dungeons, eigene Vorlagen – speichern und wieder laden." });
             tool.Items.Add(new ToolStripButton("Vorschau (F5)", null, (s, e) => StartPreview()));
             tool.Items.Add(new ToolStripButton("Aufbau zeigen", null, (s, e) => ShowBuildUp()) { ToolTipText = "Die Vorschau Schritt für Schritt: Grund → Wasser → Orte & Wege → Bewuchs → Höhlen & Dungeons." });
@@ -383,6 +384,47 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             if (IsHandleCreated)
             {
                 StartPreview();
+            }
+        }
+
+        private WfSetsForm _setsForm;
+
+        private void OpenSets()
+        {
+            if (_setsForm == null || _setsForm.IsDisposed)
+            {
+                _setsForm = new WfSetsForm(new WfSetsHost
+                {
+                    Preview = _preview,
+                    Log = Log,
+                    Add = f =>
+                    {
+                        _project.Features.Add(f);
+                        RefreshList();
+                        Changed();
+                    },
+                    RandomLand = rnd =>
+                    {
+                        if (_world == null)
+                        {
+                            return null;
+                        }
+                        for (int k = 0; k < 4000; k++)
+                        {
+                            int x = rnd.Next(_world.Width), y = rnd.Next(_world.Height);
+                            if (_world.IsLand(y * _world.Width + x))
+                            {
+                                return new Point((int)(x / _world.Scale), (int)(y / _world.Scale));
+                            }
+                        }
+                        return null;
+                    }
+                });
+                _setsForm.Show(this);
+            }
+            else
+            {
+                _setsForm.Activate();
             }
         }
 

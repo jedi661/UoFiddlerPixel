@@ -34,6 +34,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 // the coast builder (Core) sets the see-through copies of the water statics when there are any
                 CoastBuilder.Translucent = id => (ushort)WfSeeThrough.KnownTwin(id);
                 CoastBuilder.Original = id => (ushort)WfSeeThrough.OriginalOfSafe(id);
+                // the own sets of the studio in WorldForge (Meine Sets, flora rules 'Streu-Set: …', stamps as templates)
+                WfFlora.OwnScatterSets = () => AllScatterSets();
+                WfSetsForm.StampFolder = () => ColorStampFolder;
                 var item = new ToolStripMenuItem(L.T("&WorldForge"));
                 item.DropDownItems.Add(L.T("WorldForge öffnen …"), null, (s, e) => OpenWorldForge());
                 item.DropDownItems.Add(L.T("Schnellleiste (CGI) ein / aus"), null, (s, e) => ToggleQuickBar());

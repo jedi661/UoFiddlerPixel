@@ -67,6 +67,22 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         /// <summary>Right click on the map (context menu "add here").</summary>
         public event Action<Point, Point> MapContextRequested;
 
+        /// <summary>Place mode: every left click calls this with the map position (right click / Esc ends it).</summary>
+        public Action<Point> Placing { get; set; }
+
+        /// <summary>The place mode was ended (right click / Esc).</summary>
+        public event EventHandler PlacingEnded;
+
+        public void EndPlacing()
+        {
+            if (Placing != null)
+            {
+                Placing = null;
+                Cursor = Cursors.Default;
+                PlacingEnded?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
         public void SetMapSize(int w, int h)
         {
             if (w != _mapW || h != _mapH)
@@ -331,6 +347,21 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 _panning = true;
                 return;
             }
+            if (Placing != null)
+            {
+                if (e.Button == MouseButtons.Right)
+                {
+                    EndPlacing();
+                    return;
+                }
+                if (e.Button == MouseButtons.Left)
+                {
+                    PointF mp = ToMap(e.Location);
+                    Placing((new Point((int)mp.X, (int)mp.Y)));
+                    Invalidate();
+                    return;
+                }
+            }
             if (e.Button == MouseButtons.Right)
             {
                 _panning = true;
@@ -472,6 +503,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 _image = null;
             }
             base.Dispose(disposing);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Escape && Placing != null)
+            {
+                EndPlacing();
+                e.Handled = true;
+                return;
+            }
+            base.OnKeyDown(e);
         }
     }
 }
