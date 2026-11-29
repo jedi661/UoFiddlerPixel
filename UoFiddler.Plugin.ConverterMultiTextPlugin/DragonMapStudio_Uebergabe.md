@@ -398,6 +398,7 @@
 67. **WorldForge 77**
     * Schnellleiste „Wasser umschalten“ (`SwitchWater`: Mehrheit deckend → Zwillinge anlegen und tauschen, sonst zurück auf das Original; Auswahl / Maske / ganze Karte; ein Undo-Schritt).
     * Absturz behoben: `UoArtCache.Clear` gab die ungefärbten Statics frei. Das sind die Bitmaps des Ultima-Art-Caches, danach waren sie dort kaputt. Jetzt werden nur gefärbte Kopien freigegeben; `WfSeeThrough.TwinOf` ruft `UoArtCache.Forget(twin, id)` statt `Clear()`.
+68. **WorldForge 78** Welt-Rezept (`WfRecipe`, `WfLandGroup`, `WfStampPlacement`, `WfRecipeForm`): Gruppen → `WfFeature` (Island / Ring / Atoll / Volcano + MountainRange / Lake je Insel, DungeonArea, Template), Formen über RadiusX / RadiusY (Streckung), Squareness, Roughness. Setzt BeachWidth, CoastMode Osi + CoastStyle, MountainRingProfile, CaveEntrances. „Aufbau zeigen“ (`ShowBuildUp`: Phasen nacheinander, je Bild 1,1 s). Test: Seed 4711 → 31 Elemente, gleiche Welt nach Speichern / Laden.
 
 ## Offen / als Nächstes
 
