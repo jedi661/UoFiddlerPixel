@@ -1,0 +1,18 @@
+﻿Name:        Kueste_Sand_flach_01
+Kategorie:   Kueste
+Gespeichert: 2026-11-29 11:56
+Karte:       Editor-Karte (im Speicher gebaut)
+Bereich:     x 45, y 418, 24 × 16 Tiles (62 Statics)
+
+Beschreibung (was ist hier richtig gemacht / was soll gelernt und automatisch gemacht werden):
+NUR EIN FORMAT-BEISPIEL (aus einer WorldForge-Testkarte, nicht von Hand gebaut).
+So sieht ein Ordner aus, den 'Beispiel speichern' anlegt. Ein echtes Beispiel hat hier deine Beschreibung,
+z. B.: 'Strand 6 Reihen breit, Höhe steigt je Reihe um 2, davor 3 Reihen Flachwasser auf -3/-6/-9, Seegras auf der 2. Wasser-Reihe.'
+
+Gelernt:
+  Höhenprofil: 20 Reihen (bis 6 vom Ufer). Alle Böden: -1:-6  +1:2  +2:4  +3:8  +4:10  +5:12  +6:12
+  Besetzung: 2 Böden, 22 Static-Sätze, 047: 13%, 046: 19%
+  (vorschau.png fehlt hier – im Studio wird das Bild der CGI-Ansicht mit gespeichert)
+
+
+Dateien: hoehen.txt, texturen.txt, statics.txt, abstand.txt, bereich.json, vorschau.png, *.wfhoehen.json, *.wfbesetzung.json

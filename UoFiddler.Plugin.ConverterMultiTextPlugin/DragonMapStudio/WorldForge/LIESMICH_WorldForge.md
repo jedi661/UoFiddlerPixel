@@ -71,6 +71,44 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 69“: gleichmäßige Pinsel, Pipette, Höhenprofil, Beispiele
+
+**Pinsel** (Schnellleiste, Zeile „Textur / Land“, rechts):
+* **Gleichmäßig senken / heben:**
+  * Jede Kachel im Kreis ändert sich um genau die **Stufe**, und zwar einmal pro Strich. Wer über dieselbe Stelle zieht, gräbt keine Löcher.
+  * Ein Klick ergibt eine Stufe. Hältst du die Maus still gedrückt, kommt alle 0,45 s eine weitere Stufe für den ganzen Kreis dazu (abschaltbar mit „Halten wiederholt“).
+* **Ebnen:** Alle Kacheln im Kreis bekommen die Höhe der Kachel, auf der du den Strich beginnst.
+* **Radius** 0–30 und **Stufe** 1–20 stellst du in der Leiste ein. Der Radius gilt auch für die alte Werkzeugleiste (dort bis 16).
+* **Statics mit:** Pflanzen und Deko gehen mit dem Land hoch und runter. Wasser-Statics bleiben immer auf ihrer Höhe.
+* Ein Strich ist ein Rückgängig-Schritt. Die alten Pinsel (Heben / Senken mit Härte) sind unverändert.
+
+**Pipette:**
+* Klick in die Karte übernimmt Textur **und Höhe**, danach malst du sofort damit.
+* Beim Textur-Malen ist ein Rechtsklick wieder Pipette.
+
+**Höhenprofil lernen** (Zeile Automatik):
+* Markiere eine von Hand gebaute Küste. WorldForge lernt je Boden, welche Höhe jede Reihe vom Ufer hat:
+  * +1, +2 … für Land,
+  * −1, −2 … für Land unter Wasser-Statics.
+* Angewendet (auf einen Bereich, die ganze Karte oder „Bei WorldForge“) legt es jede Küste Reihe für Reihe so an.
+* Test: Ein verwackeltes Küstenstück wich vorher im Schnitt 2,3 Z ab, nach dem Profil 0,9 Z.
+
+**Beispiel speichern:**
+* Speichert den markierten Bereich als Ordner `Beispiele\<Kategorie>\<Kategorie>_<Name>_01`.
+* Inhalt: Höhen, Texturen, Statics und Reihe vom Ufer als Text, `bereich.json`, Bild, gelerntes Höhenprofil und Besetzung, deine Beschreibung.
+* Kopiere den Ordner ins Projekt (`DragonMapStudio\WorldForge\Beispiele\…`). Namen und Ablauf stehen in `Beispiele\LIESMICH_Beispiele.md`.
+
+## Neu in „WorldForge 68“: Schnellleiste reagiert sofort
+
+* **Erster Klick zählt:** Nach dem Markieren in der Karte ist das Studio-Fenster aktiv. Eine normale Werkzeugleiste in einem anderen Fenster schluckt dann den ersten Klick. Die Schnellleiste nutzt jetzt `WfClickStrip`: Der Knopf wirkt sofort, und das Studio-Fenster bleibt aktiv. Auswahl, Bereich und Tastatur (Entf, Strg+Z) bleiben bei der Karte.
+* **Aktives Werkzeug leuchtet** wie in der alten Werkzeugleiste: Auswählen, Bereich, Textur malen, Pipette. Beide Leisten zeigen dasselbe Werkzeug.
+* **Knöpfe werden aktiv, sobald etwas markiert ist:**
+  * Statics-Knöpfe, wenn Statics gewählt sind.
+  * Bereichs-Knöpfe, wenn ein Bereich markiert ist.
+  * Rückgängig und Wiederholen, wenn es etwas zurückzunehmen gibt.
+  * Der Fenstertitel zeigt, was gerade gewählt oder markiert ist.
+* Die alte Werkzeugleiste bleibt unverändert. Die Schnellleiste ist nur ein zusätzlicher, schneller Zugriff.
+
 ## Neu in „WorldForge 67“: breite Schnellleiste mit Symbolen, Besetzung, Durchsichtig, Automatik
 
 Die Schnellleiste ist jetzt ein eigenes, breites Fenster mit Symbol-Knöpfen. Hältst du die Maus auf einen Knopf, steht im Tooltip, was er macht.

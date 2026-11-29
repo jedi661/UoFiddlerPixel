@@ -1,0 +1,16 @@
+Ordner für Beispiele der Kategorie 'Kueste'.
+
+Jedes Beispiel ist EIN Unterordner, so wie ihn die Schnellleiste mit 'Beispiel speichern' anlegt.
+Namen: <Kategorie>_<Art>_<Merkmal>_<Nr>, nur Buchstaben, Ziffern und _ (ä → ae, ö → oe, ü → ue, ß → ss).
+
+Vorschläge:
+  Kueste_Sand_flach_01  – Sandstrand, flach ins Wasser, breites Flachwasser
+  Kueste_Sand_steil_01  – Sandstrand, der schnell ansteigt
+  Kueste_Fels_steil_01  – Felsküste / Klippe
+  Kueste_Flachwasser_breit_01  – viele Reihen durchsichtiges Flachwasser vor dem Strand
+  Kueste_Bucht_01  – runde Bucht
+  Kueste_Landzunge_01  – schmale Spitze ins Meer
+  Kueste_Gras_Strand_01  – Übergang Gras → Sand → Wasser
+
+Inhalt eines Beispiel-Ordners: info.txt, hoehen.txt, texturen.txt, statics.txt, abstand.txt, bereich.json, vorschau.png,
+<Name>.wfhoehen.json, <Name>.wfbesetzung.json

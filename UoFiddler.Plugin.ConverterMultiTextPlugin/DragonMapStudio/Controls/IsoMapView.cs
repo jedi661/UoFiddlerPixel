@@ -132,7 +132,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         Stairs,
 
         /// <summary>Motif of the motif designer: click = once, drag = repeated in the drag direction.</summary>
-        Motif
+        Motif,
+
+        /// <summary>Round brush (quick bar): raises every tile under it evenly by the step – once per stroke, holding repeats.</summary>
+        EvenRaise,
+
+        /// <summary>Round brush (quick bar): lowers every tile under it evenly by the step – once per stroke, holding repeats.</summary>
+        EvenLower,
+
+        /// <summary>Round brush (quick bar): sets every tile under it to the height of the tile where the stroke started.</summary>
+        EvenLevel
     }
 
     public sealed class StaticPickEventArgs : EventArgs

@@ -24,7 +24,7 @@
         /// </summary>
         private void InitializeComponent()
         {
-            tsMain = new System.Windows.Forms.ToolStrip();
+            tsMain = new WfClickStrip();
             lblMain0 = new System.Windows.Forms.ToolStripLabel();
             tsbSave = new System.Windows.Forms.ToolStripButton();
             tsbArtsave = new System.Windows.Forms.ToolStripButton();
@@ -52,7 +52,7 @@
             tsbEye = new System.Windows.Forms.ToolStripButton();
             tsbWaterview = new System.Windows.Forms.ToolStripButton();
             tsbItemcatalog = new System.Windows.Forms.ToolStripButton();
-            tsLand = new System.Windows.Forms.ToolStrip();
+            tsLand = new WfClickStrip();
             lblLand0 = new System.Windows.Forms.ToolStripLabel();
             tsbLandcurrent = new System.Windows.Forms.ToolStripButton();
             tsbLandcatalog = new System.Windows.Forms.ToolStripButton();
@@ -65,19 +65,31 @@
             tsbLandonlyup = new System.Windows.Forms.ToolStripButton();
             tsbLandonlydown = new System.Windows.Forms.ToolStripButton();
             tsbSmooth = new System.Windows.Forms.ToolStripButton();
-            tsAuto = new System.Windows.Forms.ToolStrip();
+            sepLand12 = new System.Windows.Forms.ToolStripSeparator();
+            lblLand13 = new System.Windows.Forms.ToolStripLabel();
+            tsbBrushdown = new System.Windows.Forms.ToolStripButton();
+            tsbBrushup = new System.Windows.Forms.ToolStripButton();
+            tsbBrushlevel = new System.Windows.Forms.ToolStripButton();
+            cmbRadius = new System.Windows.Forms.ToolStripComboBox();
+            cmbStep = new System.Windows.Forms.ToolStripComboBox();
+            tsbStaticsmove = new System.Windows.Forms.ToolStripButton();
+            tsbRepeat = new System.Windows.Forms.ToolStripButton();
+            tsAuto = new WfClickStrip();
             lblAuto0 = new System.Windows.Forms.ToolStripLabel();
             tsbRemember = new System.Windows.Forms.ToolStripButton();
             tsbLearn = new System.Windows.Forms.ToolStripButton();
             tsbPopulation = new System.Windows.Forms.ToolStripButton();
-            sepAuto4 = new System.Windows.Forms.ToolStripSeparator();
+            tsbHeightprofile = new System.Windows.Forms.ToolStripButton();
+            sepAuto5 = new System.Windows.Forms.ToolStripSeparator();
             cmbAuto = new System.Windows.Forms.ToolStripComboBox();
             tsbApply = new System.Windows.Forms.ToolStripButton();
             tsbApplymap = new System.Windows.Forms.ToolStripButton();
             tsbActive = new System.Windows.Forms.ToolStripButton();
             tsbFollow = new System.Windows.Forms.ToolStripButton();
             tsbMarks = new System.Windows.Forms.ToolStripButton();
-            sepAuto11 = new System.Windows.Forms.ToolStripSeparator();
+            sepAuto12 = new System.Windows.Forms.ToolStripSeparator();
+            tsbExample = new System.Windows.Forms.ToolStripButton();
+            tsbExamplefolder = new System.Windows.Forms.ToolStripButton();
             tsbExport = new System.Windows.Forms.ToolStripButton();
             tsbFolder = new System.Windows.Forms.ToolStripButton();
             tsbDeletepattern = new System.Windows.Forms.ToolStripButton();
@@ -366,7 +378,7 @@
             tsLand.GripStyle = System.Windows.Forms.ToolStripGripStyle.Hidden;
             tsLand.ImageScalingSize = new System.Drawing.Size(24, 24);
             tsLand.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.Flow;
-            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth });
+            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, sepLand12, lblLand13, tsbBrushdown, tsbBrushup, tsbBrushlevel, cmbRadius, cmbStep, tsbStaticsmove, tsbRepeat });
             tsLand.Name = "tsLand";
             tsLand.Padding = new System.Windows.Forms.Padding(4, 2, 4, 2);
             tsLand.TabIndex = 0;
@@ -406,7 +418,7 @@
             tsbPicker.Size = new System.Drawing.Size(28, 28);
             tsbPicker.Tag = "picker";
             tsbPicker.Text = "Pipette";
-            tsbPicker.ToolTipText = "Pipette: der nächste Klick in die Karte nimmt die Textur auf";
+            tsbPicker.ToolTipText = "Pipette: der nächste Klick in die Karte nimmt die Textur (und Höhe) auf – danach malst du sofort damit";
             tsbPicker.Click += Item_Click;
             // 
             // tsbLandset
@@ -416,7 +428,7 @@
             tsbLandset.Size = new System.Drawing.Size(28, 28);
             tsbLandset.Tag = "landset";
             tsbLandset.Text = "Textur malen";
-            tsbLandset.ToolTipText = "Werkzeug Textur malen (Pinselgröße im Reiter CGI)";
+            tsbLandset.ToolTipText = "Werkzeug Textur malen (Radius rechts bei 'Pinsel'). Rechtsklick in die Karte = Pipette: Textur dort aufnehmen und weiter malen";
             tsbLandset.Click += Item_Click;
             // 
             // tsbFill
@@ -489,13 +501,96 @@
             tsbSmooth.ToolTipText = "Höhen im Bereich glätten";
             tsbSmooth.Click += Item_Click;
             // 
+            // sepLand12
+            // 
+            sepLand12.Name = "sepLand12";
+            // 
+            // lblLand13
+            // 
+            lblLand13.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            lblLand13.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
+            lblLand13.Name = "lblLand13";
+            lblLand13.Text = "Pinsel";
+            // 
+            // tsbBrushdown
+            // 
+            tsbBrushdown.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbBrushdown.Name = "tsbBrushdown";
+            tsbBrushdown.Size = new System.Drawing.Size(28, 28);
+            tsbBrushdown.Tag = "brushdown";
+            tsbBrushdown.Text = "Gleichmäßig senken";
+            tsbBrushdown.ToolTipText = "Pinsel gleichmäßig senken: jede Kachel im Kreis um genau die Stufe tiefer – einmal pro Strich (Ziehen erzeugt keine Löcher). Maus gedrückt halten = weitere Stufe";
+            tsbBrushdown.Click += Item_Click;
+            // 
+            // tsbBrushup
+            // 
+            tsbBrushup.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbBrushup.Name = "tsbBrushup";
+            tsbBrushup.Size = new System.Drawing.Size(28, 28);
+            tsbBrushup.Tag = "brushup";
+            tsbBrushup.Text = "Gleichmäßig heben";
+            tsbBrushup.ToolTipText = "Pinsel gleichmäßig heben: jede Kachel im Kreis um genau die Stufe höher – einmal pro Strich. Maus gedrückt halten = weitere Stufe";
+            tsbBrushup.Click += Item_Click;
+            // 
+            // tsbBrushlevel
+            // 
+            tsbBrushlevel.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbBrushlevel.Name = "tsbBrushlevel";
+            tsbBrushlevel.Size = new System.Drawing.Size(28, 28);
+            tsbBrushlevel.Tag = "brushlevel";
+            tsbBrushlevel.Text = "Ebnen";
+            tsbBrushlevel.ToolTipText = "Pinsel ebnen: alle Kacheln im Kreis auf die Höhe der Kachel, auf der du den Strich beginnst";
+            tsbBrushlevel.Click += Item_Click;
+            // 
+            // cmbRadius
+            // 
+            cmbRadius.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            cmbRadius.DropDownWidth = 110;
+            cmbRadius.Name = "cmbRadius";
+            cmbRadius.Size = new System.Drawing.Size(86, 28);
+            cmbRadius.Tag = "radius";
+            cmbRadius.ToolTipText = "Radius des Pinsels (0 = eine Kachel)";
+            cmbRadius.SelectedIndexChanged += Combo_Changed;
+            // 
+            // cmbStep
+            // 
+            cmbStep.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            cmbStep.DropDownWidth = 110;
+            cmbStep.Name = "cmbStep";
+            cmbStep.Size = new System.Drawing.Size(86, 28);
+            cmbStep.Tag = "step";
+            cmbStep.ToolTipText = "Stufe: um wie viel Z ein Strich senkt / hebt";
+            cmbStep.SelectedIndexChanged += Combo_Changed;
+            // 
+            // tsbStaticsmove
+            // 
+            tsbStaticsmove.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbStaticsmove.CheckOnClick = true;
+            tsbStaticsmove.Name = "tsbStaticsmove";
+            tsbStaticsmove.Size = new System.Drawing.Size(28, 28);
+            tsbStaticsmove.Tag = "staticsmove";
+            tsbStaticsmove.Text = "Statics mit";
+            tsbStaticsmove.ToolTipText = "Pflanzen / Deko gehen mit dem Land hoch und runter (Wasser-Statics bleiben immer auf ihrer Höhe)";
+            tsbStaticsmove.Click += Item_Click;
+            // 
+            // tsbRepeat
+            // 
+            tsbRepeat.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbRepeat.CheckOnClick = true;
+            tsbRepeat.Name = "tsbRepeat";
+            tsbRepeat.Size = new System.Drawing.Size(28, 28);
+            tsbRepeat.Tag = "repeat";
+            tsbRepeat.Text = "Halten wiederholt";
+            tsbRepeat.ToolTipText = "Maus gedrückt halten wiederholt die Stufe (alle 0,45 s, nur solange die Maus stillsteht)";
+            tsbRepeat.Click += Item_Click;
+            // 
             // tsAuto
             // 
             tsAuto.Dock = System.Windows.Forms.DockStyle.Top;
             tsAuto.GripStyle = System.Windows.Forms.ToolStripGripStyle.Hidden;
             tsAuto.ImageScalingSize = new System.Drawing.Size(24, 24);
             tsAuto.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.Flow;
-            tsAuto.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblAuto0, tsbRemember, tsbLearn, tsbPopulation, sepAuto4, cmbAuto, tsbApply, tsbApplymap, tsbActive, tsbFollow, tsbMarks, sepAuto11, tsbExport, tsbFolder, tsbDeletepattern });
+            tsAuto.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblAuto0, tsbRemember, tsbLearn, tsbPopulation, tsbHeightprofile, sepAuto5, cmbAuto, tsbApply, tsbApplymap, tsbActive, tsbFollow, tsbMarks, sepAuto12, tsbExample, tsbExamplefolder, tsbExport, tsbFolder, tsbDeletepattern });
             tsAuto.Name = "tsAuto";
             tsAuto.Padding = new System.Windows.Forms.Padding(4, 2, 4, 2);
             tsAuto.TabIndex = 0;
@@ -537,9 +632,19 @@
             tsbPopulation.ToolTipText = "Besetzung lernen: welche Statics (Wald, Büsche, Steine, Seegras …) auf welcher Textur wie dicht stehen – aus dem markierten Bereich";
             tsbPopulation.Click += Item_Click;
             // 
-            // sepAuto4
+            // tsbHeightprofile
             // 
-            sepAuto4.Name = "sepAuto4";
+            tsbHeightprofile.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbHeightprofile.Name = "tsbHeightprofile";
+            tsbHeightprofile.Size = new System.Drawing.Size(28, 28);
+            tsbHeightprofile.Tag = "heightprofile";
+            tsbHeightprofile.Text = "Höhenprofil lernen";
+            tsbHeightprofile.ToolTipText = "Höhenprofil lernen: welche Höhe jede Reihe vom Ufer hat (Land +1, +2 … / unter Wasser-Statics −1, −2 …) – aus einer von Hand gebauten Küste im markierten Bereich";
+            tsbHeightprofile.Click += Item_Click;
+            // 
+            // sepAuto5
+            // 
+            sepAuto5.Name = "sepAuto5";
             // 
             // cmbAuto
             // 
@@ -547,6 +652,7 @@
             cmbAuto.DropDownWidth = 320;
             cmbAuto.Name = "cmbAuto";
             cmbAuto.Size = new System.Drawing.Size(240, 28);
+            cmbAuto.Tag = "auto";
             cmbAuto.ToolTipText = "Muster (✔ = wird bei WorldForge nach jedem Bau angewendet)";
             // 
             // tsbApply
@@ -600,9 +706,29 @@
             tsbMarks.ToolTipText = "Markierungen entfernen";
             tsbMarks.Click += Item_Click;
             // 
-            // sepAuto11
+            // sepAuto12
             // 
-            sepAuto11.Name = "sepAuto11";
+            sepAuto12.Name = "sepAuto12";
+            // 
+            // tsbExample
+            // 
+            tsbExample.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbExample.Name = "tsbExample";
+            tsbExample.Size = new System.Drawing.Size(28, 28);
+            tsbExample.Tag = "example";
+            tsbExample.Text = "Beispiel speichern";
+            tsbExample.ToolTipText = "Beispiel speichern: markierten Bereich als Beispiel-Ordner (Höhen, Texturen, Statics als Text, Bild, gelerntes Höhenprofil + Besetzung) – zum Kopieren ins Projekt";
+            tsbExample.Click += Item_Click;
+            // 
+            // tsbExamplefolder
+            // 
+            tsbExamplefolder.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbExamplefolder.Name = "tsbExamplefolder";
+            tsbExamplefolder.Size = new System.Drawing.Size(28, 28);
+            tsbExamplefolder.Tag = "examplefolder";
+            tsbExamplefolder.Text = "Beispiel-Ordner";
+            tsbExamplefolder.ToolTipText = "Beispiel-Ordner öffnen";
+            tsbExamplefolder.Click += Item_Click;
             // 
             // tsbExport
             // 
@@ -652,7 +778,7 @@
             // 
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            ClientSize = new System.Drawing.Size(980, 150);
+            ClientSize = new System.Drawing.Size(1180, 150);
             Controls.Add(statusStrip);
             Controls.Add(tsAuto);
             Controls.Add(tsLand);
@@ -678,7 +804,7 @@
 
         #endregion
 
-        private System.Windows.Forms.ToolStrip tsMain;
+        private WfClickStrip tsMain;
         private System.Windows.Forms.ToolStripLabel lblMain0;
         private System.Windows.Forms.ToolStripButton tsbSave;
         private System.Windows.Forms.ToolStripButton tsbArtsave;
@@ -706,7 +832,7 @@
         private System.Windows.Forms.ToolStripButton tsbEye;
         private System.Windows.Forms.ToolStripButton tsbWaterview;
         private System.Windows.Forms.ToolStripButton tsbItemcatalog;
-        private System.Windows.Forms.ToolStrip tsLand;
+        private WfClickStrip tsLand;
         private System.Windows.Forms.ToolStripLabel lblLand0;
         private System.Windows.Forms.ToolStripButton tsbLandcurrent;
         private System.Windows.Forms.ToolStripButton tsbLandcatalog;
@@ -719,19 +845,31 @@
         private System.Windows.Forms.ToolStripButton tsbLandonlyup;
         private System.Windows.Forms.ToolStripButton tsbLandonlydown;
         private System.Windows.Forms.ToolStripButton tsbSmooth;
-        private System.Windows.Forms.ToolStrip tsAuto;
+        private System.Windows.Forms.ToolStripSeparator sepLand12;
+        private System.Windows.Forms.ToolStripLabel lblLand13;
+        private System.Windows.Forms.ToolStripButton tsbBrushdown;
+        private System.Windows.Forms.ToolStripButton tsbBrushup;
+        private System.Windows.Forms.ToolStripButton tsbBrushlevel;
+        private System.Windows.Forms.ToolStripComboBox cmbRadius;
+        private System.Windows.Forms.ToolStripComboBox cmbStep;
+        private System.Windows.Forms.ToolStripButton tsbStaticsmove;
+        private System.Windows.Forms.ToolStripButton tsbRepeat;
+        private WfClickStrip tsAuto;
         private System.Windows.Forms.ToolStripLabel lblAuto0;
         private System.Windows.Forms.ToolStripButton tsbRemember;
         private System.Windows.Forms.ToolStripButton tsbLearn;
         private System.Windows.Forms.ToolStripButton tsbPopulation;
-        private System.Windows.Forms.ToolStripSeparator sepAuto4;
+        private System.Windows.Forms.ToolStripButton tsbHeightprofile;
+        private System.Windows.Forms.ToolStripSeparator sepAuto5;
         private System.Windows.Forms.ToolStripComboBox cmbAuto;
         private System.Windows.Forms.ToolStripButton tsbApply;
         private System.Windows.Forms.ToolStripButton tsbApplymap;
         private System.Windows.Forms.ToolStripButton tsbActive;
         private System.Windows.Forms.ToolStripButton tsbFollow;
         private System.Windows.Forms.ToolStripButton tsbMarks;
-        private System.Windows.Forms.ToolStripSeparator sepAuto11;
+        private System.Windows.Forms.ToolStripSeparator sepAuto12;
+        private System.Windows.Forms.ToolStripButton tsbExample;
+        private System.Windows.Forms.ToolStripButton tsbExamplefolder;
         private System.Windows.Forms.ToolStripButton tsbExport;
         private System.Windows.Forms.ToolStripButton tsbFolder;
         private System.Windows.Forms.ToolStripButton tsbDeletepattern;

@@ -1,0 +1,12 @@
+Ordner für Beispiele der Kategorie 'Berg'.
+
+Jedes Beispiel ist EIN Unterordner, so wie ihn die Schnellleiste mit 'Beispiel speichern' anlegt.
+Namen: <Kategorie>_<Art>_<Merkmal>_<Nr>, nur Buchstaben, Ziffern und _ (ä → ae, ö → oe, ü → ue, ß → ss).
+
+Vorschläge:
+  Berg_Fels_Hang_01  – Felshang in Stufen
+  Berg_Gipfel_01  – Gipfel
+  Berg_Fuss_Gras_01  – Übergang Gras → Fels am Bergfuß
+
+Inhalt eines Beispiel-Ordners: info.txt, hoehen.txt, texturen.txt, statics.txt, abstand.txt, bereich.json, vorschau.png,
+<Name>.wfhoehen.json, <Name>.wfbesetzung.json

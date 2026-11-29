@@ -36,7 +36,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         private Rectangle _beforeArea;
         private bool _pickLand;
         private ushort _shownLand = 0xFFFF;
-        private readonly Timer _poll = new Timer { Interval = 400 };
+        private readonly Timer _poll = new Timer { Interval = 200 };
 
         private sealed class Placement
         {
@@ -46,6 +46,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             public int H { get; set; } = 150;
             public bool Visible { get; set; }
             public bool Follow { get; set; } = true;
+            public int Step { get; set; } = 1;
+            public bool MoveStatics { get; set; } = true;
+            public bool Repeat { get; set; } = true;
         }
 
         private static string PlacementFile => Path.Combine(WfProject.Folder, "schnellleiste.json");
@@ -82,6 +85,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     }
                 }
             }
+            _syncing = true;
+            for (int r = 0; r <= 30; r++)
+            {
+                cmbRadius.Items.Add(r == 0 ? "1 Kachel" : $"Radius {r}");
+            }
+            foreach (int st in new[] { 1, 2, 3, 4, 5, 10, 15, 20 })
+            {
+                cmbStep.Items.Add($"Stufe {st}");
+            }
+            cmbRadius.SelectedIndex = Math.Clamp(View.LandRadius, 0, 30);
+            cmbStep.SelectedIndex = 0;
+            _syncing = false;
             FillPatterns();
             LoadPlacement();
             View.MouseDown += View_MouseDown;
@@ -153,6 +168,84 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tsAuto.Enabled = !busy;
             tsLand.Enabled = !busy;
             tsMain.Enabled = !busy;
+
+            // active tool lit up like in the old tool bar (both bars show the same tool)
+            tsbSelect.Checked = View.Tool == IsoTool.Select && !_pickLand;
+            tsbArea.Checked = View.Tool == IsoTool.Area;
+            tsbLandset.Checked = View.Tool == IsoTool.LandSet;
+            tsbPicker.Checked = _pickLand;
+            tsbBrushdown.Checked = View.Tool == IsoTool.EvenLower;
+            tsbBrushup.Checked = View.Tool == IsoTool.EvenRaise;
+            tsbBrushlevel.Checked = View.Tool == IsoTool.EvenLevel;
+            if (!cmbRadius.DroppedDown && cmbRadius.SelectedIndex != Math.Clamp(View.LandRadius, 0, 30))
+            {
+                _syncing = true;
+                cmbRadius.SelectedIndex = Math.Clamp(View.LandRadius, 0, 30);
+                _syncing = false;
+            }
+
+            // buttons for the selection / the marked area are active as soon as something is selected / marked
+            MapData map = View.MapShown;
+            bool sel = map != null && View.SelectedStatics.Count > 0;
+            bool area = map != null && !View.Area.IsEmpty;
+            foreach (ToolStripItem i in new ToolStripItem[] { tsbZup, tsbZdown, tsbZup5, tsbZdown5, tsbNorth, tsbSouth, tsbWest, tsbEast, tsbCopy, tsbCopyeast, tsbCopysouth, tsbDelete, tsbSeethrough, tsbOpaque })
+            {
+                i.Enabled = sel;
+            }
+            tsbSame.Enabled = sel && area;
+            foreach (ToolStripItem i in new ToolStripItem[] { tsbFill, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, tsbRemember, tsbPopulation, tsbApply, tsbHeightprofile, tsbExample })
+            {
+                i.Enabled = area;
+            }
+            tsbLearn.Enabled = map != null && _before != null;
+            tsbApplymap.Enabled = map != null;
+            tsbUndo.Enabled = map != null && map.CanUndo;
+            tsbRedo.Enabled = map != null && map.CanRedo;
+            string state = map == null
+                ? "Keine CGI-Karte gebaut."
+                : $"{(sel ? View.SelectedStatics.Count + " Statics gewählt" : "keine Statics gewählt")} · {(area ? $"Bereich {View.Area.Width}×{View.Area.Height}" : "kein Bereich")}";
+            if (state != _lastState)
+            {
+                _lastState = state;
+                Text = "Schnellleiste – " + state;
+            }
+        }
+
+        private string _lastState;
+
+        private bool _syncing;
+
+        private static readonly int[] Steps = { 1, 2, 3, 4, 5, 10, 15, 20 };
+
+        private void Combo_Changed(object sender, EventArgs e)
+        {
+            if (_syncing || View == null)
+            {
+                return;
+            }
+            if (sender == cmbRadius && cmbRadius.SelectedIndex >= 0)
+            {
+                if (_host.SetRadius != null)
+                {
+                    _host.SetRadius(cmbRadius.SelectedIndex);
+                }
+                else
+                {
+                    View.LandRadius = cmbRadius.SelectedIndex;
+                }
+                Say($"Pinsel-Radius {cmbRadius.SelectedIndex}.");
+            }
+            else if (sender == cmbStep && cmbStep.SelectedIndex >= 0)
+            {
+                View.EvenStep = Steps[cmbStep.SelectedIndex];
+                SavePlacement();
+                Say($"Stufe {View.EvenStep}: ein Strich senkt / hebt um {View.EvenStep} Z.");
+            }
+            if (ActiveForm == this)
+            {
+                Owner?.Activate();
+            }
+            View.Focus();
         }
 
         private void Item_Click(object sender, EventArgs e)
@@ -221,7 +314,23 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     case "picker":
                         _host.SelectTool(IsoTool.Select);
                         _pickLand = true;
-                        Say("Pipette: in die Karte klicken – die Textur dort wird übernommen.");
+                        Say("Pipette: in die Karte klicken – Textur und Höhe dort werden übernommen, danach malst du gleich damit (Rechtsklick beim Malen = wieder Pipette).");
+                        break;
+                    case "brushdown":
+                    case "brushup":
+                    case "brushlevel":
+                        _host.SelectTool(key == "brushdown" ? IsoTool.EvenLower : key == "brushup" ? IsoTool.EvenRaise : IsoTool.EvenLevel);
+                        Say(key == "brushlevel"
+                            ? $"Ebnen, Radius {View.LandRadius}: Strich auf der Kachel mit der gewünschten Höhe beginnen."
+                            : $"Gleichmäßig {(key == "brushdown" ? "senken" : "heben")}, Radius {View.LandRadius}, Stufe {View.EvenStep}: klicken oder ziehen, gedrückt halten = weitere Stufe.");
+                        break;
+                    case "staticsmove": View.EvenMoveStatics = tsbStaticsmove.Checked; SavePlacement(); break;
+                    case "repeat": View.EvenRepeat = tsbRepeat.Checked; SavePlacement(); break;
+                    case "heightprofile": LearnHeightProfile(); break;
+                    case "example": SaveExample(); break;
+                    case "examplefolder":
+                        Directory.CreateDirectory(WfExamples.Folder);
+                        Process.Start(new ProcessStartInfo { FileName = WfExamples.Folder, UseShellExecute = true });
                         break;
                     case "landset": _host.SelectTool(IsoTool.LandSet); Say($"Textur {View.PlaceLandId:x4} malen."); break;
                     case "fill": View.FillArea(new[] { View.PlaceLandId }, View.PlaceLandId.ToString("x4")); break;
@@ -251,10 +360,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 Say("Fehler: " + ex.Message);
             }
-            if (key != "folder" && key != "export")
+            if (key != "folder" && key != "export" && key != "examplefolder")
             {
+                // back to the map (keys like Entf / Strg+Z go to the map again)
+                if (ActiveForm == this)
+                {
+                    Owner?.Activate();
+                }
                 View.Focus();
             }
+            SyncState();
         }
 
         private void View_MouseDown(object sender, MouseEventArgs e)
@@ -270,8 +385,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 return;
             }
             ushort id = View.MapShown.LandId(t.X, t.Y);
-            _host.SetLand?.Invoke(id);
-            Say($"Textur aufgenommen: {id:x4} {UoArtCache.LandName(id)} bei ({t.X}, {t.Y}).");
+            int z = View.MapShown.LandZ(t.X, t.Y);
+            _host.SetLand?.Invoke(id, z);
+            Say($"Textur aufgenommen: {id:x4} {UoArtCache.LandName(id)}, Höhe {z} bei ({t.X}, {t.Y}) – jetzt malen (Rechtsklick = wieder Pipette).");
         }
 
         // ------------------------------------------------------------------ see-through
@@ -384,6 +500,78 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             string file = p.Save();
             FillPatterns(file);
             Say($"Besetzung gelernt: {report}. Angewendet wird sie nur auf leere Tiles mit derselben Textur.");
+        }
+
+        private void LearnHeightProfile()
+        {
+            MapData map = View.MapShown;
+            if (map == null || View.Area.IsEmpty)
+            {
+                Say("Erst eine von Hand gebaute Küste mit 'Bereich' markieren (Wasser und Land mit drin).");
+                return;
+            }
+            string name = Ask("Name des Höhenprofils (z. B. 'Kueste Sand flach')", "Hoehenprofil " + DateTime.Now.ToString("HHmm"));
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return;
+            }
+            WfHeightPattern p = WfHeightProfile.Learn(map, View.Area, name, out string report);
+            if (p.Rows.Count == 0)
+            {
+                Say("Im Bereich gibt es kein Ufer (Land neben Wasser / Wasser-Statics) – nichts zu lernen.");
+                return;
+            }
+            p.Source = $"{Path.GetFileName(map.Source)} {View.Area.X},{View.Area.Y} {View.Area.Width}×{View.Area.Height}";
+            string file = p.Save();
+            FillPatterns(file);
+            Say("Höhenprofil gelernt: " + report);
+        }
+
+        private void SaveExample()
+        {
+            MapData map = View.MapShown;
+            if (map == null || View.Area.IsEmpty)
+            {
+                Say("Erst den Bereich markieren, der als Beispiel dienen soll.");
+                return;
+            }
+            using (var f = new Form { Text = "Beispiel speichern", Width = 560, Height = 330, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false })
+            {
+                var lCat = new Label { Text = "Kategorie (Unterordner):", Left = 10, Top = 12, Width = 160 };
+                var cat = new ComboBox { Left = 175, Top = 9, Width = 160, DropDownStyle = ComboBoxStyle.DropDownList };
+                cat.Items.AddRange(WfExamples.Categories);
+                cat.SelectedIndex = 0;
+                var lName = new Label { Text = "Name (Art_Merkmal):", Left = 10, Top = 44, Width = 160 };
+                var name = new TextBox { Left = 175, Top = 41, Width = 355, Text = "Sand_flach" };
+                var preview = new Label { Left = 175, Top = 68, Width = 355, ForeColor = Color.DimGray };
+                var lDesc = new Label { Text = "Beschreibung: was ist hier richtig, was soll automatisch so gemacht werden?", Left = 10, Top = 94, Width = 520 };
+                var desc = new TextBox { Left = 10, Top = 116, Width = 520, Height = 120, Multiline = true, ScrollBars = ScrollBars.Vertical };
+                var ok = new Button { Text = "Speichern", DialogResult = DialogResult.OK, Left = 350, Top = 248, Width = 85 };
+                var cancel = new Button { Text = "Abbrechen", DialogResult = DialogResult.Cancel, Left = 445, Top = 248, Width = 85 };
+                void UpdatePreview() => preview.Text = $"→ Beispiele\\{cat.SelectedItem}\\{WfExamples.NextName((string)cat.SelectedItem, name.Text)}";
+                cat.SelectedIndexChanged += (s, e) => UpdatePreview();
+                name.TextChanged += (s, e) => UpdatePreview();
+                UpdatePreview();
+                f.Controls.AddRange(new Control[] { lCat, cat, lName, name, preview, lDesc, desc, ok, cancel });
+                f.AcceptButton = ok;
+                f.CancelButton = cancel;
+                if (f.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                string category = (string)cat.SelectedItem;
+                string folderName = WfExamples.NextName(category, name.Text);
+                Cursor = Cursors.WaitCursor;
+                try
+                {
+                    string folder = WfExamples.Save(map, View.Area, category, folderName, desc.Text, out string report);
+                    Say($"Beispiel gespeichert: {category}\\{folderName} ({report}). Ordner: {folder}");
+                }
+                finally
+                {
+                    Cursor = Cursors.Default;
+                }
+            }
         }
 
         private void Apply(bool wholeMap)
@@ -502,11 +690,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             // the old narrow bar (version 66) becomes the wide one
             if (p.W < 400 && p.H > 300)
             {
-                p.W = 980;
+                p.W = 1180;
                 p.H = 150;
             }
             Size = new Size(Math.Max(260, p.W), Math.Max(120, p.H));
             tsbFollow.Checked = p.Follow;
+            tsbStaticsmove.Checked = View.EvenMoveStatics = p.MoveStatics;
+            tsbRepeat.Checked = View.EvenRepeat = p.Repeat;
+            View.EvenStep = Math.Max(1, p.Step);
+            int si = Array.IndexOf(Steps, View.EvenStep);
+            _syncing = true;
+            cmbStep.SelectedIndex = si < 0 ? 0 : si;
+            _syncing = false;
             var pos = new Point(p.X, p.Y);
             bool onScreen = Screen.AllScreens.Any(s => s.WorkingArea.Contains(pos.X + 40, pos.Y + 10));
             Location = p.X >= 0 && onScreen ? pos : new Point(Screen.PrimaryScreen.WorkingArea.Left + 60, Screen.PrimaryScreen.WorkingArea.Top + 60);
@@ -527,7 +722,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             try
             {
                 Directory.CreateDirectory(WfProject.Folder);
-                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked };
+                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked };
                 File.WriteAllText(PlacementFile, JsonSerializer.Serialize(p));
             }
             catch (Exception)
@@ -551,7 +746,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public Action PickItem { get; set; }
 
         /// <summary>Sets the texture of the CGI land tools (id list text of the studio).</summary>
-        public Action<ushort> SetLand { get; set; }
+        public Action<ushort, int> SetLand { get; set; }
+
+        /// <summary>Sets the brush radius (the old tool bar shows it too as long as it is ≤ 16).</summary>
+        public Action<int> SetRadius { get; set; }
 
         /// <summary>Saves the CGI map (MUL files).</summary>
         public Func<bool> Save { get; set; }

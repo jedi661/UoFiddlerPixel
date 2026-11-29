@@ -343,9 +343,20 @@
     * `IsoMapView.QuickBar.cs`: `SelectedStatics`, `ReplaceSelectionIds`, Markierungen (`SetAutoMarks`, `DrawAutoMarks` – eine Zeile in `OnPaint`), `ApplyStepwise` (BeginLand / EndLand = ein Undo-Schritt, Timer, orange Linie, Kamera folgt).
     * Automatik nach dem Bau: `ApplyWorldForgeAutomation` nach `CheckWorldForgeCoast` (nur Karten mit .worldforge.txt), `WorldForgeForm.BuildCutAsync`.
     * Test: Besetzung 2 086 → geleert → 1 678 Statics; Textur-Korrektur aus 10 Tiles → 839 von 872 Küsten-Tiles (17a8) bekommen 0019.
+58. **Fix (WorldForge 68)** Besitzer: Schnellleiste reagierte nach dem Markieren nicht (erster Klick ging verloren, kein aktiver Zustand):
+    * `WfClickStrip` (ToolStrip, WM_MOUSEACTIVATE → MA_NOACTIVATE, über der Muster-Liste MA_ACTIVATE); Designer nutzt sie für tsMain / tsLand / tsAuto.
+    * `SyncState` (alle 200 ms): Werkzeug-Knöpfe Checked wie `isoView.Tool`, Knöpfe Enabled nach Auswahl / Bereich / CanUndo / CanRedo, Titel mit Zustand. Nach jedem Knopf Owner aktivieren + `isoView.Focus()`.
+    * Alte CGI-Werkzeugleiste nicht verändert.
+59. **Neu (WorldForge 69)** Wunsch: runde Pinsel mit Radius, die gleichmäßig senken / heben (Küsten in Schichten), Pipette zum Kopieren und Setzen der Textur, Vorlagen + Ordner für Beispiele im Projekt:
+    * `IsoTool.EvenRaise / EvenLower / EvenLevel` (am Ende der Enum) → `IsNewBrush` → `ApplyEvenBrush` in `IsoMapView.EvenBrush.cs`. Je Kachel einmal pro Strich (`_strokeCells`), Halten = neuer Durchgang (Timer, nur bei stillstehender Maus), Pflanzen mit, Wasser-Statics bleiben. Alte Pinsel unverändert.
+    * Schnellleiste: Pinsel-Knöpfe, Radius (0–30, `SetRadius` synchronisiert `tscCgiBrush` bis 16), Stufe, Statics mit, Halten wiederholt. Pipette übernimmt Textur + Höhe (`SetLand(id, z)`).
+    * `WfHeightProfile` / `WfHeightPattern` (`*.wfhoehen.json`, Ordner Hoehenprofile): Abstand vom Ufer mit Vorzeichen (Land / unter Wasser-Statics, BFS 8er-Nachbarn bis 16), Median je Boden + Reihe, Plan setzt Höhen, Pflanzen mit. `WfAutoKind` statt IsPopulation.
+    * `WfExamples` + Ordner `WorldForge/Beispiele` (LIESMICH, Kategorie-Ordner mit Namensvorschlägen, `_Format-Beispiel_Kueste_Sand_flach_01`).
+    * Test: Profil am verwackelten Küstenstück 2,28 → 0,87 Z mittlere Abweichung.
 
 ## Offen / als Nächstes
 
+* WorldForge 69: Besitzer baut eine Insel von Hand und schickt Beispiele (Ordner Beispiele/…) → Höhenprofile / Besetzungen daraus prüfen, Automatik verfeinern (Texturen je Reihe, Flachwasser-Reihen).
 * WorldForge 67 testen lassen: Symbole und Tooltips gut lesbar? Durchsichtig im Client (art + tiledata gespeichert, freier Platz richtig)? Besetzung an echtem Wald, „Bei WorldForge“ nach dem Bau.
 * WorldForge 66 testen lassen: Schnellleiste verschieben und neu starten (Lage gemerkt?), Korrektur-Muster an einer echten Küste lernen und um eine Insel anwenden. Werden zu viele oder zu wenige Kacheln angepasst?
 

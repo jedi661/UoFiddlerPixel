@@ -137,10 +137,19 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                     Log = Log,
                     PickLand = () => OpenCatalog(TileCatalogMode.Land),
                     PickItem = () => OpenCatalog(TileCatalogMode.Items),
-                    SetLand = id =>
+                    SetLand = (id, z) =>
                     {
                         txtCgiLandId.Text = id.ToString("x4");
+                        numCgiTarget.Value = Math.Clamp(z, (int)numCgiTarget.Minimum, (int)numCgiTarget.Maximum);
                         SelectCgiTool(IsoTool.LandSet);
+                    },
+                    SetRadius = r =>
+                    {
+                        if (r < tscCgiBrush.Items.Count)
+                        {
+                            tscCgiBrush.SelectedIndex = r;
+                        }
+                        isoView.LandRadius = r;
                     },
                     Save = () => SaveCgi(null)
                 });
