@@ -377,6 +377,11 @@
     * WorldForge: `CoastMode` ab Werk Osi (= Baukasten), `WfWaterSettings.CoastStyle`, Migration `WfProject.CoastRules < 72`. `AdjustBuild` setzt `CoastStyleName` (alte Modi → Dragon (alt)). Hinweis-Datei schreibt / liest `CoastStyleName` / `CoastWaterGroups`. `WfOsiSettings` ist nur noch für alte Projekte da.
     * Test: siehe LIESMICH_WorldForge 72 (Plateau-See relativ korrekt).
     * Offen: Caeri-Low-Küste, Caeri-Karten (ext.mul) direkt laden, braune IDs für OSI-Carmen vom Besitzer.
+63. **Neu (WorldForge 73)** Besitzer: „im Test ist nix von Küsten dabei, Altlasten raus“:
+    * `CoastBuilder.Verify` (plant neu in Bereich + 1, vergleicht Land / Wasser-Statics je Zelle) und `Grid`. Eingehängt in: `CheckCoastStyle` (Studio nach CGI-Bau, Bericht `.kuesten-pruefung.txt`, Marken), Schnellleiste „Küste prüfen“, `WfSelfCheck.CheckCut` (mit `options`).
+    * `WfSelfCheck.Ring(w)` statt `w.CoastRing` (der fehlt beim Baukasten → vorher keine Küstenstellen). Neue Stelle „Ufer auf Höhe“.
+    * Behoben: Deko auf Uferkacheln (`IsDeco`: alles ohne Surface / Wall / Door / Roof / Bridge / Window), Landzungen ohne Land → Meeresboden, Pfützen (Wasser-Static auf Bodenhöhe) ≠ Meer (`IsSeaCell`: Mitte-Item über dem Boden). `CheckWorldForgeCoast` aus bei Küsten-Stil, alte Plan-Datei wird gelöscht.
+    * Test: ganze Welt 0 Abweichungen, Selbsttest-Ablauf 15 Stellen 0 Probleme.
 
 ## Offen / als Nächstes
 

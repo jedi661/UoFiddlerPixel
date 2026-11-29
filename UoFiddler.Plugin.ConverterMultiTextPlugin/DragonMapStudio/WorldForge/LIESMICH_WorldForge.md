@@ -71,6 +71,32 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 73“: Küsten-Prüfung, Selbsttest mit Küsten, Altlasten entfernt
+
+**Küsten-Prüfung** (`CoastBuilder.Verify`):
+* Sie rechnet die Küste nach dem Stil neu und vergleicht jede Ufer- und Meer-Kachel mit dem, was gebaut ist: Höhe (Ecken-Modell / Meeresboden), Textur, Randstück, Mitte-Item, Anzahl Wasser-Statics.
+* Dazu prüft sie Deko auf der Uferkachel und alte Wasser-Statics unter dem Land.
+* Ergebnis mit Ort je Fehlerart.
+
+Wo sie läuft:
+* **Studio:** Nach jedem CGI-Bau mit Küsten-Stil. Das Protokoll zeigt das Ergebnis, `<karte>.kuesten-pruefung.txt` enthält Orte und ein Raster, und die Fehler sind in der CGI magenta markiert.
+* **Schnellleiste:** „Küste prüfen“ (Bereich oder ganze Karte).
+* **Selbsttest:**
+  * Er wählt jetzt die Küstenstellen selbst aus dem Ufer: 8 Richtungen, Landzunge, Bucht, Schnee-Küste, **Ufer auf Höhe** und Flussmündung. Vorher kam er nur über den Ring der alten CentrED-Küste an Küstenstellen, deshalb fehlten die Küsten im Test.
+  * Jede Stelle wird geprüft, `stellen_raster.txt` enthält das Küsten-Raster (Land-Z / Wasser-Static @ Z).
+
+Altlasten, die gefunden und behoben wurden:
+* **Deko auf der gestreckten Uferkachel** (Steine, Treibholz, Muscheln vom Strand): Sie wird jetzt geräumt, wie bei Caeri. Stege, Brücken, Mauern und Böden bleiben.
+* **Schmale Landzungen ohne echten Land-Nachbarn:** Sie werden ganz zu Meeresboden. Vorher bekamen sie ein Mitte-Item, behielten aber Ufer-Textur und Höhe.
+* **Pfützen aus Dragons Item-Dateien** (Wasser-Statics auf Bodenhöhe, z. B. `jungle.txt`) gelten nicht mehr als Meer. Als Meer zählt nur Wasser über dem Boden.
+* Die alte Plan-Prüfung (CentrED-Küste) läuft mit Küsten-Stil nicht mehr. Eine alte `-kueste.txt` wird beim Übernehmen gelöscht.
+
+Test (echter Compiler):
+* Ganze WorldForge-Welt: 3 706 Uferkacheln und 211 558 Meer-Kacheln, **keine Abweichung**. Drei absichtlich eingebaute Fehler werden gefunden.
+* Selbsttest-Ablauf mit 15 Stellen (13 an der Küste): **0 Probleme**.
+
+**Durchsichtiges Wasser wie bei Caeri:** Schnellleiste ▸ „Wasser-Kopien anlegen“ ▸ „Grafiken speichern“ ▸ Karte neu bauen. Ohne diese Kopien sind 1797–17ac deckend: Der Meeresboden ist nicht zu sehen, und das Wasser wirkt dunkelblau.
+
 ## Neu in „WorldForge 72“: Küsten-Baukasten nach UO-Caeri – für Dragon und WorldForge
 
 Die Küste wird jetzt nach der Logik aus Caeris Quellcode gebaut (`B2MRender.cs`: `PickSlot`, `PickItem`, `BuildHeights`). Die Logik ist an der Caeri-Karte nachgeprüft und **relativ zur Land-Höhe**, gilt also auf jeder Z-Ebene.

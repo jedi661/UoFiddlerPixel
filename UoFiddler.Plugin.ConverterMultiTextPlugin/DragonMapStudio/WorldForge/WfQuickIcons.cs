@@ -416,6 +416,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         }
                         break;
                     }
+                case "coastcheck":
+                    {
+                        using var sea = new SolidBrush(Color.FromArgb(150, Blue));
+                        g.FillRectangle(sea, 1, 12, 22, 11);
+                        using var sand = new SolidBrush(Sand);
+                        g.FillPolygon(sand, new[] { new PointF(1, 12), new PointF(10, 6), new PointF(23, 12) });
+                        using Pen ok = P(Green, 2.6f);
+                        g.DrawLines(ok, new[] { new PointF(6, 6), new PointF(10, 11), new PointF(19, 1) });
+                        break;
+                    }
                 case "watertwins":
                     Drop(g, Blue, 0.3f);
                     Text(g, "+", Green, 13, 8, 10f);

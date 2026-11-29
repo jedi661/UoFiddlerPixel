@@ -81,7 +81,8 @@ SCHNELLLEISTE (seit WorldForge 67: breit, Symbole mit Tooltip, Layout im Designe
 OSI-KÜSTE (seit WorldForge 70) – Schnellleiste ▸ Küste, oder WorldForge ▸ Wasser ▸ Küsten-Art 'OSI'
  Land (0) | Uferreihe −15 mit Randstücken 179d–17ac auf −5 (Land davor gestreckt = Cliff) | Meeresboden-Reihen −15
  (Texturen je Reihe hell → braun → dunkel) mit 44er 1797–179c auf −5 | letzte Reihe gestreckt zum Kartenwasser −5.
- 'OSI-Einstellungen': Höhen, Reihen, Texturen je Reihe ('0016-0019 | … | …'). 'Wasser-Kopien anlegen': durchsichtige
+ Seit 72/73: Küsten-Baukasten nach UO-Caeri (DragonData\Kuesten\LIESMICH.md), 'Küste prüfen' vergleicht jede Kachel mit dem Stil.
+ 'Küsten-Stil': Höhen, Reihen, Texturen je Reihe ('0016-0019 | … | …'). 'Wasser-Kopien anlegen': durchsichtige
  Kopien der Wasser-Statics (danach 'Grafiken speichern') – dann scheint der braune Boden durch.
 
 KORREKTUR-MUSTER (seit WorldForge 66)

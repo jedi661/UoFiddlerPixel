@@ -330,6 +330,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     case "heightprofile": LearnHeightProfile(); break;
                     case "osicoast": OsiCoast(); break;
                     case "osisettings": OsiSettings(); break;
+                    case "coastcheck": CoastCheck(); break;
                     case "watertwins": WaterTwins(); break;
                     case "example": SaveExample(); break;
                     case "examplefolder":
@@ -549,6 +550,33 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             View.ApplyChanges(plan.statics, plan.land, message);
             View.SetAutoMarks(marks);
             Say(message);
+        }
+
+        /// <summary>Checks the coast of the marked area / the whole map against the chosen style and marks the problem cells.</summary>
+        private void CoastCheck()
+        {
+            MapData map = View.MapShown;
+            CoastStyle style = CoastStyle.Load(_coastStyle);
+            if (map == null || style == null)
+            {
+                Say(map == null ? "Erst eine CGI-Karte bauen oder laden." : $"Küsten-Stil '{_coastStyle}' nicht gefunden.");
+                return;
+            }
+            Rectangle area = View.Area.IsEmpty ? new Rectangle(0, 0, map.Width, map.Height) : View.Area;
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                var v = CoastBuilder.Verify(map, area, style);
+                int total = v.problems.Values.Sum();
+                View.SetAutoMarks(v.where.Values.SelectMany(l => l).Select(pt => pt.Y * map.Width + pt.X));
+                Say(total == 0
+                    ? $"Küste nach Stil '{style.Name}': {v.shore} Uferkacheln, {v.water} Meer-Kacheln – alles nach den Regeln."
+                    : $"Küste: {total} Probleme – " + string.Join(", ", v.problems.OrderByDescending(k => k.Value).Select(k => $"{k.Key} ×{k.Value}")) + " (magenta markiert; 'Küste bauen' behebt sie).");
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
         }
 
         /// <summary>Coast styles: choose, edit, save, save as a new form.</summary>

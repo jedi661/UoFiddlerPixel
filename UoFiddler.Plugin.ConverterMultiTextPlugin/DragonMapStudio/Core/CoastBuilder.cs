@@ -85,7 +85,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Category("4 Wasser-Statics"), DisplayName("Ecke: Land N + W")] public string CornerNW { get; set; } = "17a6";
         [Category("4 Wasser-Statics"), DisplayName("Ecke: Land N + O")] public string CornerNO { get; set; } = "17a5";
 
-        [Category("5 Sonstiges"), DisplayName("Pflanzen an der Uferkachel weg")] public bool ClearPlants { get; set; } = true;
+        [Category("5 Sonstiges"), DisplayName("Uferkachel freiräumen"), Description("Pflanzen und Deko (Steine, Treibholz, Muscheln …) auf der gestreckten Uferkachel entfernen – sie trägt nur ihr Randstück (wie Caeri). Bauten (Stege, Brücken, Mauern, Böden) bleiben.")] public bool ClearPlants { get; set; } = true;
         [Category("5 Sonstiges"), DisplayName("Durchsichtige Kopien"), Description("Wenn es durchsichtige Kopien der Wasser-Statics gibt (Schnellleiste ▸ Wasser-Kopien anlegen), diese setzen.")] public bool SeeThrough { get; set; } = true;
 
         public override string ToString() => $"{Name}: Boden {SeabedDepth}, Wasser {SurfaceDepth}, {(Rows <= 0 ? "ganzes Meer" : Rows + " Reihen")}";
@@ -279,11 +279,23 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
 
         private static bool IsFullItem(ushort id, HashSet<ushort> full) => full.Contains(Orig(id));
 
-        private static bool IsPlant(ushort id)
+        /// <summary>
+        /// Sea bed with water over it: a full water piece ABOVE the ground. Puddles of the Dragon item files (water statics lying on the
+        /// ground, e.g. in jungle.txt) are decoration, not sea.
+        /// </summary>
+        private static bool IsSeaCell(MapData map, int x, int y, HashSet<ushort> full)
+        {
+            int z = map.LandZ(x, y);
+            return map.StaticsAt(x, y).Any(st => st.Z > z && IsFullItem(st.Id, full));
+        }
+
+        /// <summary>Plants and loose decoration (not a building part: no surface, wall, door, roof, bridge, window).</summary>
+        private static bool IsDeco(ushort id)
         {
             try
             {
-                return UoArtCache.ItemHas(id, Ultima.TileFlag.Foliage);
+                const Ultima.TileFlag built = Ultima.TileFlag.Surface | Ultima.TileFlag.Wall | Ultima.TileFlag.Door | Ultima.TileFlag.Roof | Ultima.TileFlag.Bridge | Ultima.TileFlag.Window;
+                return !UoArtCache.ItemHas(id, built);
             }
             catch (Exception)
             {
@@ -348,7 +360,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 {
                     return waterCells[i];
                 }
-                return IsWaterLand(map.Tiles[i]) || map.StaticsAt(x, y).Any(st => IsFullItem(st.Id, full));
+                return IsWaterLand(map.Tiles[i]) || IsSeaCell(map, x, y, full);
             }
             for (int y = 0; y < h; y++)
             {
@@ -530,7 +542,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                         }
                         int z = s.ShoreHeight == CoastShoreHeight.Land || (s.ShoreHeight == CoastShoreHeight.Corners && upLand) ? localZ : baseZ + s.SeabedDepth;
                         SetLand(x, y, map.Tiles[y * W + x], z);
-                        statics.AddRange(here.Where(st => IsWaterItem(st.Id) || (s.ClearPlants && IsPlant(st.Id))).Select(MapData.Remove));
+                        statics.AddRange(here.Where(st => IsWaterItem(st.Id) || (s.ClearPlants && IsDeco(st.Id))).Select(MapData.Remove));
                         shoreTiles++;
 
                         // the piece by the straight land neighbours (Caeri PickSlot)
@@ -566,7 +578,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                         int surface = baseZ + s.SurfaceDepth;
                         if (list == null)
                         {
-                            // no land around (only shore cells): treat as water
+                            // no real land around (a thin tongue of shore cells): it becomes sea bed like the water
+                            land.RemoveAll(l => l.Index == y * W + x);
+                            ushort[] first = rowIds[0];
+                            SetLand(x, y, first[Hash(x * 3 + 1, y * 5 + 2) % (uint)first.Length], baseZ + s.SeabedDepth);
                             statics.Add(MapData.Add(new StaticItem { Id = Pick(s.Full, x * 31 + 11, y * 17 + 7, 1), X = x, Y = y, Z = surface }));
                             fulls++;
                             continue;
@@ -611,6 +626,128 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             statics.AddRange(late.Select(MapData.Add));
             string report = $"Stil '{s.Name}': Ufer {shoreTiles:N0}, Meer {waterTiles:N0} Tiles ({(wholeSea ? "ganzes Meer" : rows + " Reihen")}), Kanten {edges:N0}, Ecken {corners:N0} (davon {shifted:N0} versetzt Z+{s.CornerShift}), Spitzen {tips:N0}, Mitte {fulls:N0}";
             return (statics, land, shoreTiles + waterTiles, report);
+        }
+
+        /// <summary>
+        /// Checks a built coast against the style: plans the coast again on the map as it is and compares every shore / water cell
+        /// (height, texture, water statics) – a correct coast gives no difference. Also: decoration on shore cells, water statics on land.
+        /// </summary>
+        public static (Dictionary<string, int> problems, Dictionary<string, List<Point>> where, int shore, int water) Verify(MapData map, Rectangle area, CoastStyle s)
+        {
+            area = Rectangle.Intersect(area, new Rectangle(0, 0, map.Width, map.Height));
+            var problems = new Dictionary<string, int>();
+            var where = new Dictionary<string, List<Point>>();
+            void Add(string what, int x, int y)
+            {
+                problems.TryGetValue(what, out int c);
+                problems[what] = c + 1;
+                if (!where.TryGetValue(what, out var l))
+                {
+                    where[what] = l = new List<Point>();
+                }
+                if (l.Count < 400)
+                {
+                    l.Add(new Point(x, y));
+                }
+            }
+            var full = new HashSet<ushort>(ParseRange(s.Full));
+            if (full.Count == 0)
+            {
+                full.UnionWith(new ushort[] { 0x1797, 0x1798, 0x1799, 0x179A, 0x179B, 0x179C });
+            }
+            int W = map.Width;
+            bool Water(int x, int y) => x < 0 || y < 0 || x >= map.Width || y >= map.Height || IsWaterLand(map.Tiles[y * W + x]) || IsSeaCell(map, x, y, full);
+            // plan one cell wider: a corner piece can move in from a shore cell just outside the area (x+1, y+1)
+            var (statics, land, _, _) = Plan(map, Rectangle.Inflate(area, 1, 1), s);
+            var wantLand = land.ToDictionary(l => l.Index);
+            var removed = new Dictionary<int, List<StaticItem>>();
+            var added = new Dictionary<int, List<StaticItem>>();
+            foreach (StaticChange c in statics)
+            {
+                StaticItem it = c.After ?? c.Before;
+                var dict = c.After != null ? added : removed;
+                int k = it.Y * W + it.X;
+                if (!dict.TryGetValue(k, out var l))
+                {
+                    dict[k] = l = new List<StaticItem>();
+                }
+                l.Add(it);
+            }
+            int shore = 0, water = 0;
+            for (int y = area.Top; y < area.Bottom; y++)
+            {
+                for (int x = area.Left; x < area.Right; x++)
+                {
+                    int i = y * W + x;
+                    bool isWater = Water(x, y);
+                    bool isShore = !isWater && Around.Any(d => Water(x + d.dx, y + d.dy));
+                    var here = map.StaticsAt(x, y).ToList();
+                    if (!isWater && !isShore)
+                    {
+                        int lz = map.LandZ(x, y);
+                        if (here.Any(st => IsWaterItem(st.Id) && st.Z < lz))
+                        {
+                            Add("Wasser-Static unter dem Land (alte Küste)", x, y);
+                        }
+                        continue;
+                    }
+                    if (isShore)
+                    {
+                        shore++;
+                    }
+                    else
+                    {
+                        water++;
+                    }
+                    string kind = isShore ? "Uferkachel" : "Meer";
+                    if (wantLand.TryGetValue(i, out LandChange lc))
+                    {
+                        if (lc.NewZ != lc.OldZ)
+                        {
+                            Add($"{kind}: Höhe ({(isShore ? "Ecken-Modell" : "Meeresboden / Wasser")})", x, y);
+                        }
+                        if (lc.NewId != lc.OldId)
+                        {
+                            Add($"{kind}: Textur", x, y);
+                        }
+                    }
+                    var have = here.Where(st => IsWaterItem(st.Id)).Select(st => (st.Id, st.Z)).OrderBy(v => v).ToList();
+                    var want = (added.TryGetValue(i, out var a) ? a : new List<StaticItem>()).Where(st => IsWaterItem(st.Id)).Select(st => (st.Id, st.Z)).OrderBy(v => v).ToList();
+                    if (!have.SequenceEqual(want))
+                    {
+                        Add(have.Count == 0 ? $"{kind}: Wasser-Static fehlt" : want.Count == 0 ? $"{kind}: Wasser-Static zu viel" :
+                            have.Count != want.Count ? $"{kind}: Anzahl Wasser-Statics" : $"{kind}: falsches Randstück / falsche Höhe", x, y);
+                    }
+                    if (isShore && s.ClearPlants && here.Any(st => !IsWaterItem(st.Id) && IsDeco(st.Id)))
+                    {
+                        Add("Uferkachel: Deko / Pflanze darauf", x, y);
+                    }
+                }
+            }
+            return (problems, where, shore, water);
+        }
+
+        /// <summary>Text grid around a point: land height / tile and the water static of every cell (for reports).</summary>
+        public static string Grid(MapData map, int cx, int cy, int r, string title)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine(title + $" – um ({cx}, {cy}); je Zelle: Land-Z / Wasser-Static (letzte 2 Hex) @ Z, '.' = keins");
+            for (int y = cy - r; y <= cy + r; y++)
+            {
+                sb.Append($"{y,5}: ");
+                for (int x = cx - r; x <= cx + r; x++)
+                {
+                    if (x < 0 || y < 0 || x >= map.Width || y >= map.Height)
+                    {
+                        continue;
+                    }
+                    var ws = map.StaticsAt(x, y).Where(st => IsWaterItem(st.Id)).ToList();
+                    string w = ws.Count == 0 ? "." : string.Join("+", ws.Select(st => $"{Orig(st.Id) & 0xFF:x2}@{st.Z}"));
+                    sb.Append($"{map.LandZ(x, y),4}/{w,-9}");
+                }
+                sb.AppendLine();
+            }
+            return sb.ToString();
         }
 
         /// <summary>The whole map (compiler step).</summary>

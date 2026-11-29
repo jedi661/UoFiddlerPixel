@@ -77,6 +77,7 @@
             sepLand21 = new System.Windows.Forms.ToolStripSeparator();
             lblLand22 = new System.Windows.Forms.ToolStripLabel();
             tsbOsicoast = new System.Windows.Forms.ToolStripButton();
+            tsbCoastcheck = new System.Windows.Forms.ToolStripButton();
             tsbOsisettings = new System.Windows.Forms.ToolStripButton();
             tsbWatertwins = new System.Windows.Forms.ToolStripButton();
             tsAuto = new WfClickStrip();
@@ -383,7 +384,7 @@
             tsLand.GripStyle = System.Windows.Forms.ToolStripGripStyle.Hidden;
             tsLand.ImageScalingSize = new System.Drawing.Size(24, 24);
             tsLand.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.Flow;
-            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, sepLand12, lblLand13, tsbBrushdown, tsbBrushup, tsbBrushlevel, cmbRadius, cmbStep, tsbStaticsmove, tsbRepeat, sepLand21, lblLand22, tsbOsicoast, tsbOsisettings, tsbWatertwins });
+            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, sepLand12, lblLand13, tsbBrushdown, tsbBrushup, tsbBrushlevel, cmbRadius, cmbStep, tsbStaticsmove, tsbRepeat, sepLand21, lblLand22, tsbOsicoast, tsbCoastcheck, tsbOsisettings, tsbWatertwins });
             tsLand.Name = "tsLand";
             tsLand.Padding = new System.Windows.Forms.Padding(4, 2, 4, 2);
             tsLand.TabIndex = 0;
@@ -609,6 +610,16 @@
             tsbOsicoast.Text = "Küste bauen";
             tsbOsicoast.ToolTipText = "Küste bauen im markierten Bereich (ohne Bereich: ganze Karte) mit dem gewählten Küsten-Stil: Uferkachel gestreckt mit Randstück, Meeresboden 15 unter Land mit 44er-Wasser 5 unter Land, Ecken Z+11 versetzt – relativ zur Land-Höhe";
             tsbOsicoast.Click += Item_Click;
+            // 
+            // tsbCoastcheck
+            // 
+            tsbCoastcheck.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbCoastcheck.Name = "tsbCoastcheck";
+            tsbCoastcheck.Size = new System.Drawing.Size(28, 28);
+            tsbCoastcheck.Tag = "coastcheck";
+            tsbCoastcheck.Text = "Küste prüfen";
+            tsbCoastcheck.ToolTipText = "Küste prüfen (markierter Bereich oder ganze Karte): jede Uferkachel und Meer-Kachel nach den Regeln des Küsten-Stils – Höhe, Randstück, Mitte-Item, Deko auf dem Ufer, alte Wasser-Statics unter dem Land; Fehler magenta";
+            tsbCoastcheck.Click += Item_Click;
             // 
             // tsbOsisettings
             // 
@@ -903,6 +914,7 @@
         private System.Windows.Forms.ToolStripSeparator sepLand21;
         private System.Windows.Forms.ToolStripLabel lblLand22;
         private System.Windows.Forms.ToolStripButton tsbOsicoast;
+        private System.Windows.Forms.ToolStripButton tsbCoastcheck;
         private System.Windows.Forms.ToolStripButton tsbOsisettings;
         private System.Windows.Forms.ToolStripButton tsbWatertwins;
         private WfClickStrip tsAuto;
