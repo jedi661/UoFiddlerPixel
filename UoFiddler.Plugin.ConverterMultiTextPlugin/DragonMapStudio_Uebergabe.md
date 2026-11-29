@@ -394,6 +394,7 @@
     * `IsoMapView.SlopeLight` (Licht-Faktor). Schnellleiste: „Licht an Hängen“, „Immer Textur“ (`AlwaysTextures`), „Textur ersetzen“.
     * Erklärung Schachbrett: Art bei flacher Umgebung, Textur sonst (`NeighbourhoodFlat`, wie ClassicUO); Licht 1 + (zl − zr + zt − zb) · 0,035.
     * Ab jetzt bekommt der Besitzer nur die geänderten Dateien als ZIP.
+66. **WorldForge 76** Licht wie CentrED# (`IsoMapView.Light.cs`): `CornerNormal` (Original: Kreuzprodukte der 4 Dreiecke um die Ecke in Welt-Einheiten 44/√2 und z · 4; ClassicUO: die CUO-Vektoren), `LightFactor` (Licht (0, 1, 1), Brightlight 1,5), `DrawLightOverlay` (PathGradientBrush über die Raute: Schwarz-Alpha zum Abdunkeln, Weiß-Alpha zum Aufhellen), `DrawGlobalLight` (Light Level 0–30). Nur Texturen bekommen Licht. Schnellleiste: Licht-Modell + Lichtstärke statt „Licht an Hängen“.
 
 ## Offen / als Nächstes
 

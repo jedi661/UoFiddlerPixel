@@ -71,6 +71,20 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 76“: Licht in der CGI-Ansicht wie CentrED#
+
+Nachgebaut aus CentrED# (`CentrED/Map/LandObject.cs`, `Renderer/Shaders/MapEffect.fx`, `Lights/LightsManager.cs`), das die Karte wie der Client zeigt:
+* **Licht je Ecke:** Jede der 4 Ecken einer Kachel bekommt eine Normale aus den 4 Nachbarhöhen dieser Ecke. Das Licht verläuft weich über die Kachel; CentrED# rechnet es je Pixel, hier ein Verlauf über die Kachel.
+* **Richtung und Stärke** wie im Shader: Licht von Süden und oben (0, 1, 1), Faktor = Basis + 0,5 · (Basis − 0,854).
+  * Flache Textur: 0,85.
+  * Hang zum Licht (Land im Norden, fällt nach Süden): bis 1,07.
+  * Hang vom Licht weg (Land im Süden): bis 0,34.
+* **Nur Texturen bekommen Licht.** Das Kachelbild (Art) hat sein Licht eingebacken, wie in CentrED#.
+* **Zwei Normalen-Modelle** wie in CentrED# (Optionen ▸ Licht ▸ „ClassicUO Terrain Lighting“): Original-Client (ab Werk) und ClassicUO.
+* **Lichtstärke** 0–30 wie CentrED# „Light Level“ (30 = Tag).
+* Schnellleiste, Zeile Textur / Land: **„Licht“** (Original-Client / ClassicUO / aus) und **„Lichtstärke“**. „Immer Textur“ entspricht CentrED# „Prefer Texture Map for land tiles“. Das alles gilt nur für die Ansicht.
+* Wann eine Kachel als Textur gezeichnet wird, war schon wie in CentrED# / ClassicUO: sobald sie gestreckt ist oder eine Ecken-Normale nicht flach ist (12 Nachbarhöhen). Wasser ohne Textur bleibt flach.
+
 ## Neu in „WorldForge 75“: schneller, Licht und Texturen in der CGI-Ansicht, Textur ersetzen
 
 * **Schneller:** Die Küsten-Prüfung nach dem CGI-Bau brauchte bei einer Welt 1536² **64 s** und lief vor der Anzeige.

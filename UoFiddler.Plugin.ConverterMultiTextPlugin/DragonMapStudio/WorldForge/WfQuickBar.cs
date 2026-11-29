@@ -52,6 +52,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             public string CoastStyle { get; set; } = "Caeri-High";
             public string RingProfile { get; set; } = "Kueste-Keil";
             public bool SlopeLight { get; set; } = true;
+            public int LightModel { get; set; }
+            public int LightLevel { get; set; } = 30;
             public bool AlwaysTextures { get; set; }
         }
 
@@ -100,6 +102,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             cmbRadius.SelectedIndex = Math.Clamp(View.LandRadius, 0, 30);
             cmbStep.SelectedIndex = 0;
+            cmbLight.Items.AddRange(new object[] { "Licht: Original-Client", "Licht: ClassicUO", "Licht: aus" });
+            cmbLight.SelectedIndex = 0;
+            for (int lv = 30; lv >= 0; lv--)
+            {
+                cmbLightlevel.Items.Add(lv == 30 ? "Hell 30 (Tag)" : $"Hell {lv}");
+            }
+            cmbLightlevel.SelectedIndex = 0;
             _syncing = false;
             FillPatterns();
             LoadPlacement();
@@ -239,6 +248,22 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
                 Say($"Pinsel-Radius {cmbRadius.SelectedIndex}.");
             }
+            else if (sender == cmbLight && cmbLight.SelectedIndex >= 0)
+            {
+                View.LightModel = (TerrainLight)cmbLight.SelectedIndex;
+                View.Refresh(true);
+                SavePlacement();
+                Say(View.LightModel == TerrainLight.Off
+                    ? "Licht aus: schräge Kacheln behalten die Helligkeit der Textur (nur Ansicht)."
+                    : $"Licht wie CentrED# ({(View.LightModel == TerrainLight.ClassicUO ? "ClassicUO" : "Original-Client")}): je Ecke, nur auf Texturen, von Süden und oben.");
+            }
+            else if (sender == cmbLightlevel && cmbLightlevel.SelectedIndex >= 0)
+            {
+                View.GlobalLightLevel = 30 - cmbLightlevel.SelectedIndex;
+                View.Invalidate();
+                SavePlacement();
+                Say($"Lichtstärke {View.GlobalLightLevel} (30 = Tag).");
+            }
             else if (sender == cmbStep && cmbStep.SelectedIndex >= 0)
             {
                 View.EvenStep = Steps[cmbStep.SelectedIndex];
@@ -335,7 +360,6 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     case "osisettings": OsiSettings(); break;
                     case "coastcheck": CoastCheck(); break;
                     case "rings": RingSettings(); break;
-                    case "slopelight": View.SlopeLight = tsbSlopelight.Checked ? 1.0 : 0.0; View.Refresh(true); SavePlacement(); Say(tsbSlopelight.Checked ? "Licht an Hängen an (wie der Client)." : "Licht an Hängen aus: schräge Kacheln behalten die Helligkeit der Textur (nur Ansicht)."); break;
                     case "alwaystex": View.AlwaysTextures = tsbAlwaystex.Checked; View.Refresh(true); SavePlacement(); Say(tsbAlwaystex.Checked ? "Immer Textur: auch flache Kacheln mit Textur – einheitliches Bild (nur Ansicht; der Client zeichnet flache Kacheln mit dem Kachelbild)." : "Wie der Client: flache Kacheln mit Kachelbild, schräge mit Textur."); break;
                     case "texreplace": ReplaceTexture(); break;
                     case "ringsapply": ApplyRings(); break;
@@ -1058,8 +1082,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tsbFollow.Checked = p.Follow;
             _coastStyle = string.IsNullOrWhiteSpace(p.CoastStyle) ? "Caeri-High" : p.CoastStyle;
             _ringProfile = string.IsNullOrWhiteSpace(p.RingProfile) ? "Kueste-Keil" : p.RingProfile;
-            tsbSlopelight.Checked = p.SlopeLight;
-            View.SlopeLight = p.SlopeLight ? 1.0 : 0.0;
+            View.SlopeLight = 1.0;
+            View.LightModel = (TerrainLight)Math.Clamp(p.LightModel, 0, 2);
+            View.GlobalLightLevel = Math.Clamp(p.LightLevel, 0, 30);
+            _syncing = true;
+            cmbLight.SelectedIndex = (int)View.LightModel;
+            cmbLightlevel.SelectedIndex = 30 - View.GlobalLightLevel;
+            _syncing = false;
             tsbAlwaystex.Checked = View.AlwaysTextures = p.AlwaysTextures;
             tsbStaticsmove.Checked = View.EvenMoveStatics = p.MoveStatics;
             tsbRepeat.Checked = View.EvenRepeat = p.Repeat;
@@ -1088,7 +1117,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             try
             {
                 Directory.CreateDirectory(WfProject.Folder);
-                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked, CoastStyle = _coastStyle, RingProfile = _ringProfile, SlopeLight = tsbSlopelight.Checked, AlwaysTextures = tsbAlwaystex.Checked };
+                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked, CoastStyle = _coastStyle, RingProfile = _ringProfile, LightModel = View == null ? 0 : (int)View.LightModel, LightLevel = View?.GlobalLightLevel ?? 30, AlwaysTextures = tsbAlwaystex.Checked };
                 File.WriteAllText(PlacementFile, JsonSerializer.Serialize(p));
             }
             catch (Exception)
