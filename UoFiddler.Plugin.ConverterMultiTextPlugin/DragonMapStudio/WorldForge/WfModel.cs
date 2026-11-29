@@ -364,7 +364,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [Description("Küstenlinie wie CentrED (Wasser-Statics auf dem Strandrand, Land abgesenkt)")] CentrEd,
         [Description("Flachwasser-Schelf (Sand unter Wasser-Statics, breit)")] Shelf,
         [Description("Galerie: Flachwasser-Band + Küstenlinie wie CentrED")] Gallery,
-        [Description("Nur Dragon (Compiler-Küste wie bisher)")] Dragon
+        [Description("Nur Dragon (Compiler-Küste wie bisher)")] Dragon,
+        [Description("OSI-Küste: Uferreihe −15 mit Randstücken, braune Meeresboden-Reihen auf −15 mit 44er-Wasser auf −5, dann Kartenwasser (Einstellungen: 'OSI-Küste')")] Osi
     }
 
     public enum WfCoastDepth
@@ -436,6 +437,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DisplayName("See an der Quelle"), Description("Kleiner Bergsee am Anfang jedes Flusses.")] public bool SourceLakes { get; set; } = true;
         [DisplayName("Küsten-Art"), Description("CentrED = wie das Coastline-Werkzeug von CentrED# (das Video): die äußerste Land-Reihe am Strand bekommt Wasser-Statics auf Z −5 (Kanten 179d–17ac je Richtung, sonst 1797–179c) und wird nach Richtung abgesenkt (−15 / −9 / −5 / −3) – der Sand scheint durch, die Küste blendet über. Schelf = breiter Sand unter Wasser-Statics. Dragon = nur die Compiler-Küste.")]
         public WfCoastMode CoastMode { get; set; } = WfCoastMode.CentrEd;
+
+        [DisplayName("OSI-Küste"), Description("Nur bei Küsten-Art 'OSI-Küste': Höhen, Reihen, Texturen je Reihe, Wasser-Statics. Wird vom Compiler als letzter Schritt gebaut (auch beim MUL-Bau im Studio).")]
+        public WfOsiSettings Osi { get; set; } = new WfOsiSettings();
         [DisplayName("Küste: Wasser-Höhe (Z)"), Description("Höhe der Wasseroberfläche / der Küsten-Statics (CentrED: −5).")] public int CoastWaterZ { get; set; } = -5;
         [DisplayName("Küste: nur bis Land-Höhe"), Description("Höhere Küsten (Klippen) bleiben, wie sie sind.")] public int CoastMaxLandZ { get; set; } = 12;
         [DisplayName("Küste: Absenken"), Description("Sanft = die Küsten-Reihe liegt knapp unter den Wasser-Statics (Wasser-Höhe − 1): das Static deckt die Kachel, kein Braun, keine Zacken. CentrED = die Werte des CentrED-Werkzeugs (−15 / −9 / −5 / −3).")]
@@ -617,6 +621,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             WfProject p = JsonSerializer.Deserialize<WfProject>(File.ReadAllText(path), JsonOptions) ?? new WfProject();
             p.Ground ??= new WfGroundSettings();
             p.Water ??= new WfWaterSettings();
+            p.Water.Osi ??= new WfOsiSettings();
             p.Settlements ??= new WfSettlementSettings();
             p.Flora ??= new WfFloraSettings();
             p.Flora.Rules ??= WfFloraSettings.DefaultRules();

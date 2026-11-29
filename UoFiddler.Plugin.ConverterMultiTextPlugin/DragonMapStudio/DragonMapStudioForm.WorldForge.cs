@@ -107,6 +107,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                         case "SkipStaticTransitionGroups": o.SkipStaticTransitionGroups = value; break;
                         case "ExtraHeightsAfterTransitions": o.ExtraHeightsAfterTransitions = bool.TryParse(value, out bool h) && h; break;
                         case "SkipMapTransitionGroups": o.SkipMapTransitionGroups = value; break;
+                        case "OsiCoast": WfOsiCoast.Attach(o, WfOsiSettings.FromJson(value)); break;
                     }
                 }
                 if (log)
@@ -522,7 +523,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             {
                 File.WriteAllLines(PlanPath(path), coastPlan.Select(a => string.Join(" ", a)));
             }
-            File.WriteAllText(HintPath(path), $"CoastProfile={probe.CoastProfile}\nCoastWaterStatics={probe.CoastWaterStatics}\nSmoothCoast={probe.SmoothCoast}\nCoastWaterStaticIds={probe.CoastWaterStaticIds}\nWaterSurfaceZ={probe.WaterSurfaceZ}\nSkipStaticTransitionGroups={probe.SkipStaticTransitionGroups}\nExtraHeightsAfterTransitions={probe.ExtraHeightsAfterTransitions}\nSkipMapTransitionGroups={probe.SkipMapTransitionGroups}\n");
+            File.WriteAllText(HintPath(path), $"CoastProfile={probe.CoastProfile}\nCoastWaterStatics={probe.CoastWaterStatics}\nSmoothCoast={probe.SmoothCoast}\nCoastWaterStaticIds={probe.CoastWaterStaticIds}\nWaterSurfaceZ={probe.WaterSurfaceZ}\nSkipStaticTransitionGroups={probe.SkipStaticTransitionGroups}\nExtraHeightsAfterTransitions={probe.ExtraHeightsAfterTransitions}\nSkipMapTransitionGroups={probe.SkipMapTransitionGroups}\n" +
+                (WfOsiCoast.SettingsOf(probe) is WfOsiSettings osi ? $"OsiCoast={osi.ToJson()}\n" : string.Empty));
             map.FilePath = path;
             map.Modified = false;
             SetMap(map);

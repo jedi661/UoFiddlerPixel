@@ -78,6 +78,12 @@ SCHNELLLEISTE (seit WorldForge 67: breit, Symbole mit Tooltip, Layout im Designe
           auf Bereich / ganze Karte, 'Bei WorldForge' (✔ = nach jedem Bau anwenden), Schrittweise (sichtbar, magenta
           markiert), Exportieren (ZIP mit Übersicht zum Schicken).
 
+OSI-KÜSTE (seit WorldForge 70) – Schnellleiste ▸ Küste, oder WorldForge ▸ Wasser ▸ Küsten-Art 'OSI'
+ Land (0) | Uferreihe −15 mit Randstücken 179d–17ac auf −5 (Land davor gestreckt = Cliff) | Meeresboden-Reihen −15
+ (Texturen je Reihe hell → braun → dunkel) mit 44er 1797–179c auf −5 | letzte Reihe gestreckt zum Kartenwasser −5.
+ 'OSI-Einstellungen': Höhen, Reihen, Texturen je Reihe ('0016-0019 | … | …'). 'Wasser-Kopien anlegen': durchsichtige
+ Kopien der Wasser-Statics (danach 'Grafiken speichern') – dann scheint der braune Boden durch.
+
 KORREKTUR-MUSTER (seit WorldForge 66)
  WorldForge ▸ Schnellleiste (CGI) ein / aus, oder Rechtsklick in der CGI-Ansicht. Das Fenster ist frei verschiebbar,
  Lage und Größe bleiben gemerkt. Knöpfe: Z ±1 / ±5, Kopieren, Einfügen, Löschen, Kopie → / ↓, Gleiche im Bereich,

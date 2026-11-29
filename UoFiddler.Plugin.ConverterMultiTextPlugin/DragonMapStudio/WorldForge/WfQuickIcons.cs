@@ -391,6 +391,35 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         }
                         break;
                     }
+                case "osicoast":
+                case "osisettings":
+                    {
+                        // cross section: land, cliff, brown sea bed rows, water surface
+                        using var grass = new SolidBrush(Grass);
+                        g.FillRectangle(grass, 1, 6, 6, 16);
+                        Color[] browns = { Color.FromArgb(196, 160, 110), Color.FromArgb(150, 110, 70), Color.FromArgb(105, 72, 45) };
+                        for (int k = 0; k < 3; k++)
+                        {
+                            using var br = new SolidBrush(browns[k]);
+                            g.FillRectangle(br, 7 + k * 5, 15, 5, 7);
+                        }
+                        using var sea = new SolidBrush(Color.FromArgb(140, Blue));
+                        g.FillRectangle(sea, 7, 10, 16, 5);
+                        using Pen p = P(Ink, 1f);
+                        g.DrawLine(p, 7, 6, 7, 15);
+                        if (key == "osisettings")
+                        {
+                            using var gear = new SolidBrush(Color.FromArgb(71, 85, 105));
+                            g.FillEllipse(gear, 14, 0, 9, 9);
+                            using var hole = new SolidBrush(Color.White);
+                            g.FillEllipse(hole, 16.5f, 2.5f, 4, 4);
+                        }
+                        break;
+                    }
+                case "watertwins":
+                    Drop(g, Blue, 0.3f);
+                    Text(g, "+", Green, 13, 8, 10f);
+                    break;
                 case "staticsmove":
                     Tile(g, Grass, 12, 18, 22, 10);
                     Tree(g, 12, 3, 12);

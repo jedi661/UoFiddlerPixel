@@ -640,6 +640,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
     {
         public static string MapFile => Path.Combine(WfProject.Folder, "durchsichtig.json");
 
+        private static readonly object Sync = new object();
+
         private static Dictionary<int, int> _twins;
 
         private static Dictionary<int, int> Twins
@@ -725,6 +727,58 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             Unsaved = true;
             note = $"Durchsichtige Kopie {id:x4} → {free:x4} angelegt (Art + TileData, noch nicht gespeichert).";
             return free;
+        }
+
+        /// <summary>The see-through twin of 'id' if one was made already (never creates one – safe in a build), else 'id'.</summary>
+        public static int KnownTwin(int id)
+        {
+            try
+            {
+                lock (Sync)
+                {
+                    return Twins.TryGetValue(id, out int t) && Usable(t) ? t : id;
+                }
+            }
+            catch (Exception)
+            {
+                return id;
+            }
+        }
+
+        /// <summary>Like OriginalOf, but never throws.</summary>
+        public static int OriginalOfSafe(int id)
+        {
+            try
+            {
+                lock (Sync)
+                {
+                    return OriginalOf(id);
+                }
+            }
+            catch (Exception)
+            {
+                return id;
+            }
+        }
+
+        /// <summary>Makes see-through twins for all ids (e.g. all water statics 1797–17ac); returns how many are new.</summary>
+        public static int EnsureTwins(IEnumerable<int> ids, List<string> notes)
+        {
+            int made = 0;
+            foreach (int id in ids)
+            {
+                bool had = UoArtCache.IsTranslucent(id) || (Twins.TryGetValue(id, out int t) && Usable(t));
+                int twin = TwinOf(id, out string note);
+                if (twin >= 0 && !had)
+                {
+                    made++;
+                }
+                if (note != null && twin < 0)
+                {
+                    notes?.Add(note);
+                }
+            }
+            return made;
         }
 
         /// <summary>The original id of a twin (or the id itself).</summary>

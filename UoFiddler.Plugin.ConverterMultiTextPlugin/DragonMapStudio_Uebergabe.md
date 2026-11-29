@@ -353,6 +353,16 @@
     * `WfHeightProfile` / `WfHeightPattern` (`*.wfhoehen.json`, Ordner Hoehenprofile): Abstand vom Ufer mit Vorzeichen (Land / unter Wasser-Statics, BFS 8er-Nachbarn bis 16), Median je Boden + Reihe, Plan setzt Höhen, Pflanzen mit. `WfAutoKind` statt IsPopulation.
     * `WfExamples` + Ordner `WorldForge/Beispiele` (LIESMICH, Kategorie-Ordner mit Namensvorschlägen, `_Format-Beispiel_Kueste_Sand_flach_01`).
     * Test: Profil am verwackelten Küstenstück 2,28 → 0,87 Z mittlere Abweichung.
+60. **Neu (WorldForge 70)** OSI-Küste nach den Notizen des Besitzers (UO-Caeri `B2MRender`, Carmen Schier):
+    * `WfOsiCoast.Plan(map, area, WfOsiSettings)`:
+      * Uferreihe (Land mit Wasser in 8 Nachbarn) → −15 (oder CentrED / bleibt), Randstück nach CentrED-Tabelle auf −5.
+      * Wasser-Reihen 1..Rows (BFS 8er) → Land-Tile aus `RowTextures` je Reihe auf −15 + 44er auf −5.
+      * Reihe Rows+1 → Kartenwasser auf −5.
+    * `BuildOptions.PostProcess` (neu, ab Werk null, JsonIgnore): läuft in `Build` vor `WriteFiles` bzw. vor der Rückgabe von BuildInMemory, auf einer MapData über `_tile` / `_z` / `_statics`.
+    * `WfCoastMode.Osi`, `WfWaterSettings.Osi`. `AdjustBuild` → `WfOsiCoast.Attach` (ConditionalWeakTable für den Hinweis `OsiCoast=<json>` in `<karte>.worldforge.txt`, `ApplyWorldForgeHints` liest es).
+    * `WfSeeThrough.KnownTwin` (legt nie an, sicher im Bau), `EnsureTwins`, `OriginalOfSafe`. Schnellleiste: OSI-Küste, OSI-Einstellungen (PropertyGrid, `osi-kueste.json`), Wasser-Kopien anlegen.
+    * `ParseRange` (Bereiche `0016-0019`; `WfProject.ParseIds` / `HexList.Parse` können keine Bereiche).
+    * Offen: Low-Küste (ShiftDownInLow + Anschlussregeln), Eck-Items (x+1, y+1) Z+11, braune Standard-IDs vom Besitzer.
 
 ## Offen / als Nächstes
 

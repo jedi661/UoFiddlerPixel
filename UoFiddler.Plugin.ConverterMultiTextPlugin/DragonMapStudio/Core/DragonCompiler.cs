@@ -105,6 +105,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         public List<LayerStatic> ExtraStatics { get; set; }
 
         /// <summary>
+        /// Last step before the files are written (and before the in-memory map is returned): gets the finished map (land + statics)
+        /// and may change it, e.g. the OSI coast of WorldForge. Null = nothing (default). Not saved.
+        /// </summary>
+        [Browsable(false), System.Text.Json.Serialization.JsonIgnore]
+        public Action<MapData, Action<string>> PostProcess { get; set; }
+
+        /// <summary>
         /// The statics layer holds ALL statics (a whole map converted from the CGI view): Dragon then sets no statics of its own
         /// (no static transitions, items, water / NODRAW statics) – otherwise they would be there twice.
         /// </summary>
@@ -505,6 +512,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 {
                     _log($"Doppelte Statics entfernt: {result.DuplicatesRemoved:N0}");
                 }
+            }
+            if (_o.PostProcess != null)
+            {
+                var finished = new MapData(_w, _h, _tile, _z);
+                finished.Statics.AddRange(_statics);
+                _o.PostProcess(finished, _log);
+                _statics = finished.ToEntries();
             }
             if (!_inMemory)
             {

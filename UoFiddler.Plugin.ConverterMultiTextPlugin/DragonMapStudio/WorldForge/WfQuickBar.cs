@@ -327,6 +327,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     case "staticsmove": View.EvenMoveStatics = tsbStaticsmove.Checked; SavePlacement(); break;
                     case "repeat": View.EvenRepeat = tsbRepeat.Checked; SavePlacement(); break;
                     case "heightprofile": LearnHeightProfile(); break;
+                    case "osicoast": OsiCoast(); break;
+                    case "osisettings": OsiSettings(); break;
+                    case "watertwins": WaterTwins(); break;
                     case "example": SaveExample(); break;
                     case "examplefolder":
                         Directory.CreateDirectory(WfExamples.Folder);
@@ -500,6 +503,84 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             string file = p.Save();
             FillPatterns(file);
             Say($"Besetzung gelernt: {report}. Angewendet wird sie nur auf leere Tiles mit derselben Textur.");
+        }
+
+        private void OsiCoast()
+        {
+            MapData map = View.MapShown;
+            if (map == null)
+            {
+                Say("Erst eine CGI-Karte bauen oder laden.");
+                return;
+            }
+            bool whole = View.Area.IsEmpty;
+            if (whole && MessageBox.Show(this, "Kein Bereich markiert – die OSI-Küste auf der ganzen Karte bauen?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+            Rectangle area = whole ? new Rectangle(0, 0, map.Width, map.Height) : View.Area;
+            WfOsiSettings osi = WfOsiSettings.LoadOrDefault();
+            Cursor = Cursors.WaitCursor;
+            (List<StaticChange> statics, List<LandChange> land, int tiles, string report) plan;
+            try
+            {
+                plan = WfOsiCoast.Plan(map, area, osi);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+            string message = $"OSI-Küste: {plan.report}. Strg+Z nimmt alles zurück.";
+            if (tsbFollow.Checked)
+            {
+                Say("OSI-Küste läuft durch den Bereich …");
+                View.ApplyStepwise(plan.statics, plan.land, area, whole || area.Width > 60 || area.Height > 60, message, () => Say(message));
+                return;
+            }
+            var marks = new HashSet<int>(plan.statics.Select(c => c.Before ?? c.After).Select(s => s.Y * map.Width + s.X).Concat(plan.land.Select(l => l.Index)));
+            View.ApplyChanges(plan.statics, plan.land, message);
+            View.SetAutoMarks(marks);
+            Say(message);
+        }
+
+        private void OsiSettings()
+        {
+            WfOsiSettings osi = WfOsiSettings.LoadOrDefault();
+            using (var f = new Form { Text = "OSI-Küste – Einstellungen (Schnellleiste)", Width = 560, Height = 520, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
+            {
+                var grid = new PropertyGrid { Dock = DockStyle.Fill, SelectedObject = osi, ToolbarVisible = false, PropertySort = PropertySort.NoSort };
+                var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 40, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(6) };
+                var ok = new Button { Text = "Speichern", DialogResult = DialogResult.OK, Width = 90 };
+                var cancel = new Button { Text = "Abbrechen", DialogResult = DialogResult.Cancel, Width = 90 };
+                var reset = new Button { Text = "OSI-Standard", Width = 110 };
+                reset.Click += (s, e) =>
+                {
+                    osi = new WfOsiSettings();
+                    grid.SelectedObject = osi;
+                };
+                bar.Controls.AddRange(new Control[] { cancel, ok, reset });
+                f.Controls.Add(grid);
+                f.Controls.Add(bar);
+                f.AcceptButton = ok;
+                f.CancelButton = cancel;
+                if (f.ShowDialog(this) == DialogResult.OK)
+                {
+                    osi.Save();
+                    Say("OSI-Küste gespeichert: " + osi + ", Texturen '" + osi.RowTextures + "'. (In WorldForge: Wasser ▸ Küsten-Art 'OSI' – eigene Einstellungen im Projekt.)");
+                }
+            }
+        }
+
+        private void WaterTwins()
+        {
+            if (MessageBox.Show(this, "Für alle Wasser-Statics 1797–17ac durchsichtige Kopien anlegen (Art + TileData, Flag Translucent)?\n\nDanach 'Grafiken speichern', damit der Client sie hat.", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+            var notes = new List<string>();
+            int made = WfSeeThrough.EnsureTwins(Enumerable.Range(0x1797, 0x17AC - 0x1797 + 1), notes);
+            Say($"Wasser-Kopien: {made} neu angelegt." + (notes.Count > 0 ? " " + string.Join(" ", notes.Distinct()) : string.Empty) +
+                (WfSeeThrough.Unsaved ? " Jetzt 'Grafiken speichern'. Die OSI-Küste setzt ab jetzt die durchsichtigen Kopien." : string.Empty));
         }
 
         private void LearnHeightProfile()

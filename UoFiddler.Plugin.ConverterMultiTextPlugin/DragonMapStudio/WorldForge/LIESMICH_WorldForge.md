@@ -71,6 +71,36 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 70“: OSI-Küste (High Coast) mit Meeresboden-Reihen
+
+Nach den Regeln aus UO-Caeri und den Notizen von Carmen Schier. Aufbau von außen nach innen:
+
+| Reihe | Boden | Höhe | Wasser-Statics |
+|---|---|---|---|
+| Kartenwasser | Wasser-Tiles (a8–ab) | −5 | keine |
+| letzte Meeresboden-Reihe | dunkelbraun | −15 (gestreckt bis −5 zum Kartenwasser) | 44er auf −5 |
+| Meeresboden 1–3 | Texturen je Reihe (hell → braun → dunkel) | −15 | 44er (1797–179c) auf −5 |
+| Uferreihe (letzte Land-Reihe) | Ufer-Textur | −15 → das Land davor wird gestreckt (Cliff) | Randstücke 179d–17ac auf −5 |
+| Land | reine Textur | eigene Höhe (0) | – |
+
+**Wo es die OSI-Küste gibt:**
+* **Schnellleiste ▸ Küste ▸ „OSI-Küste“:** baut sie im markierten Bereich, ohne Bereich auf der ganzen Karte. Mit „Schrittweise“ siehst du den Lauf, ein Rückgängig-Schritt nimmt alles zurück.
+* **„OSI-Einstellungen“:** Meeresboden-Z (−15), Wasser-Z (−5), Reihen (4) und Texturen je Reihe, getrennt mit `|`, Bereiche wie `0016-0019` sind erlaubt.
+  * Beispiel: `0016-0019 | <hellbraun> | <braun> | <dunkelbraun>`.
+  * Ab Werk ist es überall Sand (wie Caeris Standard `Sand_LBR`). Deine braunen IDs zeigt dir die Pipette.
+  * Weitere Einstellungen: Höhe der Uferreihe (−15 / nach Richtung wie CentrED / bleibt), Randstücke, 44er-IDs, durchsichtige Kopien, Pflanzen an der Uferreihe entfernen.
+* **„Wasser-Kopien anlegen“:** Legt einmalig durchsichtige Kopien aller Wasser-Statics 1797–17ac an (Art + TileData mit Flag Translucent). Danach „Grafiken speichern“. Ab dann setzt die OSI-Küste die durchsichtigen Kopien, und der braune Boden scheint durch.
+  * UO-Caeri nimmt dafür Items über 0xffff (ext.mul). Die passen nicht in die klassische statics.mul, deshalb die Kopien unter 0xffff.
+* **WorldForge ▸ Wasser ▸ Küsten-Art „OSI“** (Einstellungen unter „OSI-Küste“ im Projekt):
+  * Der Compiler baut die Küste als letzten Schritt, beim MUL-Bau, in der CGI-Ansicht und bei Ausschnitten und Selbsttest.
+  * Dafür gibt es den neuen Haken `BuildOptions.PostProcess`, ab Werk leer. Die Karte merkt es sich in `<karte>.worldforge.txt` (`OsiCoast=…`).
+* Test (WorldForge-Welt 512², echter Compiler): 3 902 Tiles Uferreihe, 17 155 Meeresboden-Tiles in 4 Reihen auf −15, 2 497 Randstücke, 17 165 × 44er auf −5.
+
+**Noch nicht eingebaut:**
+* „Low-Küste“ (Randstücke unten links / unten rechts eine Reihe tiefer, mit Anschlussregeln). Caeris Regeln dafür sind noch nicht endgültig.
+* Das Versetzen der äußeren Eck-Items auf (x+1, y+1) mit Z+11.
+* Beides folgt nach einer Sichtprüfung im Client.
+
 ## Neu in „WorldForge 69“: gleichmäßige Pinsel, Pipette, Höhenprofil, Beispiele
 
 **Pinsel** (Schnellleiste, Zeile „Textur / Land“, rechts):

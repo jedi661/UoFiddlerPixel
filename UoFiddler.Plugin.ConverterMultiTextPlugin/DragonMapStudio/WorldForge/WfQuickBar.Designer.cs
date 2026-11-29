@@ -74,6 +74,11 @@
             cmbStep = new System.Windows.Forms.ToolStripComboBox();
             tsbStaticsmove = new System.Windows.Forms.ToolStripButton();
             tsbRepeat = new System.Windows.Forms.ToolStripButton();
+            sepLand21 = new System.Windows.Forms.ToolStripSeparator();
+            lblLand22 = new System.Windows.Forms.ToolStripLabel();
+            tsbOsicoast = new System.Windows.Forms.ToolStripButton();
+            tsbOsisettings = new System.Windows.Forms.ToolStripButton();
+            tsbWatertwins = new System.Windows.Forms.ToolStripButton();
             tsAuto = new WfClickStrip();
             lblAuto0 = new System.Windows.Forms.ToolStripLabel();
             tsbRemember = new System.Windows.Forms.ToolStripButton();
@@ -378,7 +383,7 @@
             tsLand.GripStyle = System.Windows.Forms.ToolStripGripStyle.Hidden;
             tsLand.ImageScalingSize = new System.Drawing.Size(24, 24);
             tsLand.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.Flow;
-            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, sepLand12, lblLand13, tsbBrushdown, tsbBrushup, tsbBrushlevel, cmbRadius, cmbStep, tsbStaticsmove, tsbRepeat });
+            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, sepLand12, lblLand13, tsbBrushdown, tsbBrushup, tsbBrushlevel, cmbRadius, cmbStep, tsbStaticsmove, tsbRepeat, sepLand21, lblLand22, tsbOsicoast, tsbOsisettings, tsbWatertwins });
             tsLand.Name = "tsLand";
             tsLand.Padding = new System.Windows.Forms.Padding(4, 2, 4, 2);
             tsLand.TabIndex = 0;
@@ -584,6 +589,47 @@
             tsbRepeat.ToolTipText = "Maus gedrückt halten wiederholt die Stufe (alle 0,45 s, nur solange die Maus stillsteht)";
             tsbRepeat.Click += Item_Click;
             // 
+            // sepLand21
+            // 
+            sepLand21.Name = "sepLand21";
+            // 
+            // lblLand22
+            // 
+            lblLand22.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            lblLand22.ForeColor = System.Drawing.Color.FromArgb(71, 85, 105);
+            lblLand22.Name = "lblLand22";
+            lblLand22.Text = "Küste";
+            // 
+            // tsbOsicoast
+            // 
+            tsbOsicoast.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbOsicoast.Name = "tsbOsicoast";
+            tsbOsicoast.Size = new System.Drawing.Size(28, 28);
+            tsbOsicoast.Tag = "osicoast";
+            tsbOsicoast.Text = "OSI-Küste";
+            tsbOsicoast.ToolTipText = "OSI-Küste im markierten Bereich bauen (ohne Bereich: ganze Karte): Uferreihe −15 mit Randstücken, braune Meeresboden-Reihen auf −15 mit 44er-Wasser auf −5, letzte Reihe gestreckt zum Kartenwasser";
+            tsbOsicoast.Click += Item_Click;
+            // 
+            // tsbOsisettings
+            // 
+            tsbOsisettings.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbOsisettings.Name = "tsbOsisettings";
+            tsbOsisettings.Size = new System.Drawing.Size(28, 28);
+            tsbOsisettings.Tag = "osisettings";
+            tsbOsisettings.Text = "OSI-Einstellungen";
+            tsbOsisettings.ToolTipText = "OSI-Küste einstellen: Meeresboden-Z, Wasser-Z, Anzahl Reihen, Texturen je Reihe (hell → braun → dunkel), Uferreihe, Wasser-Statics";
+            tsbOsisettings.Click += Item_Click;
+            // 
+            // tsbWatertwins
+            // 
+            tsbWatertwins.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbWatertwins.Name = "tsbWatertwins";
+            tsbWatertwins.Size = new System.Drawing.Size(28, 28);
+            tsbWatertwins.Tag = "watertwins";
+            tsbWatertwins.Text = "Wasser-Kopien anlegen";
+            tsbWatertwins.ToolTipText = "Wasser-Kopien anlegen: durchsichtige Kopien aller Wasser-Statics 1797–17ac (Art + TileData mit Flag Translucent) – danach 'Grafiken speichern'. Die OSI-Küste setzt dann automatisch die durchsichtigen";
+            tsbWatertwins.Click += Item_Click;
+            // 
             // tsAuto
             // 
             tsAuto.Dock = System.Windows.Forms.DockStyle.Top;
@@ -778,7 +824,7 @@
             // 
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            ClientSize = new System.Drawing.Size(1180, 150);
+            ClientSize = new System.Drawing.Size(1280, 150);
             Controls.Add(statusStrip);
             Controls.Add(tsAuto);
             Controls.Add(tsLand);
@@ -854,6 +900,11 @@
         private System.Windows.Forms.ToolStripComboBox cmbStep;
         private System.Windows.Forms.ToolStripButton tsbStaticsmove;
         private System.Windows.Forms.ToolStripButton tsbRepeat;
+        private System.Windows.Forms.ToolStripSeparator sepLand21;
+        private System.Windows.Forms.ToolStripLabel lblLand22;
+        private System.Windows.Forms.ToolStripButton tsbOsicoast;
+        private System.Windows.Forms.ToolStripButton tsbOsisettings;
+        private System.Windows.Forms.ToolStripButton tsbWatertwins;
         private WfClickStrip tsAuto;
         private System.Windows.Forms.ToolStripLabel lblAuto0;
         private System.Windows.Forms.ToolStripButton tsbRemember;
