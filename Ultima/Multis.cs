@@ -87,6 +87,32 @@ namespace Ultima
             }
         }
 
+        /// <summary>
+        /// Fast check whether a multi exists, without reading and building it (only the index entry is looked at)
+        /// </summary>
+        public static bool Exists(int index)
+        {
+            if (index < 0 || index >= _components.Length)
+            {
+                return false;
+            }
+
+            MultiComponentList mcl = _components[index];
+            if (mcl != null)
+            {
+                return mcl != MultiComponentList.Empty;
+            }
+
+            try
+            {
+                return _fileIndex.Valid(index, out int length, out _, out _) && length > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         public static void Remove(int index)
         {
             _components[index] = MultiComponentList.Empty;
@@ -99,14 +125,14 @@ namespace Ultima
 
         public static MultiComponentList ImportFromFile(int index, string fileName, ImportType type)
         {
-            try
+            // a failed import must not delete the multi that is in this slot
+            MultiComponentList mcl = LoadFromFile(fileName, type);
+            if (mcl != MultiComponentList.Empty)
             {
-                return _components[index] = new MultiComponentList(fileName, type);
+                _components[index] = mcl;
             }
-            catch
-            {
-                return _components[index] = MultiComponentList.Empty;
-            }
+
+            return mcl;
         }
 
         public static MultiComponentList LoadFromFile(string fileName, ImportType type)

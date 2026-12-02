@@ -30,7 +30,7 @@ namespace UoFiddler.Controls.UserControls
     {
         //private readonly string _multiXmlFileName = Path.Combine(Options.AppDataPath, "Multilist.xml");
         private readonly string _multiXmlFileName = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Multilist.xml");
-        private readonly XmlDocument _xmlDocument;
+        private XmlDocument _xmlDocument;
         //private readonly XmlElement _xmlElementMultis;
         private XmlElement _xmlElementMultis; // Readonly removed
 
@@ -113,6 +113,162 @@ namespace UoFiddler.Controls.UserControls
         private Color _backgroundImageColor = Color.White; // Background color for exported images
         private bool _useTransparencyForPng = true; // Flag to indicate if transparency should be used for PNG exports
 
+        #region [ Names / tree ]
+        private sealed class MultiName
+        {
+            public string Name;
+            public int Type = 3;
+            public string ToolTip;
+        }
+
+        private Dictionary<int, MultiName> _names;
+
+        /// <summary>
+        /// Names and tooltips of Multilist.xml, read once (instead of two XPath searches per multi)
+        /// </summary>
+        private Dictionary<int, MultiName> Names
+        {
+            get
+            {
+                if (_names != null)
+                {
+                    return _names;
+                }
+
+                _names = new Dictionary<int, MultiName>();
+                if (_xmlElementMultis == null)
+                {
+                    return _names;
+                }
+
+                foreach (XmlNode n in _xmlElementMultis.ChildNodes)
+                {
+                    if (n is not XmlElement el || !int.TryParse(el.GetAttribute("id"), out int id))
+                    {
+                        continue;
+                    }
+
+                    if (!_names.TryGetValue(id, out MultiName entry))
+                    {
+                        _names[id] = entry = new MultiName();
+                    }
+
+                    if (el.Name == "Multi")
+                    {
+                        entry.Name = el.GetAttribute("name");
+                        if (int.TryParse(el.GetAttribute("type"), out int type))
+                        {
+                            entry.Type = type;
+                        }
+                    }
+                    else if (el.Name == "ToolTip")
+                    {
+                        entry.ToolTip = el.GetAttribute("text");
+                    }
+                }
+
+                return _names;
+            }
+        }
+
+        /// <summary>
+        /// Name of a multi from Multilist.xml (empty if none)
+        /// </summary>
+        public string GetMultiName(int id)
+        {
+            return Names.TryGetValue(id, out MultiName n) ? n.Name ?? string.Empty : string.Empty;
+        }
+
+        private string NodeText(int id)
+        {
+            return Names.TryGetValue(id, out MultiName n) && !string.IsNullOrEmpty(n.Name) ? $"{id,5} (0x{id:X}) {n.Name}" : $"{id,5} (0x{id:X})";
+        }
+
+        private string NodeToolTip(int id)
+        {
+            if (!Names.TryGetValue(id, out MultiName n))
+            {
+                return string.Empty;
+            }
+
+            return string.IsNullOrEmpty(n.ToolTip) ? n.Name ?? string.Empty : $"{n.Name}\r\n{n.ToolTip}";
+        }
+
+        private TreeNode NewNode(int id, MultiComponentList multi)
+        {
+            return new TreeNode(NodeText(id)) { Name = id.ToString(), Tag = multi, ToolTipText = NodeToolTip(id) };
+        }
+
+        /// <summary>
+        /// The multi of a tree node; read from multi.mul only when it is needed
+        /// </summary>
+        private static MultiComponentList MultiOf(TreeNode node)
+        {
+            if (node == null)
+            {
+                return MultiComponentList.Empty;
+            }
+
+            if (node.Tag is MultiComponentList m)
+            {
+                return m;
+            }
+
+            m = int.TryParse(node.Name, out int id) ? Multis.GetComponents(id) : MultiComponentList.Empty;
+            node.Tag = m;
+            return m;
+        }
+
+        /// <summary>
+        /// Builds the list fast: only the index of multi.mul is checked, the multis themselves are read when selected
+        /// </summary>
+        private void BuildTree()
+        {
+            TreeViewMulti.BeginUpdate();
+            try
+            {
+                TreeViewMulti.Nodes.Clear();
+                var cache = new List<TreeNode>();
+                for (int i = 0; i < Multis.MaximumMultiIndex; ++i)
+                {
+                    bool exists = Multis.Exists(i);
+                    if (!exists && !_showFreeSlots)
+                    {
+                        continue;
+                    }
+
+                    TreeNode node = NewNode(i, exists ? null : MultiComponentList.Empty);
+                    if (!exists)
+                    {
+                        node.ForeColor = Color.Red;
+                    }
+
+                    cache.Add(node);
+                }
+
+                TreeViewMulti.Nodes.AddRange(cache.ToArray());
+            }
+            finally
+            {
+                TreeViewMulti.EndUpdate();
+            }
+        }
+
+        private void SelectId(int id)
+        {
+            TreeNode node = id >= 0 ? FindNodeById(TreeViewMulti.Nodes, id) : null;
+            if (node != null)
+            {
+                TreeViewMulti.SelectedNode = node;
+                node.EnsureVisible();
+            }
+            else if (TreeViewMulti.Nodes.Count > 0)
+            {
+                TreeViewMulti.SelectedNode = TreeViewMulti.Nodes[0];
+            }
+        }
+        #endregion
+
         #region [ Reload ]
         /// <summary>
         /// ReLoads if loaded
@@ -141,58 +297,7 @@ namespace UoFiddler.Controls.UserControls
             Options.LoadedUltimaClass["Multis"] = true;
             Options.LoadedUltimaClass["Hues"] = true;
 
-            TreeViewMulti.BeginUpdate();
-            try
-            {
-                TreeViewMulti.Nodes.Clear();
-                var cache = new List<TreeNode>();
-                for (int i = 0; i < Multis.MaximumMultiIndex; ++i)
-                {
-                    MultiComponentList multi = Multis.GetComponents(i);
-                    if (multi == MultiComponentList.Empty)
-                    {
-                        continue;
-                    }
-
-                    TreeNode node;
-                    if (_xmlDocument == null)
-                    {
-                        node = new TreeNode(string.Format("{0,5} (0x{0:X})", i));
-                    }
-                    else
-                    {
-                        XmlNodeList xMultiNodeList = _xmlElementMultis.SelectNodes("/Multis/Multi[@id='" + i + "']");
-                        string j = "";
-
-                        foreach (XmlNode xMultiNode in xMultiNodeList)
-                        {
-                            j = xMultiNode.Attributes["name"].Value;
-                        }
-
-                        node = new TreeNode($"{i,5} (0x{i:X}) {j}");
-                        xMultiNodeList = _xmlElementMultis.SelectNodes("/Multis/ToolTip[@id='" + i + "']");
-                        foreach (XmlNode xMultiNode in xMultiNodeList)
-                        {
-                            node.ToolTipText = j + "\r\n" + xMultiNode.Attributes["text"].Value;
-                        }
-
-                        if (xMultiNodeList.Count == 0)
-                        {
-                            node.ToolTipText = j;
-                        }
-                    }
-
-                    node.Tag = multi;
-                    node.Name = i.ToString();
-                    cache.Add(node);
-                }
-
-                TreeViewMulti.Nodes.AddRange(cache.ToArray());
-            }
-            finally
-            {
-                TreeViewMulti.EndUpdate();
-            }
+            BuildTree();
 
             if (TreeViewMulti.Nodes.Count > 0)
             {
@@ -257,11 +362,7 @@ namespace UoFiddler.Controls.UserControls
                     continue;
                 }
 
-                TreeNode node = new TreeNode(string.Format("{0,5} (0x{0:X})", id))
-                {
-                    Tag = multi,
-                    Name = id.ToString()
-                };
+                TreeNode node = NewNode(id, multi);
                 TreeViewMulti.Nodes.Insert(i, node);
                 done = true;
                 break;
@@ -269,11 +370,7 @@ namespace UoFiddler.Controls.UserControls
 
             if (!done)
             {
-                TreeNode node = new TreeNode(string.Format("{0,5} (0x{0:X})", id))
-                {
-                    Tag = multi,
-                    Name = id.ToString()
-                };
+                TreeNode node = NewNode(id, multi);
                 TreeViewMulti.Nodes.Add(node);
             }
         }
@@ -309,7 +406,7 @@ namespace UoFiddler.Controls.UserControls
             }
 
             AfterSelect_Multi(this, null);
-            ControlEvents.FireMultiChangeEvent(this, index);
+            ControlEvents.FireMultiChangeEvent(this, id);
         }
         #endregion
 
@@ -318,7 +415,7 @@ namespace UoFiddler.Controls.UserControls
         {
             _hiddenComponentIndices.Clear();
 
-            MultiComponentList multi = (MultiComponentList)TreeViewMulti.SelectedNode.Tag;
+            MultiComponentList multi = MultiOf(TreeViewMulti.SelectedNode);
             if (multi == MultiComponentList.Empty)
             {
                 HeightChangeMulti.Maximum = 0;
@@ -355,7 +452,7 @@ namespace UoFiddler.Controls.UserControls
                 return;
             }
 
-            if ((MultiComponentList)TreeViewMulti.SelectedNode.Tag == MultiComponentList.Empty)
+            if (MultiOf(TreeViewMulti.SelectedNode) == MultiComponentList.Empty)
             {
                 e.Graphics.Clear(Color.White);
                 return;
@@ -364,7 +461,7 @@ namespace UoFiddler.Controls.UserControls
 
             var tiles = (_workingTiles != null && _componentToggleForm != null && _componentToggleForm.Visible)
                 ? _workingTiles
-                : ((MultiComponentList)TreeViewMulti.SelectedNode.Tag).SortedTiles.ToList();
+                : MultiOf(TreeViewMulti.SelectedNode).SortedTiles.ToList();
             
             Bitmap mMainPictureMulti = RenderMultiImage(tiles, h); // Render the multi image based on the selected tiles and height
 
@@ -481,7 +578,7 @@ namespace UoFiddler.Controls.UserControls
 
             int selectedMaxHeight = HeightChangeMulti.Maximum - HeightChangeMulti.Value;
 
-            using (Bitmap multiBitmap = ((MultiComponentList)TreeViewMulti.SelectedNode.Tag)?.GetImage(selectedMaxHeight))
+            using (Bitmap multiBitmap = MultiOf(TreeViewMulti.SelectedNode)?.GetImage(selectedMaxHeight))
             {
                 if (multiBitmap == null)
                 {
@@ -515,70 +612,9 @@ namespace UoFiddler.Controls.UserControls
         private void OnClickFreeSlots(object sender, EventArgs e)
         {
             _showFreeSlots = !_showFreeSlots;
-            TreeViewMulti.BeginUpdate();
-            TreeViewMulti.Nodes.Clear();
-
-            if (_showFreeSlots)
-            {
-                for (int i = 0; i < Multis.MaximumMultiIndex; ++i)
-                {
-                    MultiComponentList multi = Multis.GetComponents(i);
-                    TreeNode node;
-                    if (_xmlDocument == null)
-                    {
-                        node = new TreeNode($"{i,5} (0x{i:X})");
-                    }
-                    else
-                    {
-                        XmlNodeList xMultiNodeList = _xmlElementMultis.SelectNodes("/Multis/Multi[@id='" + i + "']");
-                        string j = "";
-                        foreach (XmlNode xMultiNode in xMultiNodeList)
-                        {
-                            j = xMultiNode.Attributes["name"].Value;
-                        }
-                        node = new TreeNode(string.Format("{0,5} (0x{0:X}) {1}", i, j));
-                    }
-                    node.Name = i.ToString();
-                    node.Tag = multi;
-                    if (multi == MultiComponentList.Empty)
-                    {
-                        node.ForeColor = Color.Red;
-                    }
-
-                    TreeViewMulti.Nodes.Add(node);
-                }
-            }
-            else
-            {
-                for (int i = 0; i < Multis.MaximumMultiIndex; ++i)
-                {
-                    MultiComponentList multi = Multis.GetComponents(i);
-                    if (multi == MultiComponentList.Empty)
-                    {
-                        continue;
-                    }
-
-                    TreeNode node;
-                    if (_xmlDocument == null)
-                    {
-                        node = new TreeNode($"{i,5} (0x{i:X})");
-                    }
-                    else
-                    {
-                        XmlNodeList xMultiNodeList = _xmlElementMultis.SelectNodes("/Multis/Multi[@id='" + i + "']");
-                        string j = "";
-                        foreach (XmlNode xMultiNode in xMultiNodeList)
-                        {
-                            j = xMultiNode.Attributes["name"].Value;
-                        }
-                        node = new TreeNode(string.Format("{0,5} (0x{0:X}) {1}", i, j));
-                    }
-                    node.Tag = multi;
-                    node.Name = i.ToString();
-                    TreeViewMulti.Nodes.Add(node);
-                }
-            }
-            TreeViewMulti.EndUpdate();
+            int selected = TreeViewMulti.SelectedNode != null ? int.Parse(TreeViewMulti.SelectedNode.Name) : -1;
+            BuildTree();
+            SelectId(selected);
         }
         #endregion
 
@@ -590,7 +626,7 @@ namespace UoFiddler.Controls.UserControls
                 return;
             }
 
-            MultiComponentList multi = (MultiComponentList)TreeViewMulti.SelectedNode.Tag;
+            MultiComponentList multi = MultiOf(TreeViewMulti.SelectedNode);
             if (multi == MultiComponentList.Empty)
             {
                 return;
@@ -614,7 +650,7 @@ namespace UoFiddler.Controls.UserControls
                 return;
             }
 
-            MultiComponentList multi = (MultiComponentList)TreeViewMulti.SelectedNode.Tag;
+            MultiComponentList multi = MultiOf(TreeViewMulti.SelectedNode);
             if (multi == MultiComponentList.Empty)
             {
                 return;
@@ -638,7 +674,7 @@ namespace UoFiddler.Controls.UserControls
                 return;
             }
 
-            MultiComponentList multi = (MultiComponentList)TreeViewMulti.SelectedNode.Tag;
+            MultiComponentList multi = MultiOf(TreeViewMulti.SelectedNode);
             if (multi == MultiComponentList.Empty)
             {
                 return;
@@ -672,7 +708,7 @@ namespace UoFiddler.Controls.UserControls
                 return;
             }
 
-            MultiComponentList multi = (MultiComponentList)TreeViewMulti.SelectedNode.Tag;
+            MultiComponentList multi = MultiOf(TreeViewMulti.SelectedNode);
             if (multi == MultiComponentList.Empty)
             {
                 return;
@@ -696,21 +732,16 @@ namespace UoFiddler.Controls.UserControls
         #region [ OnClickImport ]
         private void OnClickImport(object sender, EventArgs e)
         {
-            MultiComponentList multi = (MultiComponentList)TreeViewMulti.SelectedNode.Tag;
-            int id = int.Parse(TreeViewMulti.SelectedNode.Name);
-            if (multi != MultiComponentList.Empty)
+            if (TreeViewMulti.SelectedNode == null)
             {
-                DialogResult result = MessageBox.Show(string.Format("Are you sure to replace {0} (0x{0:X})", id),
-                    "Import", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
-                if (result != DialogResult.Yes)
-                {
-                    return;
-                }
+                return;
             }
 
-            using (var dialog = new MultiImportForm(id, ChangeMulti) { TopMost = true })
+            // the dialog shows the multi in the slot and the new one and asks before replacing
+            int id = int.Parse(TreeViewMulti.SelectedNode.Name);
+            using (var dialog = new MultiImportForm(id, ChangeMulti, GetMultiName(id), SetMultiName))
             {
-                dialog.ShowDialog();
+                dialog.ShowDialog(this);
             }
         }
         #endregion
@@ -768,7 +799,7 @@ namespace UoFiddler.Controls.UserControls
                     const int maximumMultiHeight = 127;
                     string fileName = Path.Combine(dialog.SelectedPath, $"Multi 0x{index:X4}.{fileExtension}");
 
-                    using (Bitmap multiBitmap = ((MultiComponentList)_refMarker.TreeViewMulti.Nodes[i].Tag)?.GetImage(maximumMultiHeight))
+                    using (Bitmap multiBitmap = MultiOf(_refMarker.TreeViewMulti.Nodes[i])?.GetImage(maximumMultiHeight))
                     {
                         if (multiBitmap != null)
                         {
@@ -803,7 +834,7 @@ namespace UoFiddler.Controls.UserControls
                         continue;
                     }
 
-                    MultiComponentList multi = (MultiComponentList)_refMarker.TreeViewMulti.Nodes[i].Tag;
+                    MultiComponentList multi = MultiOf(_refMarker.TreeViewMulti.Nodes[i]);
                     if (multi == MultiComponentList.Empty)
                     {
                         continue;
@@ -838,7 +869,7 @@ namespace UoFiddler.Controls.UserControls
                         continue;
                     }
 
-                    MultiComponentList multi = (MultiComponentList)_refMarker.TreeViewMulti.Nodes[i].Tag;
+                    MultiComponentList multi = MultiOf(_refMarker.TreeViewMulti.Nodes[i]);
                     if (multi == MultiComponentList.Empty)
                     {
                         continue;
@@ -873,7 +904,7 @@ namespace UoFiddler.Controls.UserControls
                         continue;
                     }
 
-                    MultiComponentList multi = (MultiComponentList)_refMarker.TreeViewMulti.Nodes[i].Tag;
+                    MultiComponentList multi = MultiOf(_refMarker.TreeViewMulti.Nodes[i]);
                     if (multi == MultiComponentList.Empty)
                     {
                         continue;
@@ -908,7 +939,7 @@ namespace UoFiddler.Controls.UserControls
                         continue;
                     }
 
-                    MultiComponentList multi = (MultiComponentList)_refMarker.TreeViewMulti.Nodes[i].Tag;
+                    MultiComponentList multi = MultiOf(_refMarker.TreeViewMulti.Nodes[i]);
                     if (multi == MultiComponentList.Empty)
                     {
                         continue;
@@ -943,7 +974,7 @@ namespace UoFiddler.Controls.UserControls
                         continue;
                     }
 
-                    MultiComponentList multi = (MultiComponentList)_refMarker.TreeViewMulti.Nodes[i].Tag;
+                    MultiComponentList multi = MultiOf(_refMarker.TreeViewMulti.Nodes[i]);
                     if (multi == MultiComponentList.Empty)
                     {
                         continue;
@@ -966,7 +997,7 @@ namespace UoFiddler.Controls.UserControls
                 return;
             }
 
-            MultiComponentList multi = (MultiComponentList)TreeViewMulti.SelectedNode.Tag;
+            MultiComponentList multi = MultiOf(TreeViewMulti.SelectedNode);
             if (multi == MultiComponentList.Empty)
             {
                 return;
@@ -990,7 +1021,7 @@ namespace UoFiddler.Controls.UserControls
                 return;
             }
 
-            MultiComponentList multi = (MultiComponentList)TreeViewMulti.SelectedNode.Tag;
+            MultiComponentList multi = MultiOf(TreeViewMulti.SelectedNode);
             if (multi == MultiComponentList.Empty)
             {
                 return;
@@ -1055,28 +1086,61 @@ namespace UoFiddler.Controls.UserControls
         #region  editToolStripMenuItem
         private void editToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            // Check whether a node is selected
             if (TreeViewMulti.SelectedNode == null)
             {
                 return;
             }
 
-            // Get the selected ID
-            int selectedID = int.Parse(TreeViewMulti.SelectedNode.Name);
+            RenameMulti(int.Parse(TreeViewMulti.SelectedNode.Name));
+        }
 
-            // Assigning a value to selectedMultiType
-            selectedMultiType = 0; // Set the value to 0
-
-            // Open the editing window for the selected Multi
-            EditMultiForm editForm = new EditMultiForm(selectedMultiName, selectedID, selectedMultiType);
-            if (editForm.ShowDialog() == DialogResult.OK)
+        /// <summary>
+        /// Name and type of a multi in Multilist.xml; the tree shows the new name at once
+        /// </summary>
+        public void RenameMulti(int id)
+        {
+            Names.TryGetValue(id, out MultiName entry);
+            using (var editForm = new EditMultiForm(entry?.Name ?? string.Empty, id, Math.Clamp(entry?.Type ?? 3, 0, 3)))
             {
-                // Save the changes in the Multilist.xml file
-                string newName = editForm.MultiName;
-                int newId = editForm.MultiID;
-                int newType = editForm.SelectedMultiType;
-                int idToFind = selectedID; // Use the selected ID as the ID to search
-                SaveChangesToXml(newName, newId, newType, idToFind);
+                if (editForm.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                SetMultiName(id, editForm.MultiName, editForm.SelectedMultiType);
+            }
+        }
+
+        /// <summary>
+        /// Writes name and type into Multilist.xml (next to UOFiddler.exe) and updates the tree
+        /// </summary>
+        public void SetMultiName(int id, string name, int type)
+        {
+            name = (name ?? string.Empty).Trim();
+            if (name.Length == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                SaveChangesToXml(name, id, type, id);
+                _xmlDocument ??= new XmlDocument();
+                _xmlDocument.Load(_multiXmlFileName);
+                _xmlElementMultis = _xmlDocument["Multis"];
+                _names = null;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Multilist.xml", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            TreeNode node = FindNodeById(TreeViewMulti.Nodes, id);
+            if (node != null)
+            {
+                node.Text = NodeText(id);
+                node.ToolTipText = NodeToolTip(id);
             }
         }
         #endregion
@@ -1086,14 +1150,21 @@ namespace UoFiddler.Controls.UserControls
         {
             // Load the XML file
             XmlDocument doc = new XmlDocument();
-            doc.Load("Multilist.xml");
+            if (File.Exists(_multiXmlFileName))
+            {
+                doc.Load(_multiXmlFileName);
+            }
+            else
+            {
+                doc.AppendChild(doc.CreateElement("Multis"));
+            }
 
             // Find the multi-element with the selected ID
             XmlNode multiNode = null;
             XmlNodeList multiNodes = doc.SelectNodes("/Multis/Multi");
             foreach (XmlNode node in multiNodes)
             {
-                if (node.Attributes["id"].Value == idToFind.ToString())
+                if (node.Attributes?["id"]?.Value == idToFind.ToString())
                 {
                     multiNode = node;
                     break;
@@ -1103,9 +1174,9 @@ namespace UoFiddler.Controls.UserControls
             if (multiNode != null)
             {
                 // If the multi-element exists, update the name, id and type attribute
-                multiNode.Attributes["name"].Value = newName;
-                multiNode.Attributes["id"].Value = newId.ToString();
-                multiNode.Attributes["type"].Value = newType.ToString();
+                ((XmlElement)multiNode).SetAttribute("name", newName);
+                ((XmlElement)multiNode).SetAttribute("id", newId.ToString());
+                ((XmlElement)multiNode).SetAttribute("type", newType.ToString());
             }
             else
             {
@@ -1129,7 +1200,7 @@ namespace UoFiddler.Controls.UserControls
                 XmlNode previousNode = null;
                 foreach (XmlNode node in multiNodes)
                 {
-                    if (int.Parse(node.Attributes["id"].Value) > newId)
+                    if (int.TryParse(node.Attributes?["id"]?.Value, out int nodeId) && nodeId > newId)
                     {
                         break;
                     }
@@ -1148,7 +1219,7 @@ namespace UoFiddler.Controls.UserControls
             }
 
             // Save the changes to the XML file
-            doc.Save("Multilist.xml");
+            doc.Save(_multiXmlFileName);
         }
         #endregion
 
@@ -1157,7 +1228,14 @@ namespace UoFiddler.Controls.UserControls
         {
             // Load the XML file
             XmlDocument doc = new XmlDocument();
-            doc.Load("Multilist.xml");
+            if (File.Exists(_multiXmlFileName))
+            {
+                doc.Load(_multiXmlFileName);
+            }
+            else
+            {
+                doc.AppendChild(doc.CreateElement("Multis"));
+            }
 
             // Create a new multi-element
             XmlElement multiElement = doc.CreateElement("Multi");
@@ -1195,7 +1273,7 @@ namespace UoFiddler.Controls.UserControls
             }
 
             // Save the changes to the XML file
-            doc.Save("Multilist.xml");
+            doc.Save(_multiXmlFileName);
         }
         #endregion
 
@@ -1212,8 +1290,10 @@ namespace UoFiddler.Controls.UserControls
             }
 
             // Reload the Multilist.xml file.
+            _xmlDocument ??= new XmlDocument();
             _xmlDocument.Load(_multiXmlFileName);
             _xmlElementMultis = _xmlDocument["Multis"];
+            _names = null;
 
             // Update the display.
             Reload();
@@ -1277,7 +1357,7 @@ namespace UoFiddler.Controls.UserControls
         {
             if (TreeViewMulti.SelectedNode != null)
             {
-                MultiComponentList selectedComponent = (MultiComponentList)TreeViewMulti.SelectedNode.Tag;
+                MultiComponentList selectedComponent = MultiOf(TreeViewMulti.SelectedNode);
                 if (selectedComponent != MultiComponentList.Empty)
                 {
                     Bitmap image = selectedComponent.GetImage(HeightChangeMulti.Maximum - HeightChangeMulti.Value);
@@ -1310,8 +1390,34 @@ namespace UoFiddler.Controls.UserControls
         // Event handler for the KeyUp event of ToolStripTextBoxSearch.
         private void ToolStripTextBoxSearch_KeyUp(object sender, KeyEventArgs e)
         {
-            // Retrieve text from the search and attempt to convert it into an ID.
-            if (int.TryParse(ToolStripTextBoxSearch.Text, out int searchId))
+            string text = ToolStripTextBoxSearch.Text.Trim();
+            if (text.Length == 0)
+            {
+                return;
+            }
+
+            // id (decimal or 0x hex) or a part of the name; Enter jumps to the next hit
+            int searchId;
+            bool isId = text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                ? int.TryParse(text.Substring(2), System.Globalization.NumberStyles.HexNumber, null, out searchId)
+                : int.TryParse(text, out searchId);
+            if (!isId)
+            {
+                int startAt = TreeViewMulti.SelectedNode != null ? TreeViewMulti.SelectedNode.Index + (e.KeyCode == Keys.Enter ? 1 : 0) : 0;
+                for (int k = 0; k < TreeViewMulti.Nodes.Count; ++k)
+                {
+                    TreeNode n = TreeViewMulti.Nodes[(startAt + k) % TreeViewMulti.Nodes.Count];
+                    if (n.Text.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        TreeViewMulti.SelectedNode = n;
+                        n.EnsureVisible();
+                        break;
+                    }
+                }
+
+                return;
+            }
+
             {
                 // Search for the ID in the TreeViewMulti.
                 TreeNode node = FindNodeById(TreeViewMulti.Nodes, searchId);
@@ -1424,7 +1530,7 @@ namespace UoFiddler.Controls.UserControls
                         continue;
                     }
 
-                    MultiComponentList multi = (MultiComponentList)_refMarker.TreeViewMulti.Nodes[i].Tag;
+                    MultiComponentList multi = MultiOf(_refMarker.TreeViewMulti.Nodes[i]);
                     if (multi == MultiComponentList.Empty)
                     {
                         continue;
@@ -2359,7 +2465,7 @@ namespace UoFiddler.Controls.UserControls
                 return;
             }
 
-            MultiComponentList multi = (MultiComponentList)TreeViewMulti.SelectedNode.Tag;
+            MultiComponentList multi = MultiOf(TreeViewMulti.SelectedNode);
             if (multi == MultiComponentList.Empty)
             {
                 return;
