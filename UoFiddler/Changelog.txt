@@ -1,7 +1,5 @@
 Version : 4.12.32 #XG1
 
-Version 4.12.32
-
 ## .NET 10, faster Multis tab, castle kit and "Build from template" in the MultiEditor, WorldForge
 
 ### Update to .NET 10
@@ -47,7 +45,7 @@ Version 4.12.32
 - Quick bar with symbols, even brushes, pipette, examples; lighting and textures in the CGI view like CentrED#; water see-through switch.
 - World recipe (islands, themes, mountains, rivers, towns, dungeons, sketch) and "My sets" (own stamps, templates and scatter sets placed by click).
 
-Version 4.12.31
+Version : 4.12.31 #XG1
 
 ## Extended mul formats (up to 16,777,216 entries), new "Extended" tab, land tile + texture studio
 
