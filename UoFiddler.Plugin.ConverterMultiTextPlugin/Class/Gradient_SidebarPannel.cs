@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.ComponentModel;
 //using System.Windows.Media;
 //using System.Windows.Controls;
 
@@ -13,7 +14,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class
 {
     public class Gradient_SidebarPannel : System.Windows.Forms.Panel
     {
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public System.Drawing.Color grandientTop { get; set; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public System.Drawing.Color grandientButton { get; set; }
 
         protected override void OnPaint(PaintEventArgs e)

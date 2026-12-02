@@ -3,15 +3,15 @@
 		<OutputType>WinExe</OutputType>
 		<ApplicationIcon>Resources\UOFiddlerIcon.ico</ApplicationIcon>
 		<StartupObject>UoFiddler.Program</StartupObject>
-		<TargetFramework>net8.0-windows7.0</TargetFramework>
+		<TargetFramework>net10.0-windows7.0</TargetFramework>
 		<UseWindowsForms>true</UseWindowsForms>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<AssemblyTitle>UoFiddler</AssemblyTitle>
 		<Product>UoFiddler</Product>
 		<Copyright>Copyright © 2023</Copyright>
-		<AssemblyVersion>4.12.31</AssemblyVersion>
-		<FileVersion>4.12.31</FileVersion>
-		<Version>4.12.31</Version>
+		<AssemblyVersion>4.12.32</AssemblyVersion>
+		<FileVersion>4.12.32</FileVersion>
+		<Version>4.12.32</Version>
 		<GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
 	</PropertyGroup>
 	<PropertyGroup>
@@ -185,13 +185,13 @@
 		</None>
 	</ItemGroup>
 	<ItemGroup>
-		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3800.47" />
+		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
 		<PackageReference Include="Octokit" Version="14.0.0" />
-		<PackageReference Include="Serilog" Version="4.3.1" />
+		<PackageReference Include="Serilog" Version="4.4.1" />
 		<PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
-		<PackageReference Include="System.Drawing.Common" Version="10.0.5" />
-		<PackageReference Include="System.Resources.Extensions" Version="10.0.5" />
-		<PackageReference Include="System.Text.Json" Version="10.0.5" />
+		<PackageReference Include="System.Drawing.Common" Version="11.0.0" />
+		<PackageReference Include="System.Resources.Extensions" Version="11.0.0" />
+		<PackageReference Include="System.Text.Json" Version="11.0.0" />
 	</ItemGroup>
 	<ItemGroup>
 	  <None Update="Changelog.txt">

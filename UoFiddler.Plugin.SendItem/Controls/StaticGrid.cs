@@ -16,6 +16,7 @@ using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
 using Ultima;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.SendItem.Forms
 {
@@ -44,6 +45,7 @@ namespace UoFiddler.Plugin.SendItem.Forms
         /// <summary>
         /// Returns the display name of a static (for tooltips).
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<int, string> NameProvider { get; set; }
 
         public StaticGrid()
@@ -58,6 +60,7 @@ namespace UoFiddler.Plugin.SendItem.Forms
             Controls.Add(_scroll);
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int TileSize
         {
             get => _tileSize;
@@ -70,6 +73,7 @@ namespace UoFiddler.Plugin.SendItem.Forms
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowIds { get; set; } = true;
 
         public IReadOnlyList<int> Items => _ids;

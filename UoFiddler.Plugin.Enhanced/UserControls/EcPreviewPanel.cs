@@ -13,6 +13,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using UoFiddler.Plugin.Enhanced.Classes;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.Enhanced.UserControls
 {
@@ -52,6 +53,7 @@ namespace UoFiddler.Plugin.Enhanced.UserControls
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public float Zoom
         {
             get => _zoom;

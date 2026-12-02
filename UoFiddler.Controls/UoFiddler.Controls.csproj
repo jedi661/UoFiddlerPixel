@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<AssemblyName>Controls</AssemblyName>
-		<TargetFramework>net8.0-windows7.0</TargetFramework>
+		<TargetFramework>net10.0-windows7.0</TargetFramework>
 		<UseWindowsForms>true</UseWindowsForms>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<AssemblyTitle>Controls</AssemblyTitle>
@@ -599,12 +599,12 @@
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="AnimatedGif" Version="1.0.5" />
-		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3800.47" />
-		<PackageReference Include="Serilog" Version="4.3.1" />
+		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+		<PackageReference Include="Serilog" Version="4.4.1" />
 		<PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
-		<PackageReference Include="System.Drawing.Common" Version="10.0.5" />
-		<PackageReference Include="System.Resources.Extensions" Version="10.0.5" />
-		<PackageReference Include="System.Text.Json" Version="10.0.5" />
+		<PackageReference Include="System.Drawing.Common" Version="11.0.0" />
+		<PackageReference Include="System.Resources.Extensions" Version="11.0.0" />
+		<PackageReference Include="System.Text.Json" Version="11.0.0" />
 	</ItemGroup>
 	<ItemGroup>
 	  <None Update="Properties\Settings.settings">

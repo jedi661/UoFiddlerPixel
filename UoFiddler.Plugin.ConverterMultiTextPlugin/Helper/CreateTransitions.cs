@@ -39,6 +39,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Helper
         private Transition.Transition _iTransition;
         private TransitionTable _iTransitionTable;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public ClsTerrain Selected_Terrain_A
         {
             get
@@ -51,6 +52,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Helper
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public ClsTerrain Selected_Terrain_B
         {
             get
@@ -63,6 +65,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Helper
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public ClsTerrain Selected_Terrain_C
         {
             get

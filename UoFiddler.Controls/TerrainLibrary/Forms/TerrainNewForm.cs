@@ -14,6 +14,7 @@ using System.IO;
 using System.Windows.Forms;
 using UoFiddler.Controls.ArtLibrary.Core;
 using UoFiddler.Controls.TerrainLibrary.Core;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.TerrainLibrary.Forms
 {
@@ -35,6 +36,7 @@ namespace UoFiddler.Controls.TerrainLibrary.Forms
         }
 
         /// <summary>File name of the new library (without extension).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string LibraryName
         {
             get => textBoxName.Text.Trim();
@@ -42,6 +44,7 @@ namespace UoFiddler.Controls.TerrainLibrary.Forms
         }
 
         /// <summary>Target folder.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string LibraryDirectory
         {
             get => textBoxDirectory.Text.Trim();
@@ -49,6 +52,7 @@ namespace UoFiddler.Controls.TerrainLibrary.Forms
         }
 
         /// <summary>Number of ids.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int Capacity
         {
             get => (int)numericUpDownCapacity.Value;

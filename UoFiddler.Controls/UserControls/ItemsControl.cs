@@ -232,6 +232,7 @@ namespace UoFiddler.Controls.UserControls
         private int _selectedGraphicId = -1;
 
         #region [ SelectedGraphicId ]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int SelectedGraphicId
         {
             get => _selectedGraphicId;
@@ -3084,6 +3085,7 @@ namespace UoFiddler.Controls.UserControls
         #region [ class PixelBox ]
         public class PixelBox : Control
         {
+            [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
             public Bitmap Image { get; set; }
             public event Action<int, int> PixelSelected;
 

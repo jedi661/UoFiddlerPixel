@@ -15,6 +15,7 @@ using System.Linq;
 using System.Windows.Forms;
 using UoFiddler.Controls.MapViewer.Build;
 using UoFiddler.Controls.MapViewer.Editor.Tools;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.MapViewer.Editor
 {
@@ -39,20 +40,31 @@ namespace UoFiddler.Controls.MapViewer.Editor
         }
 
         /// <summary>the edited pattern (null = show <see cref="RandomTiles"/> as example)</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public BrushPattern Pattern { get; set; }
 
         /// <summary>textures of a random brush (only shown, an example of the distribution)</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public IReadOnlyList<ushort> RandomTiles { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int BrushSize { get; set; } = 3;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public BrushShape Shape { get; set; } = BrushShape.Square;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowNumbers { get; set; } = true;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowIds { get; set; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool MoveMode { get; set; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ReadOnly { get; set; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int MaxCellSize { get; set; } = 64;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<IReadOnlyList<ushort>> Selection { get; set; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<ushort, Bitmap> Image { get; set; }
 
         public event EventHandler PatternChanged;

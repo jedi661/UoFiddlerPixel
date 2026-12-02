@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 {
@@ -36,6 +37,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         private Point _selStart;
 
         /// <summary>Marked rectangle in map tiles (Strg + drag), empty = none.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Rectangle Selection { get; set; }
 
         /// <summary>The marked rectangle changed (Strg + drag finished).</summary>
@@ -47,12 +49,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             BackColor = Color.FromArgb(24, 24, 28);
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public List<WfFeature> Features { get; set; } = new List<WfFeature>();
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public WfFeature Selected { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowFeatures { get; set; } = true;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowGrid { get; set; }
 
         /// <summary>A feature was selected by a click (null = none).</summary>
@@ -68,6 +74,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public event Action<Point, Point> MapContextRequested;
 
         /// <summary>Place mode: every left click calls this with the map position (right click / Esc ends it).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Action<Point> Placing { get; set; }
 
         /// <summary>The place mode was ended (right click / Esc).</summary>

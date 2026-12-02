@@ -153,14 +153,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         public event EventHandler<MapClickEventArgs> ContextRequested;
 
         /// <summary>Mouse button (plus <see cref="JumpModifiers"/>) that jumps the live CGI to the clicked cell; None = off.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public MouseButtons JumpButton { get; set; } = MouseButtons.None;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Keys JumpModifiers { get; set; } = Keys.None;
 
         /// <summary>The jump button was clicked on the map.</summary>
         public event EventHandler<MapClickEventArgs> JumpClicked;
 
         /// <summary>The next click on the map only reports its button (to assign the jump button) and does nothing else.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool CaptureNextButton { get; set; }
 
         public event EventHandler<MapClickEventArgs> ButtonCaptured;
@@ -254,7 +257,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         public bool ShapeFilled { get; set; } = true;
 
         /// <summary>Slope line: colour of a cell at 0..1 along the line from a to b (x, y, current, chosen, t, a, b). Null = chosen colour.</summary>
-        [System.ComponentModel.Browsable(false), System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        [System.ComponentModel.Browsable(false), System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Visible)]
         public Func<int, int, ushort, ushort, double, Point, Point, ushort> SlopeColour { get; set; }
 
         /// <summary>Settings of the natural course.</summary>
@@ -266,7 +269,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         public bool CourseWithPattern { get; set; }
 
         /// <summary>Colours of the course: core (−1 = colour 1), edge and outer edge (−1 = none) with their widths per side.</summary>
-        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public (int core, int edge, int edgeWidth, int edge2, int edge2Width)? CourseColours { get; set; }
 
         /// <summary>Tool "Dungeon": the rectangle was dragged – the form builds the dungeon.</summary>
@@ -529,7 +532,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         [Category("Dragon"), DefaultValue(8)]
         public int SprayDensity { get; set; } = 8;
 
-        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public double Zoom => _zoom;
 
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

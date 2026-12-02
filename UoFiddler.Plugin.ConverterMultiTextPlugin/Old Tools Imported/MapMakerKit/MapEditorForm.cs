@@ -17,6 +17,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.MapMakerKit
 {
@@ -71,6 +72,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.MapMakerKit
         /// False when the map is shared with the Map Maker: the editor then does not ask on close,
         /// the Map Maker keeps the (unsaved) changes.
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ConfirmOnClose { get; set; } = true;
 
         /// <summary>Raised after the map was saved or replaced (the Map Maker refreshes its preview).</summary>

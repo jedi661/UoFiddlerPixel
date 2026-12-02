@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Windows.Forms;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.AltitudeTool
 {
@@ -38,6 +39,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.AltitudeTool
         public event EventHandler<Rectangle> BrushEnded;
         public event EventHandler<int> ZPicked;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public HeightMap Map
         {
             get => _map;
@@ -51,15 +53,24 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.AltitudeTool
         }
 
         /// <summary>Unchanged map – changed tiles are tinted when <see cref="ShowChanges"/> is on.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public HeightMap Original { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowChanges { get; set; } = true;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public HeightColorMode ColorMode { get; set; } = HeightColorMode.TerrainShade;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int Contour { get; set; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowGrid { get; set; } = true;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public HeightTool Tool { get; set; } = HeightTool.Select;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int BrushRadius { get; set; } = 6;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int BrushStrength { get; set; } = 2;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int FlattenZ { get; set; }
 
         public float ScaleFactor => _scale;
@@ -67,6 +78,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.AltitudeTool
         public Point HoverPoint => _hover;
 
         /// <summary>Selected tiles (empty = none).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Rectangle Selection
         {
             get => _selection;

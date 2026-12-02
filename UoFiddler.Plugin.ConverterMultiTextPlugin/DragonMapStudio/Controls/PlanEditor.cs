@@ -40,6 +40,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         }
 
         /// <summary>Brush size in cells (1–3).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int BrushSize { get; set; } = 1;
 
         /// <summary>The plan was changed by hand.</summary>

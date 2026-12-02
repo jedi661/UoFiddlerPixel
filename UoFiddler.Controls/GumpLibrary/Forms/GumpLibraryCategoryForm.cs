@@ -15,6 +15,7 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using UoFiddler.Controls.GumpLibrary.Metadata;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.GumpLibrary.Forms
 {
@@ -43,6 +44,7 @@ namespace UoFiddler.Controls.GumpLibrary.Forms
         public bool Changed { get; private set; }
 
         /// <summary>Opens the tags tab first.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool StartWithTags
         {
             set => tabControl.SelectedTab = value ? tabPageTags : tabPageCategories;

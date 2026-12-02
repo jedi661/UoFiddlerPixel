@@ -494,7 +494,9 @@ namespace UoFiddler.Controls.Forms
         // =========================================================================
 
         #region TextBoxID / TextBoxBody
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string TextBoxID { set { textBoxID.Text = value; } }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string TextBoxBody { set { textBoxBody.Text = value; } }
         #endregion
 

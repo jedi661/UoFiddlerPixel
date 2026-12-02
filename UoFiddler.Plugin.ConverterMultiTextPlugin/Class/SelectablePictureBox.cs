@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using System.Drawing;
 using System.IO;
 using UoFiddler.Controls.Forms;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class
 {
@@ -767,18 +768,21 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class
         #endregion
 
         #region Puplic for clases
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Bitmap[] DrawingBitmaps
         {
             get { return drawingBitmaps; }
             set { drawingBitmaps = value; }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int CurrentIndex
         {
             get { return currentIndex; }
             set { currentIndex = value; }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Bitmap OriginalImage
         {
             get { return originalImage; }

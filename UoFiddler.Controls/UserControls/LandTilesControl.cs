@@ -24,6 +24,7 @@ using UoFiddler.Controls.Classes;
 using UoFiddler.Controls.Forms;
 using UoFiddler.Controls.Helpers;
 using static UoFiddler.Controls.UserControls.LandTilesControl;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.UserControls
 {
@@ -223,6 +224,7 @@ namespace UoFiddler.Controls.UserControls
             LandTilesTileView.Invalidate();
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int SelectedGraphicId
         {
             get => _selectedGraphicId;
@@ -1767,6 +1769,7 @@ namespace UoFiddler.Controls.UserControls
         public class PixelBox : Control
         {
             // Image is a public property of type Bitmap. It represents the image to be processed.
+            [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
             public Bitmap Image { get; set; }
             // PixelSelected is an event that fires when a pixel is selected. It takes the x and y coordinates of the selected pixel as parameters.
             public event Action<int, int> PixelSelected;

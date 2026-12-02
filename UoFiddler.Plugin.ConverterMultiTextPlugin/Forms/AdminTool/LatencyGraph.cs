@@ -16,6 +16,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Forms
 {
@@ -26,6 +27,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Forms
     {
         private readonly List<long?> _samples = new();
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int MaxSamples { get; set; } = 120;
 
         public LatencyGraph()

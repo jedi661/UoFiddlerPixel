@@ -227,6 +227,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         }
 
         /// <summary>Folder of the stamps (shown in the info line).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public string Folder { get; set; } = string.Empty;
 
         /// <summary>Picture of a stamp (set by the form: colours of the colour table, statics as dots).</summary>
@@ -237,6 +238,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
 
         public ColorStamp Selected => _list.SelectedItems.Count > 0 ? _list.SelectedItems[0].Tag as ColorStamp : null;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool Undocked
         {
             set => _dock.Text = value ? "⇥" : "⧉";

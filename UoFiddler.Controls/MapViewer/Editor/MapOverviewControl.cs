@@ -12,6 +12,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using Ultima;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.MapViewer.Editor
 {
@@ -71,6 +72,7 @@ namespace UoFiddler.Controls.MapViewer.Editor
         }
 
         /// <summary>The shown map (null = empty)</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Map Map
         {
             get => _map;
@@ -85,17 +87,22 @@ namespace UoFiddler.Controls.MapViewer.Editor
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowStatics { get; set; } = true;
 
         /// <summary>Left mouse drag marks an area</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool SelectMode { get; set; } = true;
 
         /// <summary>Marked area (map coordinates)</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Rectangle? Selection { get; set; }
 
         /// <summary>A second area, e.g. the loaded working area or the paste position</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Rectangle? Highlight { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color HighlightColor { get; set; } = Color.Cyan;
 
         public float Zoom => _zoom;

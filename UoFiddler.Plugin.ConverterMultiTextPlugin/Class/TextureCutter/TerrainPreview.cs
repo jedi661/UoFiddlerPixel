@@ -9,6 +9,7 @@ using System.Windows.Forms;
 using Ultima;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.Class.AnimEdit;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.Class.GraphicCutter;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.TextureCutter
 {
@@ -394,6 +395,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.TextureCutter
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Bitmap Image
         {
             get => _image;
@@ -405,6 +407,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.TextureCutter
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int Zoom
         {
             get => _zoom;

@@ -1,6 +1,51 @@
-Version : 4.12.31 #XG1
+Version : 4.12.32 #XG1
 
-Version 4.12.31
+## .NET 10, faster Multis tab, castle kit and "Build from template" in the MultiEditor, WorldForge
+
+### Update to .NET 10
+- All 14 projects and both GitHub build workflows now target **.NET 10** (LTS, supported until November 2028). .NET 8 support ended in November 2026.
+- Requires the **.NET 10 Desktop Runtime** to run and the .NET 10 SDK (Visual Studio 2026 or a current Visual Studio 2022) to build.
+- NuGet packages updated to their current versions.
+- WinForms analyzer WFO1000: every public property of the own controls and forms now states how the designer stores it
+  (`[DesignerSerializationVisibility]`). Settings (numbers, texts, colours, sizes, switches, enums) and everything set in a `.Designer.cs`
+  stay `Visible` – the designer works as before. Runtime data (images, maps, lists, callbacks) and dialog results are `Hidden`.
+  `.editorconfig`: WFO1000 is a warning, so a new property without the attribute is shown but does not stop the build.
+
+### Multis tab
+- **Loading is much faster:** the list only reads the index of multi.mul; a multi is read when it is selected or exported.
+  The names of Multilist.xml are read once instead of two XPath searches per multi.
+- **Large multis (20,000+ parts) display quickly:** the picture is only rendered again when parts, height or hidden parts change
+  (before every repaint rendered all parts and the old picture was never freed). The scaled view is kept as well.
+  The component list is filled only when its tab is opened, in one go, and its lines are kept instead of splitting the text on every mouse move.
+- **New import dialog:** format detected from extension and content (TXT, UOA, UOA binary, WSC, CSV, UOX3, XML) or chosen by hand;
+  tolerant reading (blank lines, comments, tabs, missing flag column); ids without 0x as hex, decimal or automatic;
+  read in the background; small preview of the multi in the slot and of the new one with size, height and warnings;
+  name and type for Multilist.xml set together with the import; drag & drop.
+- Search finds decimal ids, 0x ids and parts of the name (Enter jumps to the next hit).
+- Fixes: a failed import deleted the multi in the slot; the multi change event got the list position instead of the id;
+  rename started with an empty name, reset the type to 0 and wrote Multilist.xml into the working folder; empty multis no longer crash.
+
+### MultiEditor – castle kit ("Burg-Baukasten")
+- Own window with preview (art view, ground plan, cut at a height, parts tinted by role):
+  curtain wall with wall walk and battlements, corner and wall towers, gatehouse with passage and entrance steps, keep with storeys,
+  stairs, flat roof with battlements or gable roof, stairs up to the wall walk.
+- Styles learned from multis (current multi, file, multi.mul id) or edited part by part; built in: the classic castles 0x4C / 0x54 and the fortress 0xAE
+  (mixed cobble floor, window pairs, buttresses, battlement ring inside the roof with corner posts, slate roofs in both directions).
+- Towers / gate and keep can use other styles than the curtain wall; "Mix…" makes a new style from two.
+- Result as new multi, inserted into the current multi or saved as TXT.
+
+### MultiEditor – "Build from template" ("Nach Vorlage bauen")
+- Learns any multi as a template and builds new ones after its pattern: sections that repeat along X / Y are repeated or dropped
+  (copies only carry what repeats, alternating parts keep alternating), mixed floors are mixed anew, turn by 90°,
+  layout of one template with the parts of another, learn a castle style from a template.
+
+### Dragon Map Studio / WorldForge
+- Coasts rebuilt after the UO-Caeri logic in Dragon and WorldForge (relative heights, style files in `DragonData/Kuesten`), coast check and self test.
+- Ring profiles (coast wedge, rings around mountains, old OSI coasts in drawn regions).
+- Quick bar with symbols, even brushes, pipette, examples; lighting and textures in the CGI view like CentrED#; water see-through switch.
+- World recipe (islands, themes, mountains, rivers, towns, dungeons, sketch) and "My sets" (own stamps, templates and scatter sets placed by click).
+
+Version : 4.12.31 #XG1
 
 ## Extended mul formats (up to 16,777,216 entries), new "Extended" tab, land tile + texture studio
 

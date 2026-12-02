@@ -17,6 +17,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using Ultima;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.MapViewer.Editor
 {
@@ -95,6 +96,7 @@ namespace UoFiddler.Controls.MapViewer.Editor
         }
 
         /// <summary>size of one cell in pixels (image + id)</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int CellSize
         {
             get => _cellSize;
