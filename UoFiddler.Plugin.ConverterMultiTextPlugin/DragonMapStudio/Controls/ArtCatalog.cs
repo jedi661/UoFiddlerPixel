@@ -14,6 +14,7 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
 {
@@ -112,6 +113,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         /// <summary>A piece was clicked (or double clicked).</summary>
         public event EventHandler<ArtPickedEventArgs> Picked;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public ArtKind Kind
         {
             get => (ArtKind)Math.Max(0, _kind.SelectedIndex);

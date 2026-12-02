@@ -239,8 +239,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.AnimEdit
             set { image = value; Invalidate(); }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int Zoom { get; set; } = 1;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowMirrored { get; set; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool Checker { get; set; } = true;
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

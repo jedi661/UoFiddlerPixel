@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.Class.GraphicCutter;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.Transitions
 {
@@ -18,13 +19,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.Transitions
         }
 
         /// <summary>Image of a slot (not disposed by the grid).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<int, Image> ImageProvider { get; set; }
 
         /// <summary>Draw the images checkered (for diamonds with transparent corners).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool Checker { get; set; }
 
         public event EventHandler SelectedChanged;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int Selected
         {
             get => _selected;

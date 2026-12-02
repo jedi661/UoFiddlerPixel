@@ -57,17 +57,21 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             Height = HeaderHeight + bodyHeight;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public string Title { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color Accent { get; set; }
 
         /// <summary>Small picture left of the title (e.g. land art), optional.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Image Icon { get; set; }
 
         public Panel Body { get; }
 
         public event EventHandler CollapsedChanged;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int BodyHeight
         {
             get => _bodyHeight;
@@ -81,6 +85,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool Collapsed
         {
             get => _collapsed;

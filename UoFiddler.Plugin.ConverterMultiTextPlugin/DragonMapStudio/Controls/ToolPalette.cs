@@ -67,6 +67,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             Font = new Font("Segoe UI", 7.5f, FontStyle.Bold);
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public string Title { get; set; }
 
         /// <summary>Translation of the (German) names and help texts at the moment they are shown.</summary>
@@ -75,6 +76,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         private static string Tr(string t) => string.IsNullOrEmpty(t) ? t : Translate(t);
 
         /// <summary>True while the palette sits in its own window (the ⧉ button then docks it back).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool Floating { get; set; }
 
         /// <summary>⧉ clicked: undock into a window, or dock back when floating.</summary>
@@ -293,8 +295,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         }
 
         /// <summary>Tool tip of ⧉ (set by the form, translated).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public string UndockText { get; set; } = "Werkzeuge in einem eigenen Fenster (abdocken)";
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public string DockBackText { get; set; } = "Wieder links andocken";
 
         protected override void OnMouseLeave(EventArgs e)

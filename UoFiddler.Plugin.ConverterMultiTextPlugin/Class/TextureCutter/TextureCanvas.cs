@@ -5,6 +5,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Windows.Forms;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.Class.GraphicCutter;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.TextureCutter
 {
@@ -127,6 +128,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.TextureCutter
 
         #region Properties
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Bitmap Image
         {
             get => _image;
@@ -138,6 +140,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.TextureCutter
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int Zoom
         {
             get => _zoom;
@@ -149,31 +152,44 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.TextureCutter
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowGrid { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Size GridSize { get; set; } = new Size(64, 64);
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Point GridOffset { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color GridColor { get; set; } = Color.Red;
 
         /// <summary>Shows the image 3 × 3 times to check whether it repeats without seams. Painting is off then.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool TiledView { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public CanvasTool Tool { get; set; } = CanvasTool.Select;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public CanvasSelection SelectionShape { get; set; } = CanvasSelection.Rectangle;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color PrimaryColor { get; set; } = Color.Black;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color SecondaryColor { get; set; } = Color.White;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int BrushSize { get; set; } = 1;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool MirrorDraw { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool EraseToWhite { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int FillTolerance { get; set; }
 
         /// <summary>Selection in image pixels (rectangle / ellipse).</summary>
@@ -186,12 +202,15 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.TextureCutter
         public List<CanvasLayer> Layers { get; } = new List<CanvasLayer>();
 
         /// <summary>The layer the move tool and the arrow keys work on.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public CanvasLayer ActiveLayer { get; set; }
 
         /// <summary>Pattern for the pattern brush (owned by the owner).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Bitmap Pattern { get; set; }
 
         /// <summary>Pencil, line, rectangle and fill paint with the pattern instead of a color.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool UsePattern { get; set; }
 
         public bool HasSelection =>
@@ -234,16 +253,21 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.TextureCutter
         private bool _maskEditing;
 
         /// <summary>Marked pixels (width × height), owned by the owner. Null = no mask.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool[] Mask { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowMask { get; set; } = true;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color MaskColor { get; set; } = Color.FromArgb(120, 255, 0, 0);
 
         /// <summary>Mask brush round (true) or square.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool RoundBrush { get; set; } = true;
 
         /// <summary>Shape of the stamp tool (true = marked), centered on the mouse.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool[,] StampShape { get; set; }
 
         /// <summary>Call after the owner changed the mask.</summary>

@@ -15,18 +15,22 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
 {
     public partial class IsoMapView
     {
         /// <summary>Z per stroke of the even brushes.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int EvenStep { get; set; } = 1;
 
         /// <summary>Plants and decoration go up / down with the land (water statics always stay).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool EvenMoveStatics { get; set; } = true;
 
         /// <summary>Holding the mouse still repeats the step (every 0.45 s).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool EvenRepeat { get; set; } = true;
 
         private Timer _evenTimer;

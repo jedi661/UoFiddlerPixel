@@ -79,6 +79,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Forms
         }
 
         #region SelectedGraphicId
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int SelectedGraphicId
         {
             get => _selectedGraphicId;

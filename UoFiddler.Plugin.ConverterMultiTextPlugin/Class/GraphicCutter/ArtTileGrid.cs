@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.GraphicCutter
 {
@@ -27,20 +28,25 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.GraphicCutter
             _scroll.ValueChanged += (s, e) => Invalidate();
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Size CellSize { get; set; } = new Size(66, 80);
 
         /// <summary>Image of an item. The grid never disposes it.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<int, Image> ImageProvider { get; set; }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<int, string> LabelProvider { get; set; }
 
         /// <summary>Items drawn with a red label (e.g. free art ids).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<int, bool> IsMarked { get; set; }
 
         public event EventHandler SelectionChanged;
 
         public event EventHandler ItemActivated;
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public IReadOnlyList<int> Items
         {
             get => _items;
@@ -54,6 +60,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.GraphicCutter
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int SelectedIndex
         {
             get => _selectedIndex;

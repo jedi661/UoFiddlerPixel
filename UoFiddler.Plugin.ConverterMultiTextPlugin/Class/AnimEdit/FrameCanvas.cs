@@ -173,6 +173,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.Class.AnimEdit
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         internal CanvasBackground BackgroundMode { get; set; } = CanvasBackground.Checker;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color BackgroundSolid { get; set; } = Color.FromArgb(40, 40, 40);
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]

@@ -32,6 +32,7 @@ namespace CustomControls
         [Browsable(true)]
         [Category("Appearance")]
         [Description("Sets the border color of the round button.")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color BorderColor
         {
             get { return _borderColor; }
@@ -59,6 +60,7 @@ namespace CustomControls
         [Browsable(true)]
         [Category("Appearance")]
         [Description("Sets the image of the round button.")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Image ButtonImage
         {
             get { return _buttonImage; }
@@ -68,6 +70,7 @@ namespace CustomControls
         [Browsable(true)]
         [Category("Appearance")]
         [Description("Sets the thickness of the border.")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int BorderThickness
         {
             get { return borderThickness; }
@@ -77,6 +80,7 @@ namespace CustomControls
         [Browsable(true)]
         [Category("Appearance")]
         [Description("Sets the layout of the button image.")]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public ImageLayout ImageLayout
         {
             get { return imageLayout; }
