@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -207,64 +208,54 @@ namespace Ultima
             {
                 case Multis.ImportType.TXT:
                     {
-                        itemCount = 0;
-                        using (var ip = new StreamReader(fileName))
+                        // tolerant: blank lines and comments (#, //) are skipped, any whitespace / , / ; separates,
+                        // the flag column is optional (default 1); ids are hex as in the export (with or without 0x)
+                        var entries = new List<MultiTileEntry>();
+                        foreach (string raw in File.ReadLines(fileName))
                         {
-                            while (ip.ReadLine() != null)
+                            string line = raw.Trim();
+                            if (line.Length == 0 || line.StartsWith("#") || line.StartsWith("//"))
                             {
-                                itemCount++;
+                                continue;
                             }
+
+                            string[] split = line.Split(new[] { ' ', '\t', ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
+                            if (split.Length < 4)
+                            {
+                                continue;
+                            }
+
+                            string tmp = split[0];
+                            if (tmp.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+                            {
+                                tmp = tmp.Substring(2);
+                            }
+
+                            if (!ushort.TryParse(tmp, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out ushort id) ||
+                                !short.TryParse(split[1], out short x) || !short.TryParse(split[2], out short y) || !short.TryParse(split[3], out short z))
+                            {
+                                continue;
+                            }
+
+                            int flags = 1;
+                            if (split.Length > 4 && !int.TryParse(split[4], out flags))
+                            {
+                                flags = 1;
+                            }
+
+                            entries.Add(new MultiTileEntry { ItemId = id, OffsetX = x, OffsetY = y, OffsetZ = z, Flags = flags, Unk1 = 0 });
                         }
-                        SortedTiles = new MultiTileEntry[itemCount];
-                        itemCount = 0;
-                        _min.X = 10000;
-                        _min.Y = 10000;
-                        using (var ip = new StreamReader(fileName))
+
+                        SortedTiles = entries.ToArray();
+                        if (SortedTiles.Length > 0)
                         {
-                            while (ip.ReadLine() is { } line)
-                            {
-                                string[] split = line.Split(' ');
-
-                                string tmp = split[0];
-                                tmp = tmp.Replace("0x", "");
-
-                                SortedTiles[itemCount].ItemId = ushort.Parse(tmp, System.Globalization.NumberStyles.HexNumber);
-                                SortedTiles[itemCount].OffsetX = Convert.ToInt16(split[1]);
-                                SortedTiles[itemCount].OffsetY = Convert.ToInt16(split[2]);
-                                SortedTiles[itemCount].OffsetZ = Convert.ToInt16(split[3]);
-                                SortedTiles[itemCount].Flags = Convert.ToInt32(split[4]);
-                                SortedTiles[itemCount].Unk1 = 0;
-
-                                MultiTileEntry e = SortedTiles[itemCount];
-
-                                if (e.OffsetX < _min.X)
-                                {
-                                    _min.X = e.OffsetX;
-                                }
-
-                                if (e.OffsetY < _min.Y)
-                                {
-                                    _min.Y = e.OffsetY;
-                                }
-
-                                if (e.OffsetX > _max.X)
-                                {
-                                    _max.X = e.OffsetX;
-                                }
-
-                                if (e.OffsetY > _max.Y)
-                                {
-                                    _max.Y = e.OffsetY;
-                                }
-
-                                if (e.OffsetZ > MaxHeight)
-                                {
-                                    MaxHeight = e.OffsetZ;
-                                }
-
-                                itemCount++;
-                            }
+                            _min.X = SortedTiles.Min(e => (int)e.OffsetX);
+                            _min.Y = SortedTiles.Min(e => (int)e.OffsetY);
+                            _max.X = SortedTiles.Max(e => (int)e.OffsetX);
+                            _max.Y = SortedTiles.Max(e => (int)e.OffsetY);
+                            MaxHeight = Math.Max(0, SortedTiles.Max(e => (int)e.OffsetZ));
                         }
+
                         break;
                     }
                 case Multis.ImportType.UOA:
@@ -693,6 +684,15 @@ namespace Ultima
 
         private void ConvertList()
         {
+            if (SortedTiles == null || SortedTiles.Length == 0)
+            {
+                // nothing imported: an empty list instead of negative sizes
+                Width = 0;
+                Height = 0;
+                Tiles = Array.Empty<MTile[][]>();
+                return;
+            }
+
             _center = new Point(-_min.X, -_min.Y);
             Width = (_max.X - _min.X) + 1;
             Height = (_max.Y - _min.Y) + 1;
