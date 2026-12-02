@@ -15,6 +15,7 @@ using System.Drawing.Imaging;
 using System.Windows.Forms;
 using UoFiddler.Controls.Classes;
 using UoFiddler.Controls.Forms;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.UserControls
 {
@@ -48,6 +49,7 @@ namespace UoFiddler.Controls.UserControls
             BackColor = Color.Black;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int Zoom
         {
             get => _zoom;
@@ -59,9 +61,11 @@ namespace UoFiddler.Controls.UserControls
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public PixelGridMode GridMode { get; set; } = PixelGridMode.None;
 
         /// <summary>Space around the frame in image pixels (to see the neighbour tiles of the UO field).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int ViewMargin
         {
             get => _margin;
@@ -80,9 +84,13 @@ namespace UoFiddler.Controls.UserControls
         public event Action<int> ZoomRequested;
 
         /// <summary>Also draw the frame of the graphic (its full size defines the position in the field).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowFrame { get; set; } = true;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int GridSize { get; set; } = 8;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public Color GridColor { get; set; } = Color.FromArgb(150, 0, 200, 255);
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public bool ShowGhost { get; set; }
 
         /// <summary>Edit points in image coordinates (pixel edges).</summary>

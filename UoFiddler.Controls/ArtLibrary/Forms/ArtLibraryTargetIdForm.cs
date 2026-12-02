@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
 using UoFiddler.Controls.ArtLibrary.Helpers;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.ArtLibrary.Forms
 {
@@ -39,54 +40,63 @@ namespace UoFiddler.Controls.ArtLibrary.Forms
 
         #region [ Configuration ]
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string Title
         {
             get => Text;
             set => Text = value;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string InfoText
         {
             get => labelInfo.Text;
             set => labelInfo.Text = value;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string SourceLabel
         {
             get => labelSource.Text;
             set => labelSource.Text = value;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string TargetLabel
         {
             get => labelTarget.Text;
             set => labelTarget.Text = value;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string KeepIdsText
         {
             get => radioButtonKeepIds.Text;
             set => radioButtonKeepIds.Text = value;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ShowSource
         {
             get => _showSource;
             set => labelSource.Visible = textBoxSource.Visible = _showSource = value;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ShowModeOptions
         {
             get => _showModeOptions;
             set => radioButtonKeepIds.Visible = radioButtonSequential.Visible = _showModeOptions = value;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ShowOverwrite
         {
             get => _showOverwrite;
             set => checkBoxOverwrite.Visible = _showOverwrite = value;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ShowTransparencyOptions
         {
             get => _showTransparency;
@@ -94,6 +104,7 @@ namespace UoFiddler.Controls.ArtLibrary.Forms
         }
 
         /// <summary>Highest allowed target id (validation).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int MaxTargetId
         {
             get => _maxTargetId;
@@ -101,6 +112,7 @@ namespace UoFiddler.Controls.ArtLibrary.Forms
         }
 
         /// <summary>Highest allowed source id (validation).</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int MaxSourceId
         {
             get => _maxSourceId;
@@ -111,6 +123,7 @@ namespace UoFiddler.Controls.ArtLibrary.Forms
 
         #region [ Values ]
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string SourceText
         {
             get => textBoxSource.Text;
@@ -120,6 +133,7 @@ namespace UoFiddler.Controls.ArtLibrary.Forms
         /// <summary>Parsed source ids (valid after OK).</summary>
         public List<int> SourceIds { get; private set; } = new List<int>();
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int TargetId
         {
             get => ArtIdParser.TryParse(textBoxTarget.Text, out int id) ? id : -1;
@@ -127,6 +141,7 @@ namespace UoFiddler.Controls.ArtLibrary.Forms
         }
 
         /// <summary>True = target id = source id; false = one after another from <see cref="TargetId"/>.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool KeepIds
         {
             get => _showModeOptions && radioButtonKeepIds.Checked;
@@ -137,12 +152,14 @@ namespace UoFiddler.Controls.ArtLibrary.Forms
             }
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool Overwrite
         {
             get => _showOverwrite && checkBoxOverwrite.Checked;
             set => checkBoxOverwrite.Checked = value;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public ArtImportOptions ImportOptions
         {
             get => new ArtImportOptions

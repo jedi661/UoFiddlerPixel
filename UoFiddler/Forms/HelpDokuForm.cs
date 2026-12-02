@@ -35,6 +35,7 @@ namespace UoFiddler.Forms
             InitializeAsync();
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string FileName { get; set; }
 
         private async void InitializeAsync()

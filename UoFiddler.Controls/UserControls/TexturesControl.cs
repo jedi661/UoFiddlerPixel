@@ -25,6 +25,7 @@ using UoFiddler.Controls.Classes;
 using UoFiddler.Controls.Forms;
 using UoFiddler.Controls.Helpers;
 using static UoFiddler.Controls.UserControls.LandTilesControl;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.UserControls
 {
@@ -277,6 +278,7 @@ namespace UoFiddler.Controls.UserControls
         private int _selectedTextureId = -1;
 
         #region SelectedTextureId
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int SelectedTextureId
         {
             get => _selectedTextureId;

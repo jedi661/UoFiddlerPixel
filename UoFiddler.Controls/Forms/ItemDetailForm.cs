@@ -17,6 +17,7 @@ using System.Windows.Forms;
 using Ultima;
 using UoFiddler.Controls.Classes;
 using UoFiddler.Controls.Helpers;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.Forms
 {
@@ -44,6 +45,7 @@ namespace UoFiddler.Controls.Forms
         /// <summary>
         /// Sets Hue
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int Hue
         {
             get => _hue;

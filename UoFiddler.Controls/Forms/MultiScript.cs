@@ -260,6 +260,7 @@ namespace UoFiddler.Controls.Forms
         #endregion
 
         #region IndexImageText
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public string IndexImageText
         {
             get { return tbIndexImage.Text; }

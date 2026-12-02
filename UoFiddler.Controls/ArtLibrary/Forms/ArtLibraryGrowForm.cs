@@ -12,6 +12,7 @@
 using System;
 using System.Windows.Forms;
 using UoFiddler.Controls.ArtLibrary.Core;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.ArtLibrary.Forms
 {
@@ -27,6 +28,7 @@ namespace UoFiddler.Controls.ArtLibrary.Forms
             InitializeComponent();
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int CurrentCapacity
         {
             get => _currentCapacity;

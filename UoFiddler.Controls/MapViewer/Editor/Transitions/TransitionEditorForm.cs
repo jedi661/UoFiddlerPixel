@@ -13,6 +13,7 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using UoFiddler.Controls.Classes;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.MapViewer.Editor.Transitions
 {
@@ -579,6 +580,7 @@ namespace UoFiddler.Controls.MapViewer.Editor.Transitions
                 AllowDrop = true;
             }
 
+            [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
             public bool Ring2
             {
                 get => _ring2;

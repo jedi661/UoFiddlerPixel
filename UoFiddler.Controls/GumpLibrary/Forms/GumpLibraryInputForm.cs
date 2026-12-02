@@ -10,6 +10,7 @@
 //  ***************************************************************************/
 
 using System.Windows.Forms;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.GumpLibrary.Forms
 {
@@ -21,12 +22,14 @@ namespace UoFiddler.Controls.GumpLibrary.Forms
             InitializeComponent();
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string Prompt
         {
             get => labelPrompt.Text;
             set => labelPrompt.Text = value ?? string.Empty;
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public string Value
         {
             get => textBoxValue.Text.Trim();

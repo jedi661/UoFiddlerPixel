@@ -24,6 +24,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using UoFiddler.Forms.Notepad;
+using System.ComponentModel;
 
 namespace UoFiddler.Forms
 {
@@ -37,12 +38,15 @@ namespace UoFiddler.Forms
         #region Hooks from the main window
 
         /// <summary>Shows an item id in UoFiddler's Items tab.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Action<int> ShowItemInFiddler { get; set; }
 
         /// <summary>Item id selected in UoFiddler's Items tab, or -1.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<int> SelectedItemProvider { get; set; }
 
         /// <summary>Gump id selected in UoFiddler's Gumps tab, or -1.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<int> SelectedGumpProvider { get; set; }
 
         #endregion

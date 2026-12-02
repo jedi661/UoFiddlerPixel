@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Windows.Forms;
 using UoFiddler.Controls.Classes;
 using static Ultima.Animdata;
+using System.ComponentModel;
 
 namespace UoFiddler.Controls.Forms
 {
     public partial class AnimDataImportForm : Form
     {
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Action OnAfterImport { get; set; }
         public AnimDataImportForm()
         {

@@ -19,6 +19,7 @@ using System.Xml;
 using Ultima;
 using UoFiddler.Controls.Classes;
 using UoFiddler.Plugin.MultiEditor.Classes;
+using System.ComponentModel;
 
 namespace UoFiddler.Plugin.MultiEditor.UserControls
 {
@@ -78,6 +79,7 @@ namespace UoFiddler.Plugin.MultiEditor.UserControls
         /// <summary>
         /// Current Hovered Tile (set inside MultiComponentList)
         /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public MultiTile HoverTile
         {
             get => _hoverTile;

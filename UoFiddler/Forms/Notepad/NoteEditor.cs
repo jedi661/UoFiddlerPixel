@@ -13,6 +13,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using System.ComponentModel;
 
 namespace UoFiddler.Forms.Notepad
 {
@@ -69,6 +70,7 @@ namespace UoFiddler.Forms.Notepad
             HandleCreated += (_, _) => Box.ZoomFactor = Math.Clamp(settings.Zoom, 0.5f, 4f);
         }
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool Dirty
         {
             get => _dirty;
