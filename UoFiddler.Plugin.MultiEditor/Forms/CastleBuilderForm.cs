@@ -314,7 +314,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             DoBuild();
         }
 
-        private List<ImportTile> Visible()
+        private List<ImportTile> VisibleTiles()
         {
             if (_result == null)
             {
@@ -332,7 +332,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             }
 
             _cutLabel.Text = _cut.Value >= _cut.Maximum ? L.T("Schnitt: alles", "Cut: all") : L.T($"Schnitt bis z {_cut.Value}", $"Cut at z {_cut.Value}");
-            List<ImportTile> tiles = Visible();
+            List<ImportTile> tiles = VisibleTiles();
             if (_views.SelectedIndex == 0)
             {
                 Image old = _iso.Image;
