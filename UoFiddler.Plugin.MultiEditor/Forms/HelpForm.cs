@@ -586,6 +586,66 @@ Export as CSV, JSON or C# table {id, count} for crafting or cost scripts. Double
 
 MULTI BROWSER (File or Extras)
 All multis of multi.mul as thumbnails, filter by id or name, adjustable size. Double click opens the multi in the editor."),
+            ("Burg-Baukasten", "Castle kit",
+@"BURG-BAUKASTEN
+
+Menü Generator → „Burg-Baukasten…“, Knopf „Burg“ in der Werkzeugleiste oder Seitenleiste „Bauen“.
+Ein eigenes Fenster: links Baustil und Einstellungen, rechts siehst du sofort, was gebaut wurde.
+
+Was gebaut wird:
+• Wehrmauer: außen Mauer mit Schießscharten, innen Mauer, oben der Wehrgang mit einem Zinnen-Ring außen.
+• Ecktürme und Mauertürme: Tür zum Hof, Treppen innen von Stockwerk zu Stockwerk, Flachdach mit Zinnen,
+  Durchgänge vom Turm auf den Wehrgang.
+• Torhaus in der Südmauer: Durchfahrt mit zwei Seitenstuben, oben eine Halle über der Durchfahrt, Eingangsstufen davor.
+• Burgfried / Palas im Hof: Stockwerke mit Fenstern, Treppen, Flachdach mit Zinnen oder Giebeldach.
+• Treppen vom Hof hinauf zum Wehrgang.
+
+Ansicht:
+• „Ansicht“ zeigt die Burg aus den Art-Kacheln, „Teile einfärben“ färbt nach Aufgabe (Mauer, Zinnen, Treppe …).
+• „Grundriss“ zeigt von oben jedes Feld mit Legende.
+• Der Schieber „Schnitt“ blendet alles über einer Höhe aus – so siehst du in die Stockwerke hinein.
+• F5 = neu erzeugen, F6 = Zufall.
+
+Baustil (Reiter „Bauteile“):
+Der Standard-Stil stammt aus den klassischen Burgen 0x4C / 0x54: Fundament 0x0750 (Höhe 5), Mauer 0x0080,
+Fenster 0x008D / 0x008F, Boden 0x07BE, Flachdach 0x0584, Zinnen 0x02CE–0x02D9, Treppen 0x0751 / 0x0753,
+Giebel 0x0597 / 0x0596 / 0x0595, Stockwerk 22 hoch. Jede ID ist änderbar (0x… oder dezimal).
+„Lernen ▾“ holt die Teile aus dem aktuellen Multi, einer Datei oder einer Multi.mul-ID: Mauer (hohe Kacheln),
+Fenster (in der Mauerlinie), Böden und Dach (flache Kacheln je Ebene), Zinnen (Ring auf dem Rand der obersten Ebene),
+Treppen (Stufen in einer Linie) und Giebel. Was nicht gefunden wird, bleibt wie im gewählten Stil.
+Die Stile stehen in plugins/MultiEditorCastleStyles.json.
+
+Übernehmen: „Als neues Multi“, „Ins Multi einfügen“ (an der gewählten Kachel, ein Undo-Schritt) oder „Als TXT speichern…“
+(Format 0xID x y z flag, Mitte der Burg = 0,0, erste Zeile 0x1 0 0 0 0 wie bei den exportierten Multis).",
+@"CASTLE KIT
+
+Menu Generator → ""Castle kit…"", button ""Castle"" in the toolbar or side panel ""Building"".
+An own window: style and settings on the left, on the right you see at once what was built.
+
+What is built:
+• Curtain wall: outer wall with arrow slits, inner wall, on top the wall walk with a battlement ring outside.
+• Corner towers and wall towers: door to the courtyard, stairs inside from storey to storey, flat roof with battlements,
+  openings from the tower onto the wall walk.
+• Gatehouse in the south wall: passage with two side rooms, a hall above the passage, entrance steps in front.
+• Keep in the courtyard: storeys with windows, stairs, flat roof with battlements or gable roof.
+• Stairs from the courtyard up to the wall walk.
+
+View:
+• ""View"" shows the castle from the art tiles, ""Tint parts"" colours by role (wall, battlement, stairs …).
+• ""Plan"" shows every cell from above with a legend.
+• The ""Cut"" slider hides everything above a height – look into the storeys.
+• F5 = build again, F6 = random.
+
+Style (tab ""Parts""):
+The default style comes from the classic castles 0x4C / 0x54: foundation 0x0750 (height 5), wall 0x0080,
+windows 0x008D / 0x008F, floor 0x07BE, flat roof 0x0584, battlements 0x02CE–0x02D9, stairs 0x0751 / 0x0753,
+gable 0x0597 / 0x0596 / 0x0595, storey height 22. Every id can be changed (0x… or decimal).
+""Learn ▾"" takes the parts from the current multi, a file or a Multi.mul id: wall (high tiles), windows (in the wall line),
+floors and roof (flat tiles per level), battlements (ring on the edge of the top level), stairs (steps in a line) and gables.
+What is not found stays as in the chosen style. The styles are stored in plugins/MultiEditorCastleStyles.json.
+
+Use it: ""As new multi"", ""Insert into multi"" (at the selected tile, one undo step) or ""Save as TXT…""
+(format 0xID x y z flag, castle center = 0,0, first line 0x1 0 0 0 0 like the exported multis)."),
         };
 
         private HelpForm()

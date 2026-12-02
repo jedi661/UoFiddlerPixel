@@ -389,6 +389,7 @@ namespace UoFiddler.Plugin.MultiEditor.UserControls
 
             var gen = new ToolStripMenuItem("&Generator");
             gen.DropDownItems.Add(Item(L.T("Hausbau-Generator…", "House generator…"), (_, _) => OpenGenerator()));
+            gen.DropDownItems.Add(Item(L.T("Burg-Baukasten…", "Castle kit…"), (_, _) => OpenCastleBuilder()));
             gen.DropDownItems.Add(Item(L.T("Aus aktuellem Multi lernen", "Learn from current multi"), (_, _) => LearnFromCurrent()));
 
             var lang = new ToolStripMenuItem(L.T("&Sprache", "&Language"));
@@ -492,6 +493,8 @@ namespace UoFiddler.Plugin.MultiEditor.UserControls
 
             var gen = new ToolStripButton(L.T("Generator", "Generator")) { ToolTipText = L.T("Hausbau-Generator", "House generator") };
             gen.Click += (_, _) => OpenGenerator();
+            var castle = new ToolStripButton(L.T("Burg", "Castle")) { ToolTipText = L.T("Burg-Baukasten: Wehrmauer, Türme, Torhaus, Burgfried", "Castle kit: curtain wall, towers, gatehouse, keep") };
+            castle.Click += (_, _) => OpenCastleBuilder();
             var help = new ToolStripButton("?") { ToolTipText = L.T("Hilfe (F1)", "Help (F1)") };
             help.Click += (_, _) => HelpForm.ShowHelp(this);
 
@@ -502,7 +505,7 @@ namespace UoFiddler.Plugin.MultiEditor.UserControls
                 zoomOut, _zoomLabel, zoomIn, new ToolStripSeparator(),
                 new ToolStripLabel("Hue:"), new ToolStripControlHost(_hueBox) { ToolTipText = L.T("Hue beim Zeichnen (0 = keine)", "Hue for drawing (0 = none)") },
                 new ToolStripLabel("Min Z:"), new ToolStripControlHost(_minZBox) { ToolTipText = L.T("Kacheln darunter ausblenden", "Hide tiles below") },
-                new ToolStripSeparator(), _tbGrid, _tbHeights, bg, new ToolStripSeparator(), gen, help
+                new ToolStripSeparator(), _tbGrid, _tbHeights, bg, new ToolStripSeparator(), gen, castle, help
             });
             UpdateToolButtons();
         }
@@ -590,6 +593,7 @@ namespace UoFiddler.Plugin.MultiEditor.UserControls
 
             Header(L.T("Bauen", "Building"));
             Btn(L.T("Hausbau-Generator…", "House generator…"), OpenGenerator);
+            Btn(L.T("Burg-Baukasten…", "Castle kit…"), OpenCastleBuilder);
             Btn(L.T("Drehen 90°", "Rotate 90°"), RotateMulti);
             Btn(L.T("Zuschneiden", "Crop"), CropMulti);
 
@@ -3292,6 +3296,19 @@ namespace UoFiddler.Plugin.MultiEditor.UserControls
 
             _generatorForm.Show(this);
             _generatorForm.BringToFront();
+        }
+
+        private CastleBuilderForm _castleForm;
+
+        private void OpenCastleBuilder()
+        {
+            if (_castleForm == null || _castleForm.IsDisposed)
+            {
+                _castleForm = new CastleBuilderForm(() => _compList?.ToImportTiles(), GeneratorCreateNew, GeneratorInsert);
+            }
+
+            _castleForm.Show(this);
+            _castleForm.BringToFront();
         }
 
         private void GeneratorCreateNew(List<ImportTile> cellTiles, string name)
