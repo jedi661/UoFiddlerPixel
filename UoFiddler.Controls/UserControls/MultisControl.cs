@@ -459,11 +459,13 @@ namespace UoFiddler.Controls.UserControls
             }
             int h = HeightChangeMulti.Maximum - HeightChangeMulti.Value;
 
-            var tiles = (_workingTiles != null && _componentToggleForm != null && _componentToggleForm.Visible)
+            IReadOnlyList<MultiComponentList.MultiTileEntry> tiles = (_workingTiles != null && _componentToggleForm != null && _componentToggleForm.Visible)
                 ? _workingTiles
-                : MultiOf(TreeViewMulti.SelectedNode).SortedTiles.ToList();
-            
-            Bitmap mMainPictureMulti = RenderMultiImage(tiles, h); // Render the multi image based on the selected tiles and height
+                : MultiOf(TreeViewMulti.SelectedNode).SortedTiles;
+
+            // render only when something changed - before, every repaint (window moved, tooltip, mouse) drew all parts again
+            // and the old picture was never freed
+            Bitmap mMainPictureMulti = GetRenderedMulti(tiles, h);
 
             if (mMainPictureMulti == null)
             {
@@ -500,9 +502,84 @@ namespace UoFiddler.Controls.UserControls
                 destRect = new Rectangle(new Point(0, 0), size);
             }
 
-            e.Graphics.DrawImage(mMainPictureMulti, destRect, 0, 0, mMainPictureMulti.Width, mMainPictureMulti.Height, GraphicsUnit.Pixel);
+            if (destRect.Size == mMainPictureMulti.Size)
+            {
+                e.Graphics.DrawImageUnscaled(mMainPictureMulti, destRect.Location);
+            }
+            else
+            {
+                e.Graphics.DrawImageUnscaled(GetScaledMulti(mMainPictureMulti, destRect.Size), destRect.Location);
+            }
+        }
+
+        private Bitmap _renderCache;
+        private long _renderKey;
+        private Bitmap _scaledCache;
+        private Size _scaledSize;
+
+        /// <summary>
+        /// A key over the parts, the height and the hidden parts - changes when anything that is drawn changes
+        /// </summary>
+        private long RenderKey(IReadOnlyList<MultiComponentList.MultiTileEntry> tiles, int height)
+        {
+            unchecked
+            {
+                long k = (long)1469598103934665603;
+                k = (k ^ tiles.Count) * 1099511628211;
+                k = (k ^ height) * 1099511628211;
+                for (int i = 0; i < tiles.Count; ++i)
+                {
+                    var t = tiles[i];
+                    k = (k ^ (((long)t.ItemId << 32) | (uint)((t.OffsetX & 0xFFF) | ((t.OffsetY & 0xFFF) << 12) | ((t.OffsetZ & 0xFF) << 24)))) * 1099511628211;
+                }
+
+                long hidden = 0;
+                foreach (int i in _hiddenComponentIndices)
+                {
+                    hidden += (i + 1) * 2654435761L;
+                }
+
+                return (k ^ hidden ^ (_hiddenComponentIndices.Count * 40503L)) * 1099511628211;
+            }
+        }
+
+        private Bitmap GetRenderedMulti(IReadOnlyList<MultiComponentList.MultiTileEntry> tiles, int height)
+        {
+            long key = RenderKey(tiles, height);
+            if (_renderCache != null && key == _renderKey)
+            {
+                return _renderCache;
+            }
+
+            _renderCache?.Dispose();
+            _scaledCache?.Dispose();
+            _scaledCache = null;
+            _renderCache = RenderMultiImage(tiles, height);
+            _renderKey = key;
+            return _renderCache;
+        }
+
+        private Bitmap GetScaledMulti(Bitmap source, Size size)
+        {
+            if (_scaledCache != null && _scaledSize == size)
+            {
+                return _scaledCache;
+            }
+
+            _scaledCache?.Dispose();
+            _scaledCache = new Bitmap(Math.Max(1, size.Width), Math.Max(1, size.Height));
+            using (Graphics g = Graphics.FromImage(_scaledCache))
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBilinear;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.DrawImage(source, new Rectangle(Point.Empty, size), 0, 0, source.Width, source.Height, GraphicsUnit.Pixel);
+            }
+
+            _scaledSize = size;
+            return _scaledCache;
         }
         #endregion
+
 
         #region [ OnValue_HeightChangeMulti ]
         private void OnValue_HeightChangeMulti(object sender, EventArgs e)
@@ -513,28 +590,72 @@ namespace UoFiddler.Controls.UserControls
         #endregion
 
         #region [ ChangeComponentList ]
+        private MultiComponentList _componentListPending;
+        private MultiComponentList _componentListShown;
+        private string[] _componentLines = Array.Empty<string>();
+
+        /// <summary>
+        /// Lines of the component list, kept once (RichTextBox.Lines splits the whole text on every call -
+        /// with 20000 parts that made every mouse move slow)
+        /// </summary>
+        private string[] ComponentLines
+        {
+            get
+            {
+                FillComponentList();
+                return _componentLines;
+            }
+        }
+
         private void ChangeComponentList(MultiComponentList multi)
         {
-            MultiComponentBox.Clear();
-            if (multi == MultiComponentList.Empty)
+            // the list is only built when its tab is shown: 20000 lines into a RichTextBox take a while
+            _componentListPending = multi;
+            if (tabControl3.SelectedTab == tabPage6)
+            {
+                FillComponentList();
+            }
+        }
+
+        private void FillComponentList()
+        {
+            if (ReferenceEquals(_componentListShown, _componentListPending))
             {
                 return;
             }
 
+            MultiComponentList multi = _componentListPending;
+            _componentListShown = multi;
+            _previousLineIndex = -1;
+            if (multi == null || multi == MultiComponentList.Empty)
+            {
+                _componentLines = Array.Empty<string>();
+                MultiComponentBox.Clear();
+                return;
+            }
+
             bool isUohsa = Art.IsUOAHS();
+            var lines = new List<string>(multi.SortedTiles?.Length ?? 0);
             for (int x = 0; x < multi.Width; ++x)
             {
                 for (int y = 0; y < multi.Height; ++y)
                 {
                     foreach (var mTile in multi.Tiles[x][y])
                     {
-                        MultiComponentBox.AppendText(
-                            isUohsa
-                                ? $"0x{mTile.Id:X4} {x,3} {y,3} {mTile.Z,2} {mTile.Flag,2} {mTile.Unk1,2}\n"
-                                : $"0x{mTile.Id:X4} {x,3} {y,3} {mTile.Z,2} {mTile.Flag,2}\n");
+                        lines.Add(isUohsa
+                            ? $"0x{mTile.Id:X4} {x,3} {y,3} {mTile.Z,2} {mTile.Flag,2} {mTile.Unk1,2}"
+                            : $"0x{mTile.Id:X4} {x,3} {y,3} {mTile.Z,2} {mTile.Flag,2}");
                     }
                 }
             }
+
+            _componentLines = lines.ToArray();
+            Cursor old = Cursor.Current;
+            Cursor.Current = Cursors.WaitCursor;
+            MultiComponentBox.SuspendLayout();
+            MultiComponentBox.Text = string.Join("\n", _componentLines) + (_componentLines.Length > 0 ? "\n" : string.Empty);
+            MultiComponentBox.ResumeLayout();
+            Cursor.Current = old;
         }
         #endregion
 
@@ -1325,6 +1446,7 @@ namespace UoFiddler.Controls.UserControls
         #region [ copyToolStripMenuItem ]
         private void copyToolStripMenuItem_Click(object sender, EventArgs e)
         {
+            FillComponentList();
             if (!string.IsNullOrEmpty(MultiComponentBox.Text))
             {
                 Clipboard.SetText(MultiComponentBox.Text);
@@ -1342,6 +1464,7 @@ namespace UoFiddler.Controls.UserControls
             }
             else if (tabControl3.SelectedTab == tabPage6)
             {
+                FillComponentList();
                 MultiComponentBox.ContextMenuStrip = contextMenuStrip3;
                 // Do nothing, allow the PictureBox to be controlled by MouseMove and other events
             }
@@ -1488,7 +1611,7 @@ namespace UoFiddler.Controls.UserControls
             // MultiComponentBox: "0xID X Y Z Flag [Unk1]". The 5th column of the Multi Script is the hue,
             // so the flag must not be passed on (otherwise every part gets hue 1)
             var result = new System.Text.StringBuilder();
-            foreach (string line in MultiComponentBox.Lines)
+            foreach (string line in ComponentLines)
             {
                 string[] parts = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length < 4)
@@ -1595,13 +1718,13 @@ namespace UoFiddler.Controls.UserControls
         #region [ MultiComponentBox_MouseMove ]
         private void MultiComponentBox_MouseMove(object sender, MouseEventArgs e)
         {
-            if (MultiComponentBox.Lines.Length == 0) return; // Exit if there are no lines
+            if (ComponentLines.Length == 0) return; // Exit if there are no lines
 
             int index = MultiComponentBox.GetCharIndexFromPosition(e.Location);
             int lineIndex = MultiComponentBox.GetLineFromCharIndex(index);
 
             // Ensure lineIndex is within the valid range
-            if (lineIndex < 0 || lineIndex >= MultiComponentBox.Lines.Length) return;
+            if (lineIndex < 0 || lineIndex >= ComponentLines.Length) return;
 
             HighlightLine(lineIndex);
             ShowGraphicForLine(lineIndex, e.Location);
@@ -1627,10 +1750,10 @@ namespace UoFiddler.Controls.UserControls
         #region [ HighlightLine ]
         private void HighlightLine(int lineIndex)
         {
-            if (MultiComponentBox.Lines.Length == 0) return; // Exit if there are no lines
+            if (ComponentLines.Length == 0) return; // Exit if there are no lines
 
             // Ensure lineIndex is within the valid range
-            if (lineIndex < 0 || lineIndex >= MultiComponentBox.Lines.Length) return;
+            if (lineIndex < 0 || lineIndex >= ComponentLines.Length) return;
 
             if (lineIndex != _previousLineIndex)
             {
@@ -1638,7 +1761,7 @@ namespace UoFiddler.Controls.UserControls
 
                 // Highlight the current line
                 int start = MultiComponentBox.GetFirstCharIndexFromLine(lineIndex);
-                int length = MultiComponentBox.Lines[lineIndex].Length;
+                int length = ComponentLines[lineIndex].Length;
 
                 MultiComponentBox.Select(start, length);
                 MultiComponentBox.SelectionBackColor = Color.LightGray;
@@ -1652,10 +1775,10 @@ namespace UoFiddler.Controls.UserControls
         #region [ ClearHighligh ]
         private void ClearHighlight()
         {
-            if (_previousLineIndex != -1 && _previousLineIndex < MultiComponentBox.Lines.Length)
+            if (_previousLineIndex != -1 && _previousLineIndex < ComponentLines.Length)
             {
                 int start = MultiComponentBox.GetFirstCharIndexFromLine(_previousLineIndex);
-                int length = MultiComponentBox.Lines[_previousLineIndex].Length;
+                int length = ComponentLines[_previousLineIndex].Length;
 
                 MultiComponentBox.Select(start, length);
                 MultiComponentBox.SelectionBackColor = MultiComponentBox.BackColor;
@@ -1669,17 +1792,17 @@ namespace UoFiddler.Controls.UserControls
         #region [ ShowGraphicForLine ]
         private void ShowGraphicForLine(int lineIndex, Point mousePosition)
         {
-            if (MultiComponentBox == null || MultiComponentBox.Lines == null || MultiComponentBox.Lines.Length == 0)
+            if (MultiComponentBox == null || ComponentLines.Length == 0)
             {
                 return;
             }
 
-            if (lineIndex < 0 || lineIndex >= MultiComponentBox.Lines.Length)
+            if (lineIndex < 0 || lineIndex >= ComponentLines.Length)
             {
                 return;
             }
 
-            string line = MultiComponentBox.Lines[lineIndex];
+            string line = ComponentLines[lineIndex];
             if (string.IsNullOrEmpty(line))
             {
                 return;

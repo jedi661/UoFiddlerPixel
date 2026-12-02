@@ -615,6 +615,16 @@ Fenster (in der Mauerlinie), Böden und Dach (flache Kacheln je Ebene), Zinnen (
 Treppen (Stufen in einer Linie) und Giebel. Was nicht gefunden wird, bleibt wie im gewählten Stil.
 Die Stile stehen in plugins/MultiEditorCastleStyles.json.
 
+Zweiter Stil „Festung (Multi 0xAE)“: Pflasterboden 0x050F–0x0514 zufällig gemischt, Mauer 0x0081, Fensterpaare 0x0086/0x008A und
+0x0087/0x008B, Strebepfeiler 0x0080 alle 5 Felder, Zinnenring 0x02C7–0x02CD ein Feld eingerückt auf dem Dach mit Eckpfosten 0x02C9,
+Schieferdächer 0x217B/0x2179 (First 0x0595) und 0x217E/0x217C (First 0x05A1) mit Überstand, Treppen 0x071F auf Blöcken 0x071E, Stockwerk 20.
+Neue Bauteile im Stil: Boden- und Hof-Varianten (z.B. 0x050F-0x0514), zweiteilige Fenster, Zinnen eingerückt, Eckpfosten,
+Giebel in beide Richtungen mit Überstand, Strebepfeiler. Das Lernen erkennt all das auch selbst.
+
+Kombinieren: „Türme / Tor“ und „Burgfried“ können einen anderen Stil haben als die Wehrmauer – z.B. Mauer wie 0x54, Burgfried wie 0xAE.
+Die Höhen richten sich nach dem Baustil, damit Wehrgang und Durchgänge passen.
+„Mischen…“ macht aus zwei Stilen einen neuen: je Gruppe (Grund, Mauern/Böden, Zinnen, Treppen, Dach, Eingang, Besonderheiten) aus A, aus B oder per Zufall.
+
 Übernehmen: „Als neues Multi“, „Ins Multi einfügen“ (an der gewählten Kachel, ein Undo-Schritt) oder „Als TXT speichern…“
 (Format 0xID x y z flag, Mitte der Burg = 0,0, erste Zeile 0x1 0 0 0 0 wie bei den exportierten Multis).",
 @"CASTLE KIT
@@ -644,8 +654,47 @@ gable 0x0597 / 0x0596 / 0x0595, storey height 22. Every id can be changed (0x…
 floors and roof (flat tiles per level), battlements (ring on the edge of the top level), stairs (steps in a line) and gables.
 What is not found stays as in the chosen style. The styles are stored in plugins/MultiEditorCastleStyles.json.
 
+Second style ""Festung (Multi 0xAE)"": mixed cobble floor, wall 0x0081, window pairs, buttresses, battlement ring one cell inside the roof
+with corner posts, slate gable roofs in both directions, stairs 0x071F on blocks 0x071E, storey height 20.
+Combine: towers / gate and keep can use other styles than the curtain wall. ""Mix…"" makes a new style from two (per group A, B or chance).
+
 Use it: ""As new multi"", ""Insert into multi"" (at the selected tile, one undo step) or ""Save as TXT…""
 (format 0xID x y z flag, castle center = 0,0, first line 0x1 0 0 0 0 like the exported multis)."),
+            ("Nach Vorlage bauen", "Build from template",
+@"NACH VORLAGE BAUEN
+
+Menü Generator → „Nach Vorlage bauen…“, Knopf „Vorlage“ in der Werkzeugleiste oder Seitenleiste „Bauen“.
+Aus jedem vorhandenen Multi (Haus, Burg, Festung, Schiff …) entstehen neue nach seinem Muster.
+
+Lernen: „Aktuelles Multi lernen“, „Datei…“ (alle Importformate) oder „Multi.mul…“ (eine ID oder ein Bereich).
+Die Vorlagen stehen in plugins/MultiEditorTemplates.json. Beim Lernen wird zusätzlich das Rollen-Wissen (Mauer, Fenster, Boden, Dach …) erweitert.
+
+Was er in der Vorlage findet:
+• Abschnitte, die sich wiederholen – entlang X und entlang Y (Fensterachsen, Hallen, Pfeilerreihen, Zinnen im Wechsel).
+  Ein Abschnitt zählt, wenn er zu mindestens 75 % dem nächsten gleicht.
+• Böden, die zufällig gemischt sind (z.B. Pflaster 0x050F–0x0514).
+
+Bauen:
+• Breite / Tiefe: wächst, indem die gefundenen Abschnitte wiederholt werden. In den Kopien kommt nur das, was sich wiederholt
+  (Mauerzüge, Böden, Rhythmus) – Einmaliges wie Turmwände oder Deko bleibt einmal. Wechselnde Teile (Zinnen 0x02D0/0x02D6) wechseln weiter.
+  Kleiner geht nur, wo sich Abschnitte (fast) genau wiederholen – sonst gingen einmalige Teile verloren.
+• Drehen: 90°-Schritte, Wandpaare X ↔ Y aus dem gelernten Wissen.
+• Zufalls-Böden neu mischen, Zufallszahl: jede Variante anders.
+• Bauteile von: Grundriss dieser Vorlage, aber Mauern, Fenster, Böden und Dächer einer anderen Vorlage (nach ihrer Rolle) –
+  so lassen sich zwei Vorlagen kombinieren.
+• „Als Burg-Stil lernen“ legt aus der Vorlage einen Stil für den Burg-Baukasten an.
+• Übernehmen: als neues Multi, ins Multi einfügen oder als TXT.",
+@"BUILD FROM TEMPLATE
+
+Menu Generator → ""Build from template…"", button ""Template"" in the toolbar or side panel ""Building"".
+New multis after the pattern of any existing one (house, castle, fortress, ship …).
+
+Learn: ""Learn current multi"", ""File…"" or ""Multi.mul…"" (one id or a range). Stored in plugins/MultiEditorTemplates.json;
+learning also extends the role knowledge.
+
+Found in the template: sections that repeat along X and Y (at least 75 % equal to the next one) and floors mixed by chance.
+Width / depth grow by repeating these sections – copies only carry what repeats, unique parts stay once, alternating parts keep alternating.
+Turn by 90°, mix floors anew, take the parts of another template (by role) to combine two templates, learn a castle style from it."),
         };
 
         private HelpForm()
