@@ -25,6 +25,9 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
         private readonly Action<List<ImportTile>> _insert;
 
         private readonly ComboBox _styleCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+        private readonly ComboBox _towerStyleCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+        private readonly ComboBox _keepStyleCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+        private const string SameStyle = "(wie Baustil)";
         private readonly PropertyGrid _optionGrid = new PropertyGrid { Dock = DockStyle.Fill, ToolbarVisible = false, PropertySort = PropertySort.Categorized };
         private readonly PropertyGrid _styleGrid = new PropertyGrid { Dock = DockStyle.Fill, ToolbarVisible = false, PropertySort = PropertySort.Categorized };
         private readonly PictureBox _iso = new PictureBox { SizeMode = PictureBoxSizeMode.Zoom, Dock = DockStyle.Fill, BackColor = Color.FromArgb(40, 44, 52) };
@@ -85,11 +88,15 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             KeyPreview = true;
 
             // ---------- left side ----------
-            var styleRow = new TableLayoutPanel { Dock = DockStyle.Top, Height = 30, ColumnCount = 2 };
-            styleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70));
+            var styleRow = new TableLayoutPanel { Dock = DockStyle.Top, Height = 90, ColumnCount = 2, RowCount = 3 };
+            styleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
             styleRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             styleRow.Controls.Add(new Label { Text = L.T("Baustil:", "Style:"), AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
             styleRow.Controls.Add(_styleCombo, 1, 0);
+            styleRow.Controls.Add(new Label { Text = L.T("Türme / Tor:", "Towers / gate:"), AutoSize = true, Anchor = AnchorStyles.Left }, 0, 1);
+            styleRow.Controls.Add(_towerStyleCombo, 1, 1);
+            styleRow.Controls.Add(new Label { Text = L.T("Burgfried:", "Keep:"), AutoSize = true, Anchor = AnchorStyles.Left }, 0, 2);
+            styleRow.Controls.Add(_keepStyleCombo, 1, 2);
 
             var styleButtons = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 64, Padding = new Padding(2) };
             var learn = Btn(L.T("Lernen ▾", "Learn ▾"), null, 90);
@@ -100,6 +107,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             learn.Click += (_, _) => learnMenu.Show(learn, new Point(0, learn.Height));
             styleButtons.Controls.Add(learn);
             styleButtons.Controls.Add(Btn(L.T("Kopie", "Copy"), (_, _) => CopyStyle(), 60));
+            styleButtons.Controls.Add(Btn(L.T("Mischen…", "Mix…"), (_, _) => MixStyles(), 70));
             styleButtons.Controls.Add(Btn(L.T("Löschen", "Delete"), (_, _) => DeleteStyle(), 65));
             styleButtons.Controls.Add(Btn(L.T("Speichern", "Save"), (_, _) => { CastleStyleLibrary.Instance.Save(); FillStyles(Style); Say(L.T("Baustile gespeichert.", "Styles saved.")); }, 75));
 
@@ -176,6 +184,8 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
                 _styleGrid.SelectedObject = Style;
                 DoBuild();
             };
+            _towerStyleCombo.SelectedIndexChanged += (_, _) => DoBuild();
+            _keepStyleCombo.SelectedIndexChanged += (_, _) => DoBuild();
             _cut.Scroll += (_, _) => ShowResult();
             _tint.CheckedChanged += (_, _) => ShowResult();
             _views.SelectedIndexChanged += (_, _) => ShowResult();
@@ -199,6 +209,10 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
         }
 
         private CastleStyle Style => _styleCombo.SelectedItem as CastleStyle ?? CastleStyleLibrary.Instance.Styles.FirstOrDefault();
+
+        private CastleStyle TowerStyle => _towerStyleCombo.SelectedItem as CastleStyle;
+
+        private CastleStyle KeepStyle => _keepStyleCombo.SelectedItem as CastleStyle;
 
         private static Button Btn(string text, EventHandler click, int width)
         {
@@ -227,6 +241,21 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
 
             _styleCombo.EndUpdate();
             _styleCombo.SelectedItem = select != null && _styleCombo.Items.Contains(select) ? select : _styleCombo.Items.Count > 0 ? _styleCombo.Items[0] : null;
+
+            foreach (ComboBox c in new[] { _towerStyleCombo, _keepStyleCombo })
+            {
+                object keep = c.SelectedItem;
+                c.BeginUpdate();
+                c.Items.Clear();
+                c.Items.Add(SameStyle);
+                foreach (CastleStyle st in CastleStyleLibrary.Instance.Styles)
+                {
+                    c.Items.Add(st);
+                }
+
+                c.EndUpdate();
+                c.SelectedItem = keep != null && c.Items.Contains(keep) ? keep : SameStyle;
+            }
         }
 
         // ---------- building ----------
@@ -236,7 +265,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             try
             {
                 Cursor = Cursors.WaitCursor;
-                _result = CastleBuilder.Build(_options, Style);
+                _result = CastleBuilder.Build(_options, Style, TowerStyle, KeepStyle);
                 _cut.Maximum = Math.Max(1, _result.TopZ + 20);
                 _cut.Value = _cut.Maximum;
                 _optionGrid.Refresh();
@@ -538,6 +567,67 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             {
                 Say(ex.Message);
             }
+        }
+
+        /// <summary>
+        /// A new style from two: per group of parts choose A, B or chance
+        /// </summary>
+        private void MixStyles()
+        {
+            var styles = CastleStyleLibrary.Instance.Styles;
+            using var dlg = new Form { Text = L.T("Zwei Baustile mischen", "Mix two styles"), Width = 470, Height = 420, StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false };
+            var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, Padding = new Padding(8), AutoScroll = true };
+            table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
+            table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            var a = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+            var b = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+            a.Items.AddRange(styles.Cast<object>().ToArray());
+            b.Items.AddRange(styles.Cast<object>().ToArray());
+            a.SelectedItem = Style;
+            b.SelectedIndex = styles.Count > 1 ? (styles.IndexOf(Style) + 1) % styles.Count : 0;
+            var name = new TextBox { Dock = DockStyle.Fill };
+            void Row(string label, Control c)
+            {
+                table.Controls.Add(new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left });
+                table.Controls.Add(c);
+            }
+
+            Row("Stil A:", a);
+            Row("Stil B:", b);
+            var groups = new Dictionary<string, ComboBox>();
+            int k = 0;
+            foreach (string grp in CastleStyle.PartGroups)
+            {
+                var c = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+                c.Items.AddRange(new object[] { "aus A", "aus B", "Zufall" });
+                c.SelectedIndex = k++ % 2;
+                groups[grp] = c;
+                Row(grp.Substring(grp.IndexOf(' ') + 1) + ":", c);
+            }
+
+            Row("Name:", name);
+            void Suggest() => name.Text = $"Mix: {a.SelectedItem} + {b.SelectedItem}";
+            a.SelectedIndexChanged += (_, _) => Suggest();
+            b.SelectedIndexChanged += (_, _) => Suggest();
+            Suggest();
+
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 40, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(6) };
+            var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Width = 80 };
+            bar.Controls.Add(new Button { Text = L.T("Abbrechen", "Cancel"), DialogResult = DialogResult.Cancel, Width = 80 });
+            bar.Controls.Add(ok);
+            dlg.Controls.Add(table);
+            dlg.Controls.Add(bar);
+            dlg.AcceptButton = ok;
+            if (dlg.ShowDialog(this) != DialogResult.OK || a.SelectedItem is not CastleStyle sa || b.SelectedItem is not CastleStyle sb)
+            {
+                return;
+            }
+
+            CastleStyle mixed = CastleStyle.Mix(sa, sb, groups.ToDictionary(p => p.Key, p => p.Value.SelectedIndex), _rnd, string.IsNullOrWhiteSpace(name.Text) ? "Mix" : name.Text.Trim());
+            styles.Add(mixed);
+            CastleStyleLibrary.Instance.Save();
+            FillStyles(mixed);
+            Say(L.T($"Neuer Baustil „{mixed.Name}“ – im Reiter „Bauteile“ weiter anpassen.", $"New style \"{mixed.Name}\" – adjust it in tab \"Parts\"."));
         }
 
         private void CopyStyle()

@@ -1,0 +1,461 @@
+/***************************************************************************
+ *
+ * MultiEditor – "Nach Vorlage bauen": new multis after the pattern of existing ones
+ *   left:   learned templates (from the current multi, files or multi.mul), learning also feeds the role knowledge
+ *   middle: size, turn, floors, parts of a second template (combine two)
+ *   right:  preview of the result and what was found in the template
+ *
+ ***************************************************************************/
+
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using Ultima;
+using UoFiddler.Plugin.MultiEditor.Classes;
+
+namespace UoFiddler.Plugin.MultiEditor.Forms
+{
+    public sealed class TemplateBuilderForm : Form
+    {
+        private readonly Func<List<ImportTile>> _getCurrentTiles;
+        private readonly Action<List<ImportTile>, string> _createNew;
+        private readonly Action<List<ImportTile>> _insert;
+
+        private readonly ListBox _list = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false };
+        private readonly NumericUpDown _width = new NumericUpDown { Minimum = 0, Maximum = 400, Width = 70 };
+        private readonly NumericUpDown _depth = new NumericUpDown { Minimum = 0, Maximum = 400, Width = 70 };
+        private readonly NumericUpDown _seed = new NumericUpDown { Minimum = 1, Maximum = 999999, Value = 1, Width = 80 };
+        private readonly ComboBox _rotation = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 90 };
+        private readonly CheckBox _reroll = new CheckBox { Text = "Zufalls-Böden neu mischen", Checked = true, AutoSize = true };
+        private readonly ComboBox _parts = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 260 };
+        private readonly PictureBox _preview = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(40, 44, 52) };
+        private readonly PictureBox _source = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(40, 44, 52) };
+        private readonly TextBox _info = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = SystemColors.Info };
+        private readonly Random _rnd = new Random();
+
+        private List<ImportTile> _result = new List<ImportTile>();
+        private TemplateAnalysis _analysis;
+        private bool _loading;
+        private const string NoParts = "(eigene Bauteile)";
+
+        public TemplateBuilderForm(Func<List<ImportTile>> getCurrentTiles, Action<List<ImportTile>, string> createNew, Action<List<ImportTile>> insert)
+        {
+            _getCurrentTiles = getCurrentTiles;
+            _createNew = createNew;
+            _insert = insert;
+
+            Text = L.T("Nach Vorlage bauen – neue Multis nach dem Muster vorhandener", "Build from template – new multis after the pattern of existing ones");
+            Width = 1200;
+            Height = 780;
+            StartPosition = FormStartPosition.CenterParent;
+            ShowInTaskbar = false;
+            KeyPreview = true;
+
+            // ---------- left: templates ----------
+            var learnBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 66, Padding = new Padding(2) };
+            learnBar.Controls.Add(Btn(L.T("Aktuelles Multi lernen", "Learn current multi"), (_, _) => LearnCurrent(), 150));
+            learnBar.Controls.Add(Btn(L.T("Datei…", "File…"), (_, _) => LearnFiles(), 60));
+            learnBar.Controls.Add(Btn("Multi.mul…", (_, _) => LearnMul(), 80));
+            learnBar.Controls.Add(Btn(L.T("Umbenennen", "Rename"), (_, _) => Rename(), 90));
+            learnBar.Controls.Add(Btn(L.T("Löschen", "Delete"), (_, _) => Delete(), 70));
+            var left = new Panel { Dock = DockStyle.Fill };
+            left.Controls.Add(_list);
+            left.Controls.Add(learnBar);
+            left.Controls.Add(new Label { Text = L.T("Gelernte Vorlagen:", "Learned templates:"), Dock = DockStyle.Top, Height = 20 });
+
+            // ---------- options ----------
+            _rotation.Items.AddRange(new object[] { "0°", "90°", "180°", "270°" });
+            _rotation.SelectedIndex = 0;
+            _parts.Items.Add(NoParts);
+            _parts.SelectedIndex = 0;
+            var opt = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 70, Padding = new Padding(4) };
+            opt.Controls.AddRange(new Control[]
+            {
+                Lbl(L.T("Breite:", "Width:")), _width, Lbl(L.T("Tiefe:", "Depth:")), _depth, Lbl(L.T("Drehen:", "Turn:")), _rotation,
+                Lbl(L.T("Zufallszahl:", "Seed:")), _seed, _reroll,
+                Lbl(L.T("Bauteile von:", "Parts from:")), _parts
+            });
+
+            var srcGroup = new GroupBox { Text = L.T("Vorlage", "Template"), Dock = DockStyle.Fill };
+            srcGroup.Controls.Add(_source);
+            var resGroup = new GroupBox { Text = L.T("Neu", "New"), Dock = DockStyle.Fill };
+            resGroup.Controls.Add(_preview);
+            var pics = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
+            pics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
+            pics.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60));
+            pics.Controls.Add(srcGroup, 0, 0);
+            pics.Controls.Add(resGroup, 1, 0);
+
+            var right = new Panel { Dock = DockStyle.Fill };
+            right.Controls.Add(pics);
+            right.Controls.Add(opt);
+
+            var split = new SplitContainer { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1 };
+            split.Panel1.Controls.Add(left);
+            split.Panel2.Controls.Add(right);
+
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 40, Padding = new Padding(4) };
+            var build = Btn(L.T("Erzeugen (F5)", "Build (F5)"), (_, _) => DoBuild(), 110);
+            build.Font = new Font(build.Font, FontStyle.Bold);
+            bar.Controls.Add(build);
+            bar.Controls.Add(Btn(L.T("Zufall (F6)", "Random (F6)"), (_, _) => DoRandom(), 100));
+            bar.Controls.Add(new Label { Width = 20 });
+            bar.Controls.Add(Btn(L.T("Als neues Multi", "As new multi"), (_, _) => { if (_result.Count > 0) _createNew?.Invoke(_result.Select(t => t.Clone()).ToList(), Selected?.Name ?? "Vorlage"); }, 120));
+            bar.Controls.Add(Btn(L.T("Ins Multi einfügen", "Insert into multi"), (_, _) => { if (_result.Count > 0) _insert?.Invoke(_result.Select(t => t.Clone()).ToList()); }, 130));
+            bar.Controls.Add(Btn(L.T("Als TXT speichern…", "Save as TXT…"), (_, _) => SaveText(), 130));
+            bar.Controls.Add(Btn(L.T("Als Burg-Stil lernen", "Learn as castle style"), (_, _) => LearnCastleStyle(), 140));
+            bar.Controls.Add(Btn(L.T("Hilfe", "Help"), (_, _) => HelpForm.ShowHelp(this, 18), 60));
+
+            var infoPanel = new Panel { Dock = DockStyle.Bottom, Height = 110 };
+            infoPanel.Controls.Add(_info);
+
+            Controls.Add(split);
+            Controls.Add(infoPanel);
+            Controls.Add(bar);
+
+            var tip = new ToolTip();
+            tip.SetToolTip(_width, L.T("Neue Breite (0 = wie die Vorlage). Wächst/schrumpft in den Abschnitten, die sich in der Vorlage wiederholen.", "New width (0 = as template)."));
+            tip.SetToolTip(_depth, L.T("Neue Tiefe (0 = wie die Vorlage).", "New depth (0 = as template)."));
+            tip.SetToolTip(_parts, L.T("Grundriss dieser Vorlage, aber Mauern, Fenster, Böden und Dächer einer anderen Vorlage (nach ihrer Rolle).", "Layout of this template with the parts of another one."));
+            tip.SetToolTip(_reroll, L.T("Gemischte Böden (z.B. Pflaster 0x050F-0x0514) werden neu verteilt – jede Variante sieht anders aus.", "Mixed floors are mixed anew."));
+
+            Load += (_, _) => split.SplitterDistance = 320;
+            _list.SelectedIndexChanged += (_, _) => SelectTemplate();
+            foreach (Control c in new Control[] { _width, _depth, _seed })
+            {
+                ((NumericUpDown)c).ValueChanged += (_, _) => { if (!_loading) DoBuild(); };
+            }
+
+            _rotation.SelectedIndexChanged += (_, _) => { if (!_loading) DoBuild(); };
+            _reroll.CheckedChanged += (_, _) => { if (!_loading) DoBuild(); };
+            _parts.SelectedIndexChanged += (_, _) => { if (!_loading) DoBuild(); };
+            KeyDown += (_, e) =>
+            {
+                if (e.KeyCode == Keys.F5)
+                {
+                    DoBuild();
+                    e.Handled = true;
+                }
+                else if (e.KeyCode == Keys.F6)
+                {
+                    DoRandom();
+                    e.Handled = true;
+                }
+            };
+
+            FillList(null);
+        }
+
+        private MultiTemplate Selected => _list.SelectedItem as MultiTemplate;
+
+        private static Label Lbl(string text) => new Label { Text = text, AutoSize = true, Margin = new Padding(6, 7, 2, 0) };
+
+        private static Button Btn(string text, EventHandler click, int width)
+        {
+            var b = new Button { Text = text, Width = width, Height = 26 };
+            b.Click += click;
+            return b;
+        }
+
+        private void Say(string text) => _info.Text = text;
+
+        private void FillList(MultiTemplate select)
+        {
+            _loading = true;
+            _list.BeginUpdate();
+            _list.Items.Clear();
+            object keepParts = _parts.SelectedItem;
+            _parts.Items.Clear();
+            _parts.Items.Add(NoParts);
+            foreach (MultiTemplate t in TemplateLibrary.Instance.Templates)
+            {
+                _list.Items.Add(t);
+                _parts.Items.Add(t);
+            }
+
+            _list.EndUpdate();
+            _parts.SelectedItem = keepParts != null && _parts.Items.Contains(keepParts) ? keepParts : NoParts;
+            _loading = false;
+            if (select != null && _list.Items.Contains(select))
+            {
+                _list.SelectedItem = select;
+            }
+            else if (_list.Items.Count > 0)
+            {
+                _list.SelectedIndex = 0;
+            }
+            else
+            {
+                Say(L.T("Noch keine Vorlage: ein Multi laden und „Aktuelles Multi lernen“, oder eine Datei / eine Multi.mul-ID lernen.\r\n" +
+                        "Danach lässt es sich in den Abschnitten, die sich wiederholen, strecken und stauchen, drehen, mit neuen Zufalls-Böden versehen " +
+                        "oder mit den Bauteilen einer zweiten Vorlage bauen.",
+                        "No template yet: load a multi and \"Learn current multi\", or learn a file / multi.mul id."));
+            }
+        }
+
+        private void SelectTemplate()
+        {
+            MultiTemplate t = Selected;
+            if (t == null)
+            {
+                return;
+            }
+
+            _analysis = TemplateVariator.Analyze(t.Tiles);
+            _loading = true;
+            _width.Value = Math.Min(_width.Maximum, _analysis.Width);
+            _depth.Value = Math.Min(_depth.Maximum, _analysis.Depth);
+            _loading = false;
+            Image old = _source.Image;
+            _source.Image = SafeRender(t.Tiles);
+            old?.Dispose();
+            DoBuild();
+        }
+
+        private static Bitmap SafeRender(IList<ImportTile> tiles)
+        {
+            try
+            {
+                return MultiPreview.Render(tiles, 1600, 1600);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private void DoBuild()
+        {
+            MultiTemplate t = Selected;
+            if (t == null)
+            {
+                return;
+            }
+
+            try
+            {
+                Cursor = Cursors.WaitCursor;
+                var notes = new List<string>();
+                var o = new VariatorOptions
+                {
+                    Width = (int)_width.Value,
+                    Depth = (int)_depth.Value,
+                    Rotation = _rotation.SelectedIndex,
+                    RerollFloors = _reroll.Checked,
+                    Seed = (int)_seed.Value
+                };
+                _result = TemplateVariator.Generate(t.Tiles, o, notes);
+                if (_parts.SelectedItem is MultiTemplate donor && !ReferenceEquals(donor, t))
+                {
+                    _result = TemplateVariator.Restyle(_result, donor.Tiles, o.Seed, notes);
+                    notes.Add(L.T($"Bauteile von „{donor.Name}“.", $"Parts from \"{donor.Name}\"."));
+                }
+
+                Image old = _preview.Image;
+                _preview.Image = SafeRender(_result);
+                old?.Dispose();
+                Say(string.Join("\r\n", notes) + "\r\n" + (_analysis?.Describe() ?? string.Empty));
+            }
+            catch (Exception ex)
+            {
+                Say(ex.Message);
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+        }
+
+        private void DoRandom()
+        {
+            if (_analysis == null)
+            {
+                return;
+            }
+
+            _loading = true;
+            int minW = Math.Max(1, _analysis.MinWidth), minD = Math.Max(1, _analysis.MinDepth);
+            _width.Value = Math.Min(_width.Maximum, _rnd.Next(minW, Math.Max(minW + 1, _analysis.Width * 2)));
+            _depth.Value = Math.Min(_depth.Maximum, _rnd.Next(minD, Math.Max(minD + 1, _analysis.Depth * 2)));
+            _seed.Value = _rnd.Next(1, 999999);
+            _loading = false;
+            DoBuild();
+        }
+
+        // ---------- learning ----------
+
+        private void AddTemplate(IList<ImportTile> tiles, string name, string source)
+        {
+            List<ImportTile> norm = TemplateVariator.Normalize(tiles);
+            if (norm.Count == 0)
+            {
+                Say(L.T("Keine Teile gefunden.", "No parts found."));
+                return;
+            }
+
+            var t = new MultiTemplate { Name = name, Source = source, Tiles = norm };
+            TemplateLibrary.Instance.Templates.Add(t);
+            TemplateLibrary.Instance.Save();
+
+            // learning also improves the role knowledge (walls, windows, floors, roofs) used for combining
+            try
+            {
+                StyleKnowledge.Instance.Learn(norm, name);
+                StyleKnowledge.Instance.Save();
+            }
+            catch
+            {
+                // knowledge is optional
+            }
+
+            FillList(t);
+        }
+
+        private void LearnCurrent()
+        {
+            List<ImportTile> tiles = _getCurrentTiles?.Invoke();
+            if (tiles == null || tiles.Count == 0)
+            {
+                Say(L.T("Im Editor ist kein Multi geladen.", "No multi loaded in the editor."));
+                return;
+            }
+
+            string name = Ask(L.T("Name der Vorlage", "Template name"), "Vorlage " + (TemplateLibrary.Instance.Templates.Count + 1));
+            if (name != null)
+            {
+                AddTemplate(tiles, name, "Editor");
+            }
+        }
+
+        private void LearnFiles()
+        {
+            using var dlg = new OpenFileDialog { Multiselect = true, Filter = MultiFormats.ImportFilter };
+            if (dlg.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            foreach (string f in dlg.FileNames)
+            {
+                try
+                {
+                    ImportResult r = MultiFormats.Load(f);
+                    AddTemplate(r.Tiles, Path.GetFileNameWithoutExtension(f).Replace('_', ' '), f);
+                }
+                catch (Exception ex)
+                {
+                    Say(ex.Message);
+                }
+            }
+        }
+
+        private void LearnMul()
+        {
+            var d = new SimpleDialog(L.T("Vorlage aus Multi.mul", "Template from Multi.mul"))
+                .AddText("from", L.T("Von ID:", "From id:"), "0xAE")
+                .AddText("to", L.T("Bis ID (leer = nur eine):", "To id (empty = one):"), string.Empty);
+            if (!d.ShowOk(this) || !SimpleDialog.TryParseId(d.GetText("from"), out int from))
+            {
+                return;
+            }
+
+            if (!SimpleDialog.TryParseId(d.GetText("to"), out int to))
+            {
+                to = from;
+            }
+
+            for (int id = Math.Max(0, from); id <= Math.Min(Multis.MaximumMultiIndex - 1, to); ++id)
+            {
+                try
+                {
+                    MultiComponentList m = Multis.GetComponents(id);
+                    if (m != MultiComponentList.Empty)
+                    {
+                        AddTemplate(MultiFormats.FromSdk(m), $"Multi 0x{id:X}", $"multi.mul 0x{id:X}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Say(ex.Message);
+                }
+            }
+        }
+
+        private string Ask(string title, string value)
+        {
+            var d = new SimpleDialog(title).AddText("name", L.T("Name:", "Name:"), value);
+            return d.ShowOk(this) && !string.IsNullOrWhiteSpace(d.GetText("name")) ? d.GetText("name").Trim() : null;
+        }
+
+        private void Rename()
+        {
+            MultiTemplate t = Selected;
+            string name = t != null ? Ask(L.T("Vorlage umbenennen", "Rename template"), t.Name) : null;
+            if (name == null)
+            {
+                return;
+            }
+
+            t.Name = name;
+            TemplateLibrary.Instance.Save();
+            FillList(t);
+        }
+
+        private void Delete()
+        {
+            MultiTemplate t = Selected;
+            if (t == null || MessageBox.Show(this, L.T($"Vorlage „{t.Name}“ löschen?", $"Delete template \"{t.Name}\"?"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            TemplateLibrary.Instance.Templates.Remove(t);
+            TemplateLibrary.Instance.Save();
+            FillList(null);
+        }
+
+        private void LearnCastleStyle()
+        {
+            MultiTemplate t = Selected;
+            if (t == null)
+            {
+                return;
+            }
+
+            var report = new List<string>();
+            CastleStyle s = CastleStyle.Learn(t.Tiles, CastleStyleLibrary.Instance.Styles.FirstOrDefault(), "Gelernt: " + t.Name, report);
+            CastleStyleLibrary.Instance.Styles.Add(s);
+            CastleStyleLibrary.Instance.Save();
+            Say(L.T($"Burg-Stil „{s.Name}“ angelegt – im Burg-Baukasten auswählbar:", $"Castle style \"{s.Name}\" created:") + "\r\n" + string.Join("\r\n", report));
+        }
+
+        private void SaveText()
+        {
+            if (_result.Count == 0)
+            {
+                return;
+            }
+
+            using var dlg = new SaveFileDialog { Filter = "Multi TXT (*.txt)|*.txt", FileName = (Selected?.Name ?? "Vorlage") + "_neu.txt" };
+            if (dlg.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            int cx = _result.Max(t => t.X) / 2, cy = _result.Max(t => t.Y) / 2;
+            var list = new List<ImportTile> { new ImportTile { Id = 1, Flag = 0 } };
+            list.AddRange(_result.Select(t =>
+            {
+                ImportTile c = t.Clone();
+                c.X -= cx;
+                c.Y -= cy;
+                return c;
+            }));
+            MultiFormats.SaveTextList(dlg.FileName, list, true, false);
+            Say(L.T($"{_result.Count} Teile gespeichert: {dlg.FileName}", $"{_result.Count} parts saved: {dlg.FileName}"));
+        }
+    }
+}

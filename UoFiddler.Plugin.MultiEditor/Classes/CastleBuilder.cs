@@ -92,6 +92,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         private const string CatStair = "4 Treppen";
         private const string CatRoof = "5 Dach";
         private const string CatEntry = "6 Eingang";
+        private const string CatExtra = "7 Besonderheiten";
 
         [Category(CatBase), DisplayName("Name")]
         public string Name { get; set; } = "Standard (Burg 0x54 / 0x4C)";
@@ -207,9 +208,182 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         [Category(CatEntry), DisplayName("Tor (Fallgitter)"), Description("Wird über die Durchfahrt an die Außenseite gesetzt. 0 = offene Durchfahrt."), TypeConverter(typeof(HexIdConverter))]
         public int Gate { get; set; }
 
+        [Category(CatBase), DisplayName("Hof-Varianten"), Description("Zufällig gemischte Hofkacheln, z.B. 0x050F-0x0514 (leer = nur „Hof-Boden“).")]
+        public string CourtyardVariants { get; set; } = string.Empty;
+
+        [Category(CatWall), DisplayName("Boden-Varianten"), Description("Zufällig gemischte Bodenkacheln innen, z.B. 0x050F-0x0514 (leer = nur „Boden innen“).")]
+        public string FloorVariants { get; set; } = string.Empty;
+
+        [Category(CatWall), DisplayName("Fenster Nord/Süd 2. Teil"), Description("Zweiteiliges Fenster: dieses Teil kommt östlich daneben (0 = einteilig)."), TypeConverter(typeof(HexIdConverter))]
+        public int WindowNS2 { get; set; }
+
+        [Category(CatWall), DisplayName("Fenster West/Ost 2. Teil"), Description("Zweiteiliges Fenster: dieses Teil kommt südlich daneben (0 = einteilig)."), TypeConverter(typeof(HexIdConverter))]
+        public int WindowWE2 { get; set; }
+
+        [Category(CatCren), DisplayName("Zinnen eingerückt"), Description("0 = Zinnen auf der Außenkante, 1 = ein Feld nach innen auf das Dach (wie Festung 0xAE). Gilt für Türme, Torhaus und Burgfried.")]
+        public int CrenelInset { get; set; }
+
+        [Category(CatCren), DisplayName("Eckpfosten"), Description("Pfosten auf den vier Dachecken (0 = keine)."), TypeConverter(typeof(HexIdConverter))]
+        public int CrenelPost { get; set; }
+
+        [Category(CatRoof), DisplayName("Giebel Nord-Seite"), Description("Steigt nach Süden – für Dächer mit First von West nach Ost (0 = immer First Nord–Süd)."), TypeConverter(typeof(HexIdConverter))]
+        public int GableNorth { get; set; }
+
+        [Category(CatRoof), DisplayName("Giebel Süd-Seite"), Description("Steigt nach Norden."), TypeConverter(typeof(HexIdConverter))]
+        public int GableSouth { get; set; }
+
+        [Category(CatRoof), DisplayName("First West–Ost"), TypeConverter(typeof(HexIdConverter))]
+        public int GableRidgeX { get; set; }
+
+        [Category(CatRoof), DisplayName("Dach-Überstand Ost/Süd"), Description("Das Dach reicht so viele Felder über die Ost- bzw. Südmauer (0xAE: 1).")]
+        public int GableOverhang { get; set; }
+
+        [Category(CatExtra), DisplayName("Strebepfeiler"), Description("Pfeiler außen an der Wehrmauer und am Burgfried (0 = keine)."), TypeConverter(typeof(HexIdConverter))]
+        public int Buttress { get; set; }
+
+        [Category(CatExtra), DisplayName("Strebepfeiler alle … Felder")]
+        public int ButtressEvery { get; set; } = 5;
+
+        /// <summary>
+        /// The fortress of multi 0xAE: cobble floor 0x050F-0x0514, wall 0x0081, window pairs, battlements 0x02C7-0x02CD one cell inside
+        /// the roof, slate gable roofs in both directions, stairs 0x071F on blocks 0x071E, buttresses 0x0080, storey 20
+        /// </summary>
+        public static CastleStyle Fortress()
+        {
+            return new CastleStyle
+            {
+                Name = FortressName,
+                Foundation = 0x050F, FoundationHeight = 0, StoreyHeight = 20,
+                Courtyard = 0x050F, CourtyardVariants = "0x050F-0x0514",
+                Wall = 0x0081, WindowNS = 0x0086, WindowNS2 = 0x008A, WindowWE = 0x0087, WindowWE2 = 0x008B,
+                Floor = 0x050F, FloorVariants = "0x050F-0x0514", WalkFloor = 0x050F, RoofFlat = 0x057F,
+                CrenelNW = 0, CrenelNE = 0x02CD, CrenelSW = 0x02CB, CrenelSE = 0x02C9,
+                CrenelN1 = 0x02C8, CrenelN2 = 0x02C8, CrenelS1 = 0x02CA, CrenelS2 = 0x02CA,
+                CrenelW1 = 0x02C7, CrenelW2 = 0x02C7, CrenelE1 = 0x02CC, CrenelE2 = 0x02CC,
+                CrenelInset = 1, CrenelPost = 0x02C9,
+                StairNorth = 0x071F, StairSouth = 0, StairBlock = 0x071E, StepHeight = 5,
+                GableWest = 0x217B, GableEast = 0x2179, GableRidge = 0x0595,
+                GableNorth = 0x217E, GableSouth = 0x217C, GableRidgeX = 0x05A1, GableStep = 3, GableOverhang = 1,
+                EntryUpperLeft = 0, EntryUpperMid = 0, EntryUpperRight = 0, EntryLowerLeft = 0, EntryLowerMid = 0, EntryLowerRight = 0,
+                Buttress = 0x0080, ButtressEvery = 5
+            };
+        }
+
+        public const string FortressName = "Festung (Multi 0xAE)";
+
+        private static readonly Dictionary<string, int[]> _variantCache = new Dictionary<string, int[]>();
+
+        [ThreadStatic]
+        internal static int Seed;
+
+        /// <summary>
+        /// Id list like "0x050F-0x0514, 0x0709" (ranges, hex or decimal)
+        /// </summary>
+        public static int[] ParseIds(string text)
+        {
+            text ??= string.Empty;
+            lock (_variantCache)
+            {
+                if (_variantCache.TryGetValue(text, out int[] cached))
+                {
+                    return cached;
+                }
+
+                var ids = new List<int>();
+                foreach (string part in text.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string[] range = part.Split('-');
+                    if (range.Length == 2 && TryId(range[0], out int a) && TryId(range[1], out int b) && b >= a && b - a < 256)
+                    {
+                        for (int i = a; i <= b; ++i)
+                        {
+                            ids.Add(i);
+                        }
+                    }
+                    else if (TryId(part, out int one))
+                    {
+                        ids.Add(one);
+                    }
+                }
+
+                int[] result = ids.Where(i => i > 1).ToArray();
+                _variantCache[text] = result;
+                return result;
+            }
+        }
+
+        private static bool TryId(string s, out int id)
+        {
+            s = s.Trim();
+            return s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                ? int.TryParse(s.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out id)
+                : int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out id);
+        }
+
+        /// <summary>
+        /// A variant for this cell (always the same for the same cell and seed)
+        /// </summary>
+        internal static int Pick(string variants, int fallback, int x, int y, int z)
+        {
+            int[] ids = ParseIds(variants);
+            if (ids.Length == 0)
+            {
+                return fallback;
+            }
+
+            unchecked
+            {
+                uint h = (uint)((x * 73856093) ^ (y * 19349663) ^ (z * 83492791) ^ (Seed * 2654435761));
+                h ^= h >> 13;
+                h *= 0x5bd1e995;
+                h ^= h >> 15;
+                return ids[h % (uint)ids.Length];
+            }
+        }
+
+        internal int FloorAt(int x, int y, int z) => Pick(FloorVariants, Floor, x, y, z);
+
+        internal int CourtAt(int x, int y) => Pick(CourtyardVariants, Courtyard, x, y, 0);
+
+        internal int WalkAt(int x, int y, int z) => WalkFloor == Floor ? FloorAt(x, y, z) : WalkFloor;
+
         public CastleStyle Clone()
         {
             return JsonSerializer.Deserialize<CastleStyle>(JsonSerializer.Serialize(this));
+        }
+
+        /// <summary>
+        /// Groups of parts (the categories of the property grid) for mixing two styles
+        /// </summary>
+        public static string[] PartGroups => typeof(CastleStyle).GetProperties()
+            .Select(p => p.GetCustomAttributes(typeof(CategoryAttribute), true).OfType<CategoryAttribute>().FirstOrDefault()?.Category)
+            .Where(c => c != null).Distinct().OrderBy(c => c).ToArray();
+
+        /// <summary>
+        /// A new style from two: per group of parts from A (0), from B (1) or by chance (2, one decision per group)
+        /// </summary>
+        public static CastleStyle Mix(CastleStyle a, CastleStyle b, IDictionary<string, int> choice, Random rnd, string name)
+        {
+            CastleStyle r = a.Clone();
+            var decided = new Dictionary<string, bool>();
+            foreach (var prop in typeof(CastleStyle).GetProperties().Where(p => p.CanWrite && p.CanRead && p.Name != nameof(Name)))
+            {
+                string cat = prop.GetCustomAttributes(typeof(CategoryAttribute), true).OfType<CategoryAttribute>().FirstOrDefault()?.Category ?? string.Empty;
+                if (!decided.TryGetValue(cat, out bool fromB))
+                {
+                    int c = choice != null && choice.TryGetValue(cat, out int v) ? v : 0;
+                    fromB = c == 1 || (c == 2 && rnd.Next(2) == 0);
+                    decided[cat] = fromB;
+                }
+
+                if (fromB)
+                {
+                    prop.SetValue(r, prop.GetValue(b));
+                }
+            }
+
+            r.Name = name;
+            return r;
         }
 
         public override string ToString()
@@ -232,25 +406,50 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                 return s;
             }
 
-            int minZ = all.Min(t => t.Z);
+            // ground layer: the lowest layer with many tiles (single markers or posts below it do not count)
+            var layerCount = all.GroupBy(t => t.Z).ToDictionary(g => g.Key, g => g.Count());
+            int biggest = layerCount.Values.Max();
+            int minZ = layerCount.Where(p => p.Value * 4 >= biggest).Min(p => p.Key);
             var byZ = all.GroupBy(t => t.Z).ToDictionary(g => g.Key, g => new HashSet<(int, int)>(g.Select(t => (t.X, t.Y))));
             var byCell = new HashSet<(int, int, int, int)>(all.Select(t => (t.X, t.Y, t.Z, (int)t.Id)));
 
             static string H(int id) => $"0x{id:X4}";
 
-            // foundation
-            var ground = all.Where(t => t.Z == minZ).GroupBy(t => t.Id).OrderByDescending(g => g.Count()).FirstOrDefault();
+            static string Variants(IEnumerable<ImportTile> flat, int main)
+            {
+                // ids near the main one that are mixed into the same floor (e.g. 0x050F-0x0514)
+                var counts = flat.GroupBy(t => (int)t.Id).ToDictionary(g => g.Key, g => g.Count());
+                if (!counts.TryGetValue(main, out int mainCount))
+                {
+                    return string.Empty;
+                }
+
+                int[] ids = counts.Where(p => Math.Abs(p.Key - main) <= 16 && p.Value * 10 >= mainCount).Select(p => p.Key).OrderBy(i => i).ToArray();
+                if (ids.Length < 2)
+                {
+                    return string.Empty;
+                }
+
+                bool range = ids[ids.Length - 1] - ids[0] == ids.Length - 1;
+                return range ? $"0x{ids[0]:X4}-0x{ids[ids.Length - 1]:X4}" : string.Join(",", ids.Select(i => $"0x{i:X4}"));
+            }
+
+            // foundation / ground floor
+            var groundTiles = all.Where(t => t.Z == minZ && Height(t.Id) < 15).ToList();
+            var ground = groundTiles.GroupBy(t => t.Id).OrderByDescending(g => g.Count()).FirstOrDefault();
             if (ground != null && ground.Count() >= 4)
             {
                 s.Foundation = ground.Key;
                 s.Courtyard = ground.Key;
-                int h = Height(ground.Key);
-                if (h is > 0 and <= 10)
+                s.CourtyardVariants = Variants(groundTiles, ground.Key);
+                int lowestWall = all.Where(t => Height(t.Id) >= 15 && t.Z >= minZ).Select(t => t.Z).DefaultIfEmpty(minZ + 5).Min();
+                int h = lowestWall - minZ;
+                if (h is >= 0 and <= 10)
                 {
                     s.FoundationHeight = h;
                 }
 
-                report.Add($"Fundament: {H(s.Foundation)} ({ground.Count()}×, Höhe {s.FoundationHeight})");
+                report.Add($"Boden unten: {H(s.Foundation)} ({ground.Count()}×{(s.CourtyardVariants.Length > 0 ? ", gemischt " + s.CourtyardVariants : string.Empty)}), Mauern {s.FoundationHeight} darüber");
             }
 
             // edge class of every tile in its layer
@@ -287,7 +486,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             }
 
             // walls: high tiles; the most common is the wall, the others in a north/south or west/east line are windows
-            var high = all.Where(t => Height(t.Id) >= 15 && t.Z > minZ).ToList();
+            var high = all.Where(t => Height(t.Id) >= 15 && t.Z >= minZ).ToList();
             var wall = high.GroupBy(t => t.Id).OrderByDescending(g => g.Count()).FirstOrDefault();
             if (wall != null && wall.Count() >= 4)
             {
@@ -315,14 +514,25 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                     report.Add($"Stockwerk-Höhe: {s.StoreyHeight}");
                 }
 
-                // windows: in a line of walls (wall left and right, or above and below)
+                // windows: in a line of walls, not forming runs of the same id (those are walls); two-part windows keep their partner
+                var wallCells = new HashSet<(int, int, int)>(high.Select(t => (t.X, t.Y, t.Z)));
+                var highId = high.GroupBy(t => (t.X, t.Y, t.Z)).ToDictionary(g => g.Key, g => (int)g.First().Id);
                 var winNS = new Dictionary<int, int>();
                 var winWE = new Dictionary<int, int>();
-                var wallCells = new HashSet<(int, int, int)>(high.Select(t => (t.X, t.Y, t.Z)));
+                var runs = new Dictionary<int, int>();
+                var totals = new Dictionary<int, int>();
                 foreach (ImportTile t in high.Where(t => t.Id != s.Wall))
                 {
                     bool lineX = wallCells.Contains((t.X - 1, t.Y, t.Z)) && wallCells.Contains((t.X + 1, t.Y, t.Z));
                     bool lineY = wallCells.Contains((t.X, t.Y - 1, t.Z)) && wallCells.Contains((t.X, t.Y + 1, t.Z));
+                    totals[t.Id] = totals.TryGetValue(t.Id, out int tc) ? tc + 1 : 1;
+                    bool run = (highId.TryGetValue((t.X - 1, t.Y, t.Z), out int l) && l == t.Id) || (highId.TryGetValue((t.X + 1, t.Y, t.Z), out int r) && r == t.Id) ||
+                               (highId.TryGetValue((t.X, t.Y - 1, t.Z), out int u) && u == t.Id) || (highId.TryGetValue((t.X, t.Y + 1, t.Z), out int dn) && dn == t.Id);
+                    if (run)
+                    {
+                        runs[t.Id] = runs.TryGetValue(t.Id, out int rc) ? rc + 1 : 1;
+                    }
+
                     if (lineX && !lineY)
                     {
                         winNS[t.Id] = winNS.TryGetValue(t.Id, out int c) ? c + 1 : 1;
@@ -333,18 +543,44 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                     }
                 }
 
-                if (winNS.Count > 0)
+                bool NoRun(int id) => !runs.TryGetValue(id, out int rc) || rc * 2 < totals[id];
+
+                int Partner(int id, int dx, int dy)
                 {
-                    var best = winNS.OrderByDescending(p => p.Value).First();
-                    s.WindowNS = best.Key;
-                    report.Add($"Fenster Nord/Süd: {H(best.Key)} ({best.Value}×)");
+                    var next = high.Where(t => t.Id == id)
+                                   .Select(t => highId.TryGetValue((t.X + dx, t.Y + dy, t.Z), out int n) ? n : 0)
+                                   .Where(n => n != 0 && n != s.Wall && n != id)
+                                   .GroupBy(n => n).OrderByDescending(g => g.Count()).FirstOrDefault();
+                    return next != null && next.Count() * 2 >= high.Count(t => t.Id == id) ? next.Key : 0;
                 }
 
-                if (winWE.Count > 0)
+                var bestNS = winNS.Where(p => NoRun(p.Key)).OrderByDescending(p => p.Value).FirstOrDefault();
+                if (bestNS.Key > 0)
                 {
-                    var best = winWE.OrderByDescending(p => p.Value).First();
-                    s.WindowWE = best.Key;
-                    report.Add($"Fenster West/Ost: {H(best.Key)} ({best.Value}×)");
+                    s.WindowNS = bestNS.Key;
+                    s.WindowNS2 = Partner(bestNS.Key, 1, 0);
+                    report.Add($"Fenster Nord/Süd: {H(s.WindowNS)}{(s.WindowNS2 > 0 ? " + " + H(s.WindowNS2) : string.Empty)} ({bestNS.Value}×)");
+                }
+
+                var bestWE = winWE.Where(p => NoRun(p.Key)).OrderByDescending(p => p.Value).FirstOrDefault();
+                if (bestWE.Key > 0)
+                {
+                    s.WindowWE = bestWE.Key;
+                    s.WindowWE2 = Partner(bestWE.Key, 0, 1);
+                    report.Add($"Fenster West/Ost: {H(s.WindowWE)}{(s.WindowWE2 > 0 ? " + " + H(s.WindowWE2) : string.Empty)} ({bestWE.Value}×)");
+                }
+
+                // buttresses: high tiles standing alone just outside a wall line, at regular distance
+                var lone = high.Where(t => t.Id != s.Wall && !wallCells.Contains((t.X - 1, t.Y, t.Z)) && !wallCells.Contains((t.X + 1, t.Y, t.Z)) &&
+                                           !wallCells.Contains((t.X, t.Y - 1, t.Z)) && !wallCells.Contains((t.X, t.Y + 1, t.Z)) &&
+                                           (wallCells.Contains((t.X + 1, t.Y + 1, t.Z)) || wallCells.Contains((t.X - 1, t.Y - 1, t.Z)) ||
+                                            byCell.Contains((t.X + 1, t.Y, t.Z, s.Wall)) || byCell.Contains((t.X, t.Y + 1, t.Z, s.Wall)) ||
+                                            highId.ContainsKey((t.X + 1, t.Y, t.Z + 2)) || highId.ContainsKey((t.X, t.Y + 1, t.Z + 2))))
+                               .GroupBy(t => t.Id).OrderByDescending(g => g.Count()).FirstOrDefault();
+                if (lone != null && lone.Count() >= 4)
+                {
+                    s.Buttress = lone.Key;
+                    report.Add($"Strebepfeiler: {H(s.Buttress)} ({lone.Count()}×)");
                 }
             }
 
@@ -367,9 +603,9 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             var stairN = new Dictionary<int, int>();
             var stairS = new Dictionary<int, int>();
             var steps = new Dictionary<int, int>();
-            foreach (ImportTile t in all.Where(t => Height(t.Id) < 15))
+            foreach (ImportTile t in all.Where(t => Height(t.Id) < 15 && !IsRoof(t.Id)))
             {
-                for (int d = 3; d <= 7; ++d)
+                for (int d = 4; d <= 7; ++d)
                 {
                     if (!IsTop(t.X, t.Y, t.Z, d))
                     {
@@ -435,6 +671,48 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                 report.Add($"Giebeldach: West {H(s.GableWest)}, Ost {H(s.GableEast)}, First {H(s.GableRidge)}, +{s.GableStep} je Feld");
             }
 
+            // gable with the ridge west–east: the same id one cell further south, higher (north slope) or lower (south slope)
+            var gN = new Dictionary<int, int>();
+            var gS = new Dictionary<int, int>();
+            foreach (ImportTile t in all.Where(t => t.Z > minZ && !stairN.ContainsKey(t.Id) && !stairS.ContainsKey(t.Id)))
+            {
+                for (int d = 2; d <= 4; ++d)
+                {
+                    if (byCell.Contains((t.X, t.Y + 1, t.Z + d, t.Id)) && byCell.Contains((t.X, t.Y + 2, t.Z + (2 * d), t.Id)))
+                    {
+                        gN[t.Id] = gN.TryGetValue(t.Id, out int c) ? c + 1 : 1;
+                    }
+
+                    if (byCell.Contains((t.X, t.Y + 1, t.Z - d, t.Id)) && byCell.Contains((t.X, t.Y + 2, t.Z - (2 * d), t.Id)))
+                    {
+                        gS[t.Id] = gS.TryGetValue(t.Id, out int c) ? c + 1 : 1;
+                    }
+                }
+            }
+
+            if (gN.Count > 0 && gS.Count > 0)
+            {
+                int n = gN.OrderByDescending(p => p.Value).First().Key;
+                int so = gS.OrderByDescending(p => p.Value).First().Key;
+                if (n != so && n != s.GableWest && n != s.GableEast)
+                {
+                    s.GableNorth = n;
+                    s.GableSouth = so;
+                    var ridge = new Dictionary<int, int>();
+                    foreach (ImportTile t in all)
+                    {
+                        int d = s.GableStep;
+                        if (byCell.Contains((t.X, t.Y - 1, t.Z - d, n)) && byCell.Contains((t.X, t.Y + 1, t.Z - d, so)))
+                        {
+                            ridge[t.Id] = ridge.TryGetValue(t.Id, out int c) ? c + 1 : 1;
+                        }
+                    }
+
+                    s.GableRidgeX = ridge.Count > 0 ? ridge.OrderByDescending(p => p.Value).First().Key : 0;
+                    report.Add($"Giebeldach West–Ost: Nord {H(n)}, Süd {H(so)}, First {H(s.GableRidgeX)}");
+                }
+            }
+
             if (stairN.Count > 0)
             {
                 s.StairNorth = stairN.OrderByDescending(p => p.Value).First().Key;
@@ -445,6 +723,23 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             {
                 s.StairSouth = stairS.OrderByDescending(p => p.Value).First().Key;
                 report.Add($"Treppe nach Süden: {H(s.StairSouth)}");
+            }
+            else if (stairN.Count > 0)
+            {
+                s.StairSouth = 0;
+                report.Add("Treppen steigen nur nach Norden – im Turm laufen beide Läufe nach Norden.");
+            }
+
+            // block under the steps: the id stacked most often directly below a step
+            if (stairN.Count > 0)
+            {
+                int step = s.StairNorth;
+                var below = all.Where(t => t.Id != step && byCell.Contains((t.X, t.Y, t.Z + s.StepHeight, step)))
+                               .GroupBy(t => (int)t.Id).OrderByDescending(g => g.Count()).FirstOrDefault();
+                if (below != null)
+                {
+                    s.StairBlock = below.Key;
+                }
             }
 
             if (steps.Count > 0)
@@ -465,52 +760,150 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                     s.WalkFloor = s.RoofFlat;
                     var floor = flat.Where(t => t.Id != s.RoofFlat).GroupBy(t => t.Id).OrderByDescending(g => g.Count()).FirstOrDefault();
                     s.Floor = floor?.Key ?? s.RoofFlat;
-                    report.Add($"Boden innen: {H(s.Floor)}, Dach / Wehrgang: {H(s.RoofFlat)}");
+                    s.FloorVariants = Variants(flat, s.Floor);
+                    report.Add($"Boden innen: {H(s.Floor)}{(s.FloorVariants.Length > 0 ? " (gemischt " + s.FloorVariants + ")" : string.Empty)}, Dach / Wehrgang: {H(s.RoofFlat)}");
                 }
             }
 
             used.Add(s.Floor);
             used.Add(s.RoofFlat);
 
-            // battlements: low tiles that sit only on the edge of their layer and form a line there
-            var candidates = new List<ImportTile>();
-            foreach (var g in all.Where(t => t.Z > minZ && !used.Contains(t.Id) && Height(t.Id) < 15).GroupBy(t => t.Id))
+            // battlements: low tiles on top of their cells that form closed rings; the side follows from the ring's box,
+            // so rings standing one cell inside the roof are found as well
+            used.Add(s.Buttress);
+            foreach (int v in ParseIds(s.FloorVariants).Concat(ParseIds(s.CourtyardVariants)))
             {
-                int onEdge = g.Count(t => side[t] is >= 1 and <= 8);
-                if (onEdge >= Math.Max(2, g.Count() * 0.8))
+                used.Add(v);
+            }
+
+            var topZ = all.GroupBy(t => (t.X, t.Y)).ToDictionary(g => g.Key, g => g.Max(t => t.Z));
+            var candidates = all.Where(t => t.Z > minZ && !used.Contains(t.Id) && Height(t.Id) < 15 && !IsRoof(t.Id) &&
+                                            topZ[(t.X, t.Y)] <= t.Z && Height(t.Id) >= 0).ToList();
+            var edge = new Dictionary<int, Dictionary<int, int>>();
+            var posts = new Dictionary<int, int>();
+            int insetVotes = 0, outerVotes = 0;
+            foreach (var layer in candidates.GroupBy(t => t.Z))
+            {
+                var cellId = layer.GroupBy(t => (t.X, t.Y)).ToDictionary(g => g.Key, g => (int)g.First().Id);
+                var seen = new HashSet<(int, int)>();
+                foreach (var start in cellId.Keys)
                 {
-                    candidates.AddRange(g.Where(t => side[t] is >= 1 and <= 8));
+                    if (!seen.Add(start))
+                    {
+                        continue;
+                    }
+
+                    var comp = new List<(int x, int y)> { start };
+                    for (int k = 0; k < comp.Count; ++k)
+                    {
+                        for (int dx = -1; dx <= 1; ++dx)
+                        {
+                            for (int dy = -1; dy <= 1; ++dy)
+                            {
+                                var n = (comp[k].x + dx, comp[k].y + dy);
+                                if (cellId.ContainsKey(n) && seen.Add(n))
+                                {
+                                    comp.Add(n);
+                                }
+                            }
+                        }
+                    }
+
+                    if (comp.Count == 1)
+                    {
+                        int pid = cellId[start];
+                        posts[pid] = posts.TryGetValue(pid, out int pc) ? pc + 1 : 1;
+                        continue;
+                    }
+
+                    int x0 = comp.Min(c => c.x), x1 = comp.Max(c => c.x), y0 = comp.Min(c => c.y), y1 = comp.Max(c => c.y);
+                    if (comp.Count < 6 || x1 - x0 < 2 || y1 - y0 < 2)
+                    {
+                        continue;
+                    }
+
+                    // a ring has (almost) only cells on its box edge
+                    if (comp.Count(c => c.x == x0 || c.x == x1 || c.y == y0 || c.y == y1) * 10 < comp.Count * 9)
+                    {
+                        continue;
+                    }
+
+                    if (byZ.TryGetValue(layer.Key, out HashSet<(int, int)> lay))
+                    {
+                        int mx = (x0 + x1) / 2;
+                        if (lay.Contains((mx, y0 - 1)) && lay.Contains((mx, y1 + 1)))
+                        {
+                            insetVotes++;
+                        }
+                        else
+                        {
+                            outerVotes++;
+                        }
+                    }
+
+                    foreach (var c in comp)
+                    {
+                        bool n = c.y == y0, so = c.y == y1, w = c.x == x0, e = c.x == x1;
+                        int cls = n && w ? 5 : n && e ? 6 : so && w ? 7 : so && e ? 8 : n ? 1 : so ? 2 : w ? 3 : e ? 4 : 0;
+                        if (cls == 0)
+                        {
+                            continue;
+                        }
+
+                        if (!edge.TryGetValue(cls, out Dictionary<int, int> d))
+                        {
+                            edge[cls] = d = new Dictionary<int, int>();
+                        }
+
+                        int id = cellId[c];
+                        d[id] = d.TryGetValue(id, out int cnt) ? cnt + 1 : 1;
+                    }
                 }
             }
 
-            // the battlement ring is the top of its cells (nothing above it)
-            var topZ = all.GroupBy(t => (t.X, t.Y)).ToDictionary(g => g.Key, g => g.Max(t => t.Z));
-            candidates = candidates.Where(t => topZ[(t.X, t.Y)] <= t.Z).ToList();
-            var ring = new HashSet<(int, int, int)>(candidates.Select(t => (t.X, t.Y, t.Z)));
-            var edge = new Dictionary<int, Dictionary<int, int>>();
-            foreach (ImportTile t in candidates)
+            // fallback: battlements on the outer edge of their layer that form a line there (rings broken by other tiles)
+            bool ringMethod = edge.Keys.Count(k => k is >= 1 and <= 4) >= 3;
+            if (!ringMethod)
             {
-                int c = side[t];
-                bool inLine = c switch
+                edge.Clear();
+                var lineCands = new List<ImportTile>();
+                foreach (var g in all.Where(t => t.Z > minZ && !used.Contains(t.Id) && Height(t.Id) < 15 && !IsRoof(t.Id) && topZ[(t.X, t.Y)] <= t.Z).GroupBy(t => t.Id))
                 {
-                    1 or 2 => ring.Contains((t.X - 1, t.Y, t.Z)) || ring.Contains((t.X + 1, t.Y, t.Z)),
-                    3 or 4 => ring.Contains((t.X, t.Y - 1, t.Z)) || ring.Contains((t.X, t.Y + 1, t.Z)),
-                    5 => ring.Contains((t.X + 1, t.Y, t.Z)) && ring.Contains((t.X, t.Y + 1, t.Z)),
-                    6 => ring.Contains((t.X - 1, t.Y, t.Z)) && ring.Contains((t.X, t.Y + 1, t.Z)),
-                    7 => ring.Contains((t.X + 1, t.Y, t.Z)) && ring.Contains((t.X, t.Y - 1, t.Z)),
-                    _ => ring.Contains((t.X - 1, t.Y, t.Z)) && ring.Contains((t.X, t.Y - 1, t.Z))
-                };
-                if (!inLine)
-                {
-                    continue;
+                    int onEdge = g.Count(t => side[t] is >= 1 and <= 8);
+                    if (onEdge >= Math.Max(2, g.Count() * 0.8))
+                    {
+                        lineCands.AddRange(g.Where(t => side[t] is >= 1 and <= 8));
+                    }
                 }
 
-                if (!edge.TryGetValue(c, out Dictionary<int, int> d))
+                var line = new HashSet<(int, int, int)>(lineCands.Select(t => (t.X, t.Y, t.Z)));
+                foreach (ImportTile t in lineCands)
                 {
-                    edge[c] = d = new Dictionary<int, int>();
+                    int c = side[t];
+                    bool inLine = c switch
+                    {
+                        1 or 2 => line.Contains((t.X - 1, t.Y, t.Z)) || line.Contains((t.X + 1, t.Y, t.Z)),
+                        3 or 4 => line.Contains((t.X, t.Y - 1, t.Z)) || line.Contains((t.X, t.Y + 1, t.Z)),
+                        5 => line.Contains((t.X + 1, t.Y, t.Z)) && line.Contains((t.X, t.Y + 1, t.Z)),
+                        6 => line.Contains((t.X - 1, t.Y, t.Z)) && line.Contains((t.X, t.Y + 1, t.Z)),
+                        7 => line.Contains((t.X + 1, t.Y, t.Z)) && line.Contains((t.X, t.Y - 1, t.Z)),
+                        _ => line.Contains((t.X - 1, t.Y, t.Z)) && line.Contains((t.X, t.Y - 1, t.Z))
+                    };
+                    if (!inLine)
+                    {
+                        continue;
+                    }
+
+                    if (!edge.TryGetValue(c, out Dictionary<int, int> d))
+                    {
+                        edge[c] = d = new Dictionary<int, int>();
+                    }
+
+                    d[t.Id] = d.TryGetValue(t.Id, out int n) ? n + 1 : 1;
                 }
 
-                d[t.Id] = d.TryGetValue(t.Id, out int n) ? n + 1 : 1;
+                insetVotes = 0;
+                posts.Clear();
             }
 
             int[] Top(int c, int count)
@@ -551,13 +944,22 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             Pair(2, v => s.CrenelS1 = v, v => s.CrenelS2 = v);
             Pair(3, v => s.CrenelW1 = v, v => s.CrenelW2 = v);
             Pair(4, v => s.CrenelE1 = v, v => s.CrenelE2 = v);
+            if (ringMethod)
+            {
+                // corners that no ring has stay empty (0xAE has no north-west piece)
+                s.CrenelNW = s.CrenelNE = s.CrenelSW = s.CrenelSE = 0;
+                s.CrenelInset = insetVotes > outerVotes ? 1 : 0;
+                var post = posts.OrderByDescending(p => p.Value).FirstOrDefault();
+                s.CrenelPost = post.Value >= 4 ? post.Key : 0;
+            }
+
             One(5, v => s.CrenelNW = v);
             One(6, v => s.CrenelNE = v);
             One(7, v => s.CrenelSW = v);
             One(8, v => s.CrenelSE = v);
             if (found > 0)
             {
-                report.Add($"Zinnen: N {H(s.CrenelN1)}/{H(s.CrenelN2)}, S {H(s.CrenelS1)}/{H(s.CrenelS2)}, W {H(s.CrenelW1)}/{H(s.CrenelW2)}, O {H(s.CrenelE1)}/{H(s.CrenelE2)}, " +
+                report.Add($"Zinnen{(s.CrenelInset > 0 ? " (ein Feld eingerückt)" : string.Empty)}{(s.CrenelPost > 0 ? ", Eckpfosten " + H(s.CrenelPost) : string.Empty)}: N {H(s.CrenelN1)}/{H(s.CrenelN2)}, S {H(s.CrenelS1)}/{H(s.CrenelS2)}, W {H(s.CrenelW1)}/{H(s.CrenelW2)}, O {H(s.CrenelE1)}/{H(s.CrenelE2)}, " +
                            $"Ecken {H(s.CrenelNW)} {H(s.CrenelNE)} {H(s.CrenelSW)} {H(s.CrenelSE)} ({found} von 8 Stellen erkannt)");
             }
             else
@@ -566,6 +968,18 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             }
 
             return s;
+        }
+
+        internal static bool IsRoof(int id)
+        {
+            try
+            {
+                return id >= 0 && id < TileData.ItemTable.Length && (TileData.ItemTable[id].Flags & TileFlag.Roof) != 0;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         internal static int Height(int id)
@@ -610,6 +1024,11 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             if (lib.Styles.Count == 0)
             {
                 lib.Styles.Add(new CastleStyle());
+            }
+
+            if (!lib.Styles.Any(st => st.Name == CastleStyle.FortressName))
+            {
+                lib.Styles.Add(CastleStyle.Fortress());
             }
 
             return lib;
@@ -717,6 +1136,9 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         [Category(CatKeep), DisplayName("Lage")]
         public KeepPlace KeepPlace { get; set; } = KeepPlace.Norden;
 
+        [Category("5 Zufall"), DisplayName("Zufallszahl"), Description("Bestimmt die Verteilung der Boden-Varianten.")]
+        public int Seed { get; set; } = 1;
+
         public CastleOptions Clone()
         {
             return (CastleOptions)MemberwiseClone();
@@ -800,9 +1222,36 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
 
         public static CastleResult Build(CastleOptions options, CastleStyle style)
         {
+            return Build(options, style, null, null);
+        }
+
+        /// <summary>
+        /// Builds the castle; towers / gatehouse and the keep may use other styles (their heights follow the main style,
+        /// so floors, wall walk and openings stay at the same z)
+        /// </summary>
+        public static CastleResult Build(CastleOptions options, CastleStyle style, CastleStyle towerStyle, CastleStyle keepStyle)
+        {
             CastleOptions o = options.Clone();
             o.Normalize();
             CastleStyle s = style ?? new CastleStyle();
+            CastleStyle.Seed = o.Seed;
+
+            CastleStyle Geo(CastleStyle sub)
+            {
+                if (sub == null || ReferenceEquals(sub, s))
+                {
+                    return s;
+                }
+
+                CastleStyle c = sub.Clone();
+                c.FoundationHeight = s.FoundationHeight;
+                c.StoreyHeight = s.StoreyHeight;
+                c.StepHeight = s.StepHeight;
+                return c;
+            }
+
+            CastleStyle st2 = Geo(towerStyle);
+            CastleStyle ks = Geo(keepStyle);
             var g = new Grid();
             var result = new CastleResult();
             var buildings = new List<Building>();
@@ -817,7 +1266,14 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                 for (int y = 0; y < D; ++y)
                 {
                     bool wallCell = x < T || y < T || x >= W - T || y >= D - T;
-                    g.Set(x, y, 0, wallCell ? s.Foundation : s.Courtyard, wallCell ? CastlePart.Foundation : CastlePart.Courtyard);
+                    if (wallCell)
+                    {
+                        g.Set(x, y, 0, s.FoundationHeight == 0 ? s.CourtAt(x, y) : s.Foundation, CastlePart.Foundation);
+                    }
+                    else
+                    {
+                        g.Set(x, y, 0, s.CourtAt(x, y), CastlePart.Courtyard);
+                    }
                 }
             }
 
@@ -838,7 +1294,26 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             {
                 foreach ((int x, int y) in Perimeter(r, r, W - 1 - r, D - 1 - r))
                 {
-                    g.Set(x, y, walkZ, s.WalkFloor, CastlePart.Walk);
+                    g.Set(x, y, walkZ, s.WalkAt(x, y, walkZ), CastlePart.Walk);
+                }
+            }
+
+            // buttresses outside the curtain wall
+            if (s.Buttress > 1 && s.ButtressEvery > 1)
+            {
+                for (int x = s.ButtressEvery; x < W - 1; x += s.ButtressEvery)
+                {
+                    g.Set(x, -1, Zs(0), s.Buttress, CastlePart.Wall);
+                    if (o.Gatehouse || x < gateX0 - 1 || x > gateX1 + 1)
+                    {
+                        g.Set(x, D, Zs(0), s.Buttress, CastlePart.Wall);
+                    }
+                }
+
+                for (int y = s.ButtressEvery; y < D - 1; y += s.ButtressEvery)
+                {
+                    g.Set(-1, y, Zs(0), s.Buttress, CastlePart.Wall);
+                    g.Set(W, y, Zs(0), s.Buttress, CastlePart.Wall);
                 }
             }
 
@@ -882,7 +1357,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                 }
 
                 var door = DoorTowardCenter(b, W, D, T);
-                BuildHouse(g, s, b, o.Windows, o.WindowEvery, 1, CastleRoof.Flach, new[] { door }, Zs);
+                BuildHouse(g, st2, b, o.Windows, o.WindowEvery, 1, CastleRoof.Flach, new[] { door }, Zs);
                 buildings.Add(b);
             }
 
@@ -903,7 +1378,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                 }
 
                 // the stairs run in the side rooms: west room on the ground floor, east room above
-                BuildHouse(g, s, b, o.Windows, o.WindowEvery, 1, CastleRoof.Flach, doors, Zs);
+                BuildHouse(g, st2, b, o.Windows, o.WindowEvery, 1, CastleRoof.Flach, doors, Zs);
 
                 // walls between passage and side rooms (ground floor), with a door in the middle
                 int midY = (gy0 + gy1) / 2;
@@ -914,8 +1389,8 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                         continue;
                     }
 
-                    g.Set(gateX0 - 1, y, Zs(0), s.Wall, CastlePart.Wall);
-                    g.Set(gateX1 + 1, y, Zs(0), s.Wall, CastlePart.Wall);
+                    g.Set(gateX0 - 1, y, Zs(0), st2.Wall, CastlePart.Wall);
+                    g.Set(gateX1 + 1, y, Zs(0), st2.Wall, CastlePart.Wall);
                 }
 
                 // no stair inside the passage
@@ -930,11 +1405,11 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                     }
                 }
 
-                if (s.Gate > 1)
+                if (st2.Gate > 1)
                 {
                     for (int x = gateX0; x <= gateX1; ++x)
                     {
-                        g.Set(x, gy1, Zs(0), s.Gate, CastlePart.Gate);
+                        g.Set(x, gy1, Zs(0), st2.Gate, CastlePart.Gate);
                     }
                 }
 
@@ -969,7 +1444,24 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                 }
                 else
                 {
-                    BuildHouse(g, s, b, o.Windows, o.WindowEvery, 0, o.KeepRoof, new[] { ((b.X0 + b.X1) / 2, b.Y1) }, Zs);
+                    BuildHouse(g, ks, b, o.Windows, o.WindowEvery, 0, o.KeepRoof, new[] { ((b.X0 + b.X1) / 2, b.Y1) }, Zs);
+                    if (ks.Buttress > 1 && ks.ButtressEvery > 1)
+                    {
+                        for (int x = b.X0 + ks.ButtressEvery; x < b.X1; x += ks.ButtressEvery)
+                        {
+                            g.Set(x, b.Y0 - 1, Zs(0), ks.Buttress, CastlePart.Wall);
+                            if (Math.Abs(x - ((b.X0 + b.X1) / 2)) > 1)
+                            {
+                                g.Set(x, b.Y1 + 1, Zs(0), ks.Buttress, CastlePart.Wall);
+                            }
+                        }
+
+                        for (int y = b.Y0 + ks.ButtressEvery; y < b.Y1; y += ks.ButtressEvery)
+                        {
+                            g.Set(b.X0 - 1, y, Zs(0), ks.Buttress, CastlePart.Wall);
+                            g.Set(b.X1 + 1, y, Zs(0), ks.Buttress, CastlePart.Wall);
+                        }
+                    }
                     buildings.Add(b);
                     result.Notes.Add($"Burgfried {o.KeepWidth}×{o.KeepDepth}, {o.KeepStoreys} Stockwerke, {(o.KeepRoof == CastleRoof.Flach ? "Flachdach mit Zinnen" : "Giebeldach")}");
                 }
@@ -1029,7 +1521,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                     if (g.Has(nx, ny, walkZ, CastlePart.Walk))
                     {
                         g.Remove(x, y, walkZ);
-                        g.Set(x, y, walkZ, s.WalkFloor, CastlePart.Walk);
+                        g.Set(x, y, walkZ, s.WalkAt(x, y, walkZ), CastlePart.Walk);
                     }
                 }
             }
@@ -1097,9 +1589,16 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                 {
                     int idx = ns ? x - x0 : y - y0;
                     int len = ns ? x1 - x0 : y1 - y0;
+                    int second = ns ? s.WindowNS2 : s.WindowWE2;
                     if (idx >= 2 && idx <= len - 2 && idx % every == every / 2)
                     {
                         id = ns ? s.WindowNS : s.WindowWE;
+                        part = CastlePart.Window;
+                    }
+                    else if (second > 1 && idx >= 3 && idx <= len - 2 && (idx - 1) % every == every / 2)
+                    {
+                        // second half of a two-part window
+                        id = second;
                         part = CastlePart.Window;
                     }
                 }
@@ -1111,10 +1610,39 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         /// <summary>
         /// Battlement ring on the outer line and a flat roof inside (holes stay open for stairs)
         /// </summary>
-        private static void Battlements(Grid g, CastleStyle s, int x0, int y0, int x1, int y1, int z, int roofId, HashSet<(int, int)> holes)
+        private static void Battlements(Grid g, CastleStyle s, int x0, int y0, int x1, int y1, int z, int roofId, HashSet<(int, int)> holes, int inset = 0)
         {
+            if (inset > 0 && roofId > 1 && x1 - x0 >= 2 + (2 * inset) && y1 - y0 >= 2 + (2 * inset))
+            {
+                // roof over the whole top, the battlement ring one cell further in, posts on the roof corners
+                for (int x = x0; x <= x1; ++x)
+                {
+                    for (int y = y0; y <= y1; ++y)
+                    {
+                        if (holes == null || !holes.Contains((x, y)))
+                        {
+                            g.Set(x, y, z, roofId, CastlePart.Roof);
+                        }
+                    }
+                }
+
+                Battlements(g, s, x0 + inset, y0 + inset, x1 - inset, y1 - inset, z, 0, holes);
+                foreach ((int x, int y) in new[] { (x0, y0), (x1, y0), (x0, y1), (x1, y1) })
+                {
+                    g.Set(x, y, z, s.CrenelPost, CastlePart.Battlement);
+                }
+
+                return;
+            }
+
             foreach ((int x, int y) in Perimeter(x0, y0, x1, y1))
             {
+                if (holes != null && holes.Contains((x, y)))
+                {
+                    // the stair comes up here
+                    continue;
+                }
+
                 int id;
                 if (x == x0 && y == y0) id = s.CrenelNW;
                 else if (x == x1 && y == y0) id = s.CrenelNE;
@@ -1194,7 +1722,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             {
                 for (int y = b.Y0; y <= b.Y1; ++y)
                 {
-                    g.Set(x, y, 0, s.Foundation, CastlePart.Foundation);
+                    g.Set(x, y, 0, s.FoundationHeight == 0 ? s.FloorAt(x, y, 0) : s.Foundation, CastlePart.Foundation);
                 }
             }
 
@@ -1212,9 +1740,12 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             var holes = new Dictionary<int, HashSet<(int, int)>>();
             for (int st = 0; st < runs && stairs; ++st)
             {
+                // west column going north, east column going south; styles without a south stair go north in both
                 List<(int x, int y)> run = st % 2 == 0
                     ? StairRun(g, s, ix0, iy1, -1, zs(st), s.StoreyHeight)
-                    : StairRun(g, s, ix1, iy0, 1, zs(st), s.StoreyHeight);
+                    : s.StairSouth > 1
+                        ? StairRun(g, s, ix1, iy0, 1, zs(st), s.StoreyHeight)
+                        : StairRun(g, s, ix1, iy1, -1, zs(st), s.StoreyHeight);
                 holes[st + 1] = new HashSet<(int, int)>(run);
             }
 
@@ -1227,7 +1758,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                     {
                         if (h == null || !h.Contains((x, y)))
                         {
-                            g.Set(x, y, zs(st), s.Floor, CastlePart.Floor);
+                            g.Set(x, y, zs(st), s.FloorAt(x, y, zs(st)), CastlePart.Floor);
                         }
                     }
                 }
@@ -1237,18 +1768,39 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             if (roof == CastleRoof.Flach)
             {
                 holes.TryGetValue(b.Storeys, out HashSet<(int, int)> h);
-                Battlements(g, s, b.X0, b.Y0, b.X1, b.Y1, topZ, s.RoofFlat, h);
+                Battlements(g, s, b.X0, b.Y0, b.X1, b.Y1, topZ, s.RoofFlat, h, Math.Max(0, s.CrenelInset));
                 return;
             }
 
-            // gable roof, ridge from north to south
-            int width = b.X1 - b.X0;
-            for (int x = b.X0; x <= b.X1; ++x)
+            // gable roof: ridge along the longer side (west–east only if the style has north/south slopes)
+            int ov = Math.Max(0, s.GableOverhang);
+            int gx1 = b.X1 + ov, gy1 = b.Y1 + ov;
+            bool ridgeX = s.GableNorth > 1 && s.GableSouth > 1 && (b.X1 - b.X0) > (b.Y1 - b.Y0);
+            if (ridgeX)
+            {
+                int depth = gy1 - b.Y0;
+                int ridge = s.GableRidgeX > 1 ? s.GableRidgeX : s.GableRidge;
+                for (int y = b.Y0; y <= gy1; ++y)
+                {
+                    int i = y - b.Y0;
+                    int d = Math.Min(i, depth - i);
+                    int id = (depth % 2 == 0 && i == depth / 2) ? ridge : (i * 2 < depth ? s.GableNorth : s.GableSouth);
+                    for (int x = b.X0; x <= gx1; ++x)
+                    {
+                        g.Set(x, y, topZ + (d * s.GableStep), id, CastlePart.Gable);
+                    }
+                }
+
+                return;
+            }
+
+            int width = gx1 - b.X0;
+            for (int x = b.X0; x <= gx1; ++x)
             {
                 int i = x - b.X0;
                 int d = Math.Min(i, width - i);
                 int id = (width % 2 == 0 && i == width / 2) ? s.GableRidge : (i * 2 < width ? s.GableWest : s.GableEast);
-                for (int y = b.Y0; y <= b.Y1; ++y)
+                for (int y = b.Y0; y <= gy1; ++y)
                 {
                     g.Set(x, y, topZ + (d * s.GableStep), id, CastlePart.Gable);
                 }
