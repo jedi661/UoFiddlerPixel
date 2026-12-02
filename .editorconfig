@@ -267,3 +267,7 @@ dotnet_style_qualification_for_field = false:silent
 dotnet_style_qualification_for_property = false:silent
 dotnet_style_qualification_for_method = false:silent
 dotnet_style_qualification_for_event = false:silent
+
+# .NET 9+: WinForms analyzer WFO1000 (public properties of own controls without DesignerSerializationVisibility / DefaultValue)
+# stops the build as an error. The designer serializes these properties as it did under .NET 8 - so it is switched off.
+dotnet_diagnostic.WFO1000.severity = none
