@@ -2,7 +2,7 @@
 	<PropertyGroup>
 		<AssemblyName>UoFiddler.Plugin.Enhanced</AssemblyName>
 		<RootNamespace>UoFiddler.Plugin.Enhanced</RootNamespace>
-		<TargetFramework>net8.0-windows7.0</TargetFramework>
+		<TargetFramework>net10.0-windows7.0</TargetFramework>
 		<UseWindowsForms>true</UseWindowsForms>
 		<AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 		<AssemblyTitle>UoFiddler Enhanced Client Plugin</AssemblyTitle>
