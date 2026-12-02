@@ -15,6 +15,7 @@ using System.Linq;
 using System.Windows.Forms;
 using Ultima;
 using UoFiddler.Plugin.MultiEditor.Classes;
+using UoFiddler.Plugin.MultiEditor.UserControls;
 
 namespace UoFiddler.Plugin.MultiEditor.Forms
 {
@@ -41,7 +42,11 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
         private bool _loading;
         private const string NoParts = "(eigene Bauteile)";
 
-        public TemplateBuilderForm(Func<List<ImportTile>> getCurrentTiles, Action<List<ImportTile>, string> createNew, Action<List<ImportTile>> insert)
+        private MultiTemplate _current;
+        private readonly MultiThumbList _mulList;
+
+        public TemplateBuilderForm(Func<List<ImportTile>> getCurrentTiles, Action<List<ImportTile>, string> createNew, Action<List<ImportTile>> insert,
+            Func<Dictionary<int, string>> getMultiNames = null)
         {
             _getCurrentTiles = getCurrentTiles;
             _createNew = createNew;
@@ -61,10 +66,35 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             learnBar.Controls.Add(Btn("Multi.mul…", (_, _) => LearnMul(), 80));
             learnBar.Controls.Add(Btn(L.T("Umbenennen", "Rename"), (_, _) => Rename(), 90));
             learnBar.Controls.Add(Btn(L.T("Löschen", "Delete"), (_, _) => Delete(), 70));
+            var learned = new Panel { Dock = DockStyle.Fill };
+            learned.Controls.Add(_list);
+            learned.Controls.Add(learnBar);
+
+            // multi.mul with thumbnails: click = use as template right away, double click / button = keep it as a learned template
+            _mulList = new MultiThumbList(getMultiNames) { Dock = DockStyle.Fill };
+            var mulBar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 58, Padding = new Padding(2) };
+            mulBar.Controls.Add(Btn(L.T("Als Vorlage speichern", "Keep as template"), (_, _) => KeepMul(_mulList.SelectedId), 150));
+            mulBar.Controls.Add(new Label
+            {
+                AutoSize = false, Width = 300, Height = 30, ForeColor = SystemColors.GrayText,
+                Text = L.T("Klick = sofort als Vorlage benutzen, Doppelklick = dauerhaft speichern (lernt auch die Rollen).",
+                           "Click = use as template, double click = keep it (also learns the roles).")
+            });
+            var mulPage = new Panel { Dock = DockStyle.Fill };
+            mulPage.Controls.Add(_mulList);
+            mulPage.Controls.Add(mulBar);
+            _mulList.MultiSelected += id => UseMul(id);
+            _mulList.MultiActivated += id => KeepMul(id);
+
+            var leftTabs = new TabControl { Dock = DockStyle.Fill };
+            var tLearned = new TabPage(L.T("Gelernte Vorlagen", "Learned templates"));
+            tLearned.Controls.Add(learned);
+            var tMul = new TabPage("Multi.mul");
+            tMul.Controls.Add(mulPage);
+            leftTabs.TabPages.Add(tLearned);
+            leftTabs.TabPages.Add(tMul);
             var left = new Panel { Dock = DockStyle.Fill };
-            left.Controls.Add(_list);
-            left.Controls.Add(learnBar);
-            left.Controls.Add(new Label { Text = L.T("Gelernte Vorlagen:", "Learned templates:"), Dock = DockStyle.Top, Height = 20 });
+            left.Controls.Add(leftTabs);
 
             // ---------- options ----------
             _rotation.Items.AddRange(new object[] { "0°", "90°", "180°", "270°" });
@@ -122,8 +152,15 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             tip.SetToolTip(_parts, L.T("Grundriss dieser Vorlage, aber Mauern, Fenster, Böden und Dächer einer anderen Vorlage (nach ihrer Rolle).", "Layout of this template with the parts of another one."));
             tip.SetToolTip(_reroll, L.T("Gemischte Böden (z.B. Pflaster 0x050F-0x0514) werden neu verteilt – jede Variante sieht anders aus.", "Mixed floors are mixed anew."));
 
-            Load += (_, _) => split.SplitterDistance = 320;
-            _list.SelectedIndexChanged += (_, _) => SelectTemplate();
+            Load += (_, _) => split.SplitterDistance = 380;
+            _list.SelectedIndexChanged += (_, _) =>
+            {
+                if (_list.SelectedItem is MultiTemplate t)
+                {
+                    _current = t;
+                    SelectTemplate();
+                }
+            };
             foreach (Control c in new Control[] { _width, _depth, _seed })
             {
                 ((NumericUpDown)c).ValueChanged += (_, _) => { if (!_loading) DoBuild(); };
@@ -149,7 +186,75 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             FillList(null);
         }
 
-        private MultiTemplate Selected => _list.SelectedItem as MultiTemplate;
+        private MultiTemplate Selected => _current;
+
+        private static MultiTemplate FromMul(int id, string name)
+        {
+            MultiComponentList m = Multis.GetComponents(id);
+            if (m == MultiComponentList.Empty)
+            {
+                return null;
+            }
+
+            return new MultiTemplate
+            {
+                Name = string.IsNullOrWhiteSpace(name) ? $"Multi 0x{id:X}" : $"Multi 0x{id:X} {name}",
+                Source = $"multi.mul 0x{id:X}",
+                Tiles = TemplateVariator.Normalize(MultiFormats.FromSdk(m))
+            };
+        }
+
+        /// <summary>A multi of multi.mul as template right away (not stored)</summary>
+        private void UseMul(int id)
+        {
+            if (id < 0)
+            {
+                return;
+            }
+
+            try
+            {
+                Cursor = Cursors.WaitCursor;
+                MultiTemplate t = FromMul(id, _mulList.NameOf(id));
+                if (t == null || t.Tiles.Count == 0)
+                {
+                    Say(L.T($"Multi 0x{id:X} ist leer.", $"Multi 0x{id:X} is empty."));
+                    return;
+                }
+
+                _current = t;
+                SelectTemplate();
+            }
+            finally
+            {
+                Cursor = Cursors.Default;
+            }
+        }
+
+        /// <summary>Keep a multi of multi.mul as learned template</summary>
+        private void KeepMul(int id)
+        {
+            if (id < 0)
+            {
+                Say(L.T("Erst ein Multi in der Liste anklicken.", "Click a multi in the list first."));
+                return;
+            }
+
+            MultiTemplate t = FromMul(id, _mulList.NameOf(id));
+            if (t == null)
+            {
+                return;
+            }
+
+            if (TemplateLibrary.Instance.Templates.Any(x => x.Source == t.Source))
+            {
+                Say(L.T($"{t.Name} ist schon als Vorlage gespeichert.", $"{t.Name} is already a template."));
+                return;
+            }
+
+            AddTemplate(t.Tiles, t.Name, t.Source);
+            Say(L.T($"{t.Name} als Vorlage gespeichert (Reiter „Gelernte Vorlagen“).", $"{t.Name} kept as template."));
+        }
 
         private static Label Lbl(string text) => new Label { Text = text, AutoSize = true, Margin = new Padding(6, 7, 2, 0) };
 
@@ -392,7 +497,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
 
         private void Rename()
         {
-            MultiTemplate t = Selected;
+            MultiTemplate t = _list.SelectedItem as MultiTemplate;
             string name = t != null ? Ask(L.T("Vorlage umbenennen", "Rename template"), t.Name) : null;
             if (name == null)
             {
@@ -406,7 +511,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
 
         private void Delete()
         {
-            MultiTemplate t = Selected;
+            MultiTemplate t = _list.SelectedItem as MultiTemplate;
             if (t == null || MessageBox.Show(this, L.T($"Vorlage „{t.Name}“ löschen?", $"Delete template \"{t.Name}\"?"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;

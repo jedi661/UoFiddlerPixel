@@ -606,8 +606,7 @@ namespace UoFiddler.Plugin.MultiEditor.UserControls
                 _browserForm = new MultiBrowserForm(GetMultiNames(), OpenMultiFromMul);
             }
 
-            _browserForm.Show(this);
-            _browserForm.BringToFront();
+            ShowToolWindow(_browserForm);
         }
 
         private void OpenMultiFromMul(int id)

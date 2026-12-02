@@ -3298,8 +3298,7 @@ namespace UoFiddler.Plugin.MultiEditor.UserControls
                     GeneratorRestyle);
             }
 
-            _generatorForm.Show(this);
-            _generatorForm.BringToFront();
+            ShowToolWindow(_generatorForm);
         }
 
         private CastleBuilderForm _castleForm;
@@ -3311,21 +3310,38 @@ namespace UoFiddler.Plugin.MultiEditor.UserControls
                 _castleForm = new CastleBuilderForm(() => _compList?.ToImportTiles(), GeneratorCreateNew, GeneratorInsert);
             }
 
-            _castleForm.Show(this);
-            _castleForm.BringToFront();
+            ShowToolWindow(_castleForm);
         }
 
         private TemplateBuilderForm _templateForm;
+
+        /// <summary>
+        /// Shows a tool window or brings it to the front – Show(owner) on a window that is already open throws
+        /// ("already visible … modal dialog")
+        /// </summary>
+        private void ShowToolWindow(Form form)
+        {
+            if (!form.Visible)
+            {
+                form.Show(this);
+            }
+            else if (form.WindowState == FormWindowState.Minimized)
+            {
+                form.WindowState = FormWindowState.Normal;
+            }
+
+            form.BringToFront();
+            form.Activate();
+        }
 
         private void OpenTemplateBuilder()
         {
             if (_templateForm == null || _templateForm.IsDisposed)
             {
-                _templateForm = new TemplateBuilderForm(() => _compList?.ToImportTiles(), GeneratorCreateNew, GeneratorInsert);
+                _templateForm = new TemplateBuilderForm(() => _compList?.ToImportTiles(), GeneratorCreateNew, GeneratorInsert, GetMultiNames);
             }
 
-            _templateForm.Show(this);
-            _templateForm.BringToFront();
+            ShowToolWindow(_templateForm);
         }
 
         private void GeneratorCreateNew(List<ImportTile> cellTiles, string name)
