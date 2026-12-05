@@ -71,6 +71,16 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 80“: Burgen und Multis auf der Welt, Häuser aus Vorlagen
+
+* **Multi / Burg einsetzen:** Rechtsklick in die Vorschau ▸ „Hier hinzufügen ▸ Multi / Burg …“ oder „Meine Sets“ (Filter „Multis / Burgen“).
+  Quelle ist eine gelernte Vorlage des MultiEditors („Nach Vorlage bauen“), eine TXT-Datei (Burg-Baukasten: „Als TXT speichern“,
+  am besten in den Ordner `WorldForge\Multis`), eine andere Datei oder eine multi.mul-ID.
+* Der Boden darunter wird auf die mittlere Höhe eingeebnet (Rand weich), Wasser darunter wird Land. Städte und Bewuchs halten Abstand.
+  Einstellungen am Element: Boden einebnen, Rand, Boden-Höhe (0 = automatisch).
+* **Häuser der Städte:** „Orte & Wege ▸ Häuser von“: multi.mul (wie bisher), die gelernten Vorlagen des MultiEditors, der Ordner
+  `WorldForge\Multis` oder alle zusammen (Größe 3–26 Felder).
+
 ## Neu in „WorldForge 79“: Meine Sets – eigene Stempel, Vorlagen und Streu-Sets aus Dragon platzieren
 
 **„Meine Sets“** (WorldForge-Werkzeugleiste) zeigt in einer Liste:

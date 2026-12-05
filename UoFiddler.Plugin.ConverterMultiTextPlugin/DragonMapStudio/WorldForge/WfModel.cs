@@ -164,7 +164,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [Description("Stadt")] Town,
         [Description("Dungeon-Bereich")] DungeonArea,
         [Description("Bereich (neu würfeln, löschen, Meer, Land …)")] Region,
-        [Description("Vorlage (ausgeschnittenes Stück einer Karte)")] Template
+        [Description("Vorlage (ausgeschnittenes Stück einer Karte)")] Template,
+        [Description("Multi / Burg (multi.mul, TXT aus dem Burg-Baukasten, gelernte Vorlage)")] Multi
+    }
+
+    /// <summary>Where the towns take their houses from.</summary>
+    public enum WfHouseSource
+    {
+        [Description("multi.mul (Liste oder 0x64–0x9F)")] MultiMul,
+        [Description("Gelernte Vorlagen des MultiEditors")] Vorlagen,
+        [Description("Ordner WorldForge\\Multis (TXT)")] Ordner,
+        [Description("Alle zusammen")] Alle
     }
 
     /// <summary>What a <see cref="WfFeatureKind.Region"/> does with its rectangle.</summary>
@@ -298,6 +308,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [Category("8 Vorlage"), DisplayName("Wasser der Vorlage"), Description("Aus = nur das Land der Vorlage wird eingesetzt (Meer bleibt, wie es ist).")]
         public bool TemplateWater { get; set; }
 
+        [Category("9 Multi"), DisplayName("Multi-Quelle"), Description("Nur für Art 'Multi': multi.mul-ID (z.B. 0x54), Datei (TXT aus dem Burg-Baukasten, auch im Ordner WorldForge\\Multis) oder 'Vorlage: Name' (gelernte Vorlage des MultiEditors).")]
+        public string MultiSource { get; set; } = string.Empty;
+
+        [Category("9 Multi"), DisplayName("Boden einebnen"), Description("Den Boden unter dem Multi und am Rand auf eine Höhe bringen (sonst nur Wasser darunter zu Land).")]
+        public bool MultiLevel { get; set; } = true;
+
+        [Category("9 Multi"), DisplayName("Rand (Tiles)"), Description("So viele Tiles um das Multi werden mit eingeebnet und bleiben frei von Bewuchs.")]
+        public int MultiMargin { get; set; } = 2;
+
+        [Category("9 Multi"), DisplayName("Boden-Höhe"), Description("0 = automatisch (mittlere Höhe des Landes darunter).")]
+        public int MultiHeight { get; set; }
+
         public WfFeature Clone() => (WfFeature)MemberwiseClone();
 
         [Browsable(false), JsonIgnore]
@@ -313,7 +335,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     int r = Math.Max(4, RadiusX);
                     return Rectangle.FromLTRB(Math.Min(X, X2) - r, Math.Min(Y, Y2) - r, Math.Max(X, X2) + r, Math.Max(Y, Y2) + r);
                 }
-                if (Kind == WfFeatureKind.DungeonArea || Kind == WfFeatureKind.Region || Kind == WfFeatureKind.Template)
+                if (Kind == WfFeatureKind.DungeonArea || Kind == WfFeatureKind.Region || Kind == WfFeatureKind.Template || Kind == WfFeatureKind.Multi)
                 {
                     return new Rectangle(X - RadiusX, Y - RadiusY, RadiusX * 2, RadiusY * 2);
                 }
@@ -484,6 +506,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DisplayName("Straßen-Breite")] public int StreetWidth { get; set; } = 2;
         [DisplayName("Weg-Breite")] public int RoadWidth { get; set; } = 2;
         [DisplayName("Häuser (Multi-IDs)"), Description("Multi-IDs (hex, mit Komma). Leer = automatisch (Häuser 0x64–0x9F aus multi.mul).")] public string HouseMultis { get; set; } = string.Empty;
+        [DisplayName("Häuser von"), Description("multi.mul, die gelernten Vorlagen des MultiEditors (Nach Vorlage bauen), der Ordner WorldForge\\Multis (TXT, z.B. aus dem Hausbau-Generator) oder alle zusammen.")] public WfHouseSource HouseSource { get; set; } = WfHouseSource.MultiMul;
         [DisplayName("Laternen"), Description("Laternen an den Straßen (Teil wird aus der TileData gesucht).")] public bool Lamps { get; set; } = true;
         [DisplayName("Steg-Länge (Tiles)")] public int PierLength { get; set; } = 14;
         [DisplayName("Brücken über Flüsse"), Description("Holz-Planken (aus der TileData gesucht), wo ein Weg einen Fluss kreuzt.")] public bool Bridges { get; set; } = true;

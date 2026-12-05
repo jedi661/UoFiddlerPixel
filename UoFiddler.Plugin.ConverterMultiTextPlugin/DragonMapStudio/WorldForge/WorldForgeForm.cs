@@ -905,6 +905,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     add.DropDownItems.Add("Vorlage …", null, (s, e) => InsertTemplate(mp));
                     continue;
                 }
+
+                if (kind == WfFeatureKind.Multi)
+                {
+                    add.DropDownItems.Add("Multi / Burg …", null, (s, e) => InsertMulti(mp));
+                    continue;
+                }
                 add.DropDownItems.Add(WfModelText.KindName(kind), null, (s, e) => AddFeature(kind, mp));
             }
             menu.Items.Add(add);
@@ -992,6 +998,97 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 Changed();
                 Log($"Vorlage '{t.Name}' eingesetzt ({t.Width}×{t.Height}) – mit der Maus an ihren Platz ziehen.");
             }
+        }
+
+        /// <summary>
+        /// A multi / castle as element: learned template of the MultiEditor, text multi of the folder WorldForge\Multis
+        /// (castle kit "Als TXT speichern"), another file or a multi.mul id
+        /// </summary>
+        private void InsertMulti(Point? at)
+        {
+            Directory.CreateDirectory(WfMultis.Folder);
+            using var dlg = new Form { Text = "Multi / Burg einsetzen", Width = 520, Height = 460, StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false, MinimizeBox = false };
+            var list = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false };
+            foreach (string n in WfMultis.TemplateNames())
+            {
+                list.Items.Add(WfMultis.TemplatePrefix + n);
+            }
+
+            foreach (string f in WfMultis.FolderFiles())
+            {
+                list.Items.Add(f);
+            }
+
+            var idBox = new TextBox { Width = 90, Text = "0x54" };
+            var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 70, Padding = new Padding(6) };
+            var ok = new Button { Text = "Einsetzen", Width = 90, DialogResult = DialogResult.OK };
+            var file = new Button { Text = "Datei …", Width = 80 };
+            var byId = new Button { Text = "multi.mul-ID:", Width = 100 };
+            string chosen = null;
+            file.Click += (s, e) =>
+            {
+                using var fd = new OpenFileDialog { Filter = "Text-Multi|*.txt;*.uoa;*.csv|Alle Dateien|*.*", InitialDirectory = WfMultis.Folder };
+                if (fd.ShowDialog(dlg) == DialogResult.OK)
+                {
+                    chosen = fd.FileName;
+                    dlg.DialogResult = DialogResult.OK;
+                }
+            };
+            byId.Click += (s, e) =>
+            {
+                chosen = idBox.Text.Trim();
+                dlg.DialogResult = DialogResult.OK;
+            };
+            list.DoubleClick += (s, e) =>
+            {
+                if (list.SelectedItem != null)
+                {
+                    dlg.DialogResult = DialogResult.OK;
+                }
+            };
+            bar.Controls.AddRange(new Control[] { ok, file, byId, idBox });
+            var hint = new Label
+            {
+                Dock = DockStyle.Top, Height = 48, ForeColor = SystemColors.GrayText, Padding = new Padding(6, 4, 6, 0),
+                Text = "Gelernte Vorlagen des MultiEditors und TXT-Multis aus dem Ordner WorldForge\\Multis (Burg-Baukasten: 'Als TXT speichern' dorthin). " +
+                       "Der Boden darunter wird eingeebnet, Städte und Bewuchs halten Abstand."
+            };
+            dlg.Controls.Add(list);
+            dlg.Controls.Add(hint);
+            dlg.Controls.Add(bar);
+            dlg.AcceptButton = ok;
+            if (dlg.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            chosen ??= list.SelectedItem as string;
+            if (string.IsNullOrWhiteSpace(chosen))
+            {
+                return;
+            }
+
+            var parts = WfMultis.Load(chosen, out string error);
+            if (parts.Count == 0)
+            {
+                MessageBox.Show(this, "Multi nicht lesbar: " + (error ?? "keine Teile") + "\n" + chosen, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            int mw = parts.Max(q => q.Dx) + 1, mh = parts.Max(q => q.Dy) + 1;
+            Point c = at ?? new Point(_project.Width / 2, _project.Height / 2);
+            string name = chosen.StartsWith(WfMultis.TemplatePrefix) ? chosen.Substring(WfMultis.TemplatePrefix.Length)
+                : File.Exists(chosen) ? Path.GetFileNameWithoutExtension(chosen) : "Multi " + chosen;
+            var feature = new WfFeature
+            {
+                Kind = WfFeatureKind.Multi, Name = name, MultiSource = chosen, X = c.X, Y = c.Y,
+                RadiusX = Math.Max(2, mw / 2 + 1), RadiusY = Math.Max(2, mh / 2 + 1)
+            };
+            _project.Features.Add(feature);
+            RefreshList();
+            SelectFeature(feature, true);
+            Changed();
+            Log($"Multi '{name}' eingesetzt ({mw}×{mh}, {parts.Count} Teile) – mit der Maus an seinen Platz ziehen.");
         }
 
         private void OpenMulMap()

@@ -558,6 +558,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 Stamp(w, "Wasser", sw);
             }
             progress?.Report(45);
+            if (p.Features.Any(f => f.Enabled && f.Kind == WfFeatureKind.Multi))
+            {
+                // castles / multis first: their ground is levelled and the towns and the flora keep away
+                WfMultis.PlaceAll(p, w, cancel);
+            }
+
             if ((phases & WfPhases.Settlements) != 0)
             {
                 WfSettlements.Run(p, w, cancel);
