@@ -266,10 +266,9 @@ Nach den Regeln aus UO-Caeri und den Notizen von Carmen Schier. Aufbau von auße
   * Dafür gibt es den neuen Haken `BuildOptions.PostProcess`, ab Werk leer. Die Karte merkt es sich in `<karte>.worldforge.txt` (`OsiCoast=…`).
 * Test (WorldForge-Welt 512², echter Compiler): 3 902 Tiles Uferreihe, 17 155 Meeresboden-Tiles in 4 Reihen auf −15, 2 497 Randstücke, 17 165 × 44er auf −5.
 
-**Noch nicht eingebaut:**
-* „Low-Küste“ (Randstücke unten links / unten rechts eine Reihe tiefer, mit Anschlussregeln). Caeris Regeln dafür sind noch nicht endgültig.
-* Das Versetzen der äußeren Eck-Items auf (x+1, y+1) mit Z+11.
-* Beides folgt nach einer Sichtprüfung im Client.
+**Inzwischen eingebaut** (Küsten-Baukasten, siehe `DragonData\Kuesten\LIESMICH.md`):
+* Versetzen der äußeren Eck-Items auf (x+1, y+1) mit Z+11 (Stil Caeri-High).
+* „Low-Küste“ (WorldForge 81): Stil `Caeri-Low` bzw. Einstellung „Küstenlinie = Low“. Die Randstücke unten links / unten rechts liegen eine Reihe tiefer, mit Caeris Anschlussregeln.
 
 ## Neu in „WorldForge 69“: gleichmäßige Pinsel, Pipette, Höhenprofil, Beispiele
 

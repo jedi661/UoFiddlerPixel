@@ -20,6 +20,10 @@ Die Logik stammt aus UO-Caeri (`src/Bmp/B2MRender.cs`: `PickSlot`, `PickItem`, `
      * zwei gerade Nachbarn an einer Ecke → **Ecke** (S+O, S+W, N+W, N+O),
      * sonst → **Kante** (Reihenfolge S, W, N, O), zwei Varianten zufällig.
    * **Eck-Versatz (High-Küste):** Die kleinen Eck-Items rücken auf das Feld rechts unten (x+1, y+1) mit Z + 11, wenn dort Wasser ist. Dann werden sie nach den Nachbarn gezeichnet und nicht verdeckt (11 × 4 = 44 Pixel = dieselbe Stelle im Bild).
+   * **Low-Küste** (Einstellung „Küstenlinie“ = Low, Stil `Caeri-Low`): Die Randstücke der Küsten unten links und unten rechts rücken ein Feld nach unten (x+1, y+1), mit derselben Höhe.
+     * Betroffen sind: Kante mit Land im Norden oder Westen, Ecke N+W und die unterste Spitze (Land nur NW).
+     * Das 44er-Wasser auf dem Zielfeld entfällt.
+     * Wo eine verschobene Küste auf eine unverschobene Treppe trifft, gelten Caeris Anschlussregeln: rechte und linke Spitze, Treppen-Ende, Treppen-Anfang, Bucht-Ecken, große Ecke auf einer Geraden.
 2. **Wasser:** Meeresboden auf Land + `SeabedDepth` (−15), Textur je Reihe vom Ufer. Darüber ein Mitte-Item (44er) auf Land + `SurfaceDepth` (−5).
    * `Rows = 0`: das ganze Meer (Caeri).
    * `Rows > 0`: nur so viele Reihen, danach Kartenwasser auf der Wasserfläche (OSI nach Carmen).
@@ -36,6 +40,7 @@ Die Logik stammt aus UO-Caeri (`src/Bmp/B2MRender.cs`: `PickSlot`, `PickItem`, `
 | Datei | Form |
 |---|---|
 | `Caeri-High.txt` | wie UO-Caeri: ganzes Meer Sand 15 unter Land mit 44er 5 unter Land, Eck-Versatz 11 (ab Werk für Dragon und WorldForge) |
+| `Caeri-Low.txt` | wie Caeri-High, aber Küstenlinie Low: Ränder unten links / unten rechts ein Feld tiefer, mit Caeris Anschlussregeln |
 | `OSI-Original.txt` | wie die Original-Karte map0 (altes Dragon-Küsten-Profil): letzte Land-Reihen −3 / −1 (Land-Ringe `OSI-Ufer`), 6 Reihen Meeresboden auf −15 mit Wasser auf −5, dann Kartenwasser |
 | `OSI-Carmen.txt` | 4 Reihen Meeresboden, dann Kartenwasser. **Die braunen Land-IDs je Reihe bei `RowTextures` eintragen** (hell → braun → dunkel → dunkel) |
 
@@ -70,4 +75,4 @@ Die Caeri-Nummern laufen genau umgekehrt zu den klassischen (13041 + k ↔ 17ac 
 * **WorldForge:** Wasser ▸ Küsten-Art „Küsten-Baukasten“ (ab Werk; alte Projekte werden beim Laden umgestellt) und ▸ **Küsten-Stil**.
 * **Schnellleiste:** Küsten-Stil (für „Küste bauen“).
 
-Noch nicht drin: die Low-Küste von Caeri (Ränder unten links / unten rechts ein Feld tiefer, mit Anschlussregeln). Caeris Regeln dafür sind noch nicht endgültig.
+Hinweis zur Low-Küste: Wird eine schon gebaute Low-Küste noch einmal gebaut oder geprüft (Schnellleiste), erkennt der Baukasten die Wasserfelder ohne 44er an ihrem Randstück und der Meeresboden-Textur. Ist der Strand aus derselben Textur wie der Meeresboden (Sand auf Sand), können dabei einzelne Felder kippen. Beim Bau über Dragon / WorldForge tritt das nicht auf.

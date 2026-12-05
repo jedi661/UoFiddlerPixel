@@ -41,6 +41,8 @@ Version : 4.12.32 #XG1
 
 ### Dragon Map Studio / WorldForge
 - Coasts rebuilt after the UO-Caeri logic in Dragon and WorldForge (relative heights, style files in `DragonData/Kuesten`), coast check and self test.
+- New coast style **Caeri-Low** (setting "Küstenlinie" High / Low): the edge pieces of the coasts below left / below right lie one cell lower, with Caeri's junction rules
+  for tips, stairs and bays (taken from UO-Caeri `B2MRender`). Caeri-High stays exactly as before.
 - Ring profiles (coast wedge, rings around mountains, old OSI coasts in drawn regions).
 - Quick bar with symbols, even brushes, pipette, examples; lighting and textures in the CGI view like CentrED#; water see-through switch.
 - World recipe (islands, themes, mountains, rivers, towns, dungeons, sketch) and "My sets" (own stamps, templates and scatter sets placed by click).

@@ -407,6 +407,13 @@
     * Städte: `WfSettlementSettings.HouseSource` (multi.mul / Vorlagen / Ordner / Alle), `WfSettlements.AllHouses`.
     * Einsetzen: Kontextmenü „Hier hinzufügen ▸ Multi / Burg …“ (`InsertMulti`), „Meine Sets“ Filter „Multis / Burgen“.
     * Test: Burg 21×17 (429 Teile) auf Insel, Boden eben und Land, keine Bäume darauf; Städte 81 Häuser aus dem Ordner; Vorschau 0,3 ok.
+71. **WorldForge 81** Caeri-Low-Küste im Küsten-Baukasten (`CoastBuilder`, nach UO-Caeri `src/Bmp/B2MRender.cs`: `ShiftDownInLow`, `ApplyLowJunctions`, `TargetHasOwnSameCorner`):
+    * `CoastStyle.Line` (`CoastLine.High` / `Low`), Stil-Datei `Caeri-Low.txt` (Line = Low). High unverändert (Küsten-Test alt/neu gleich).
+    * Plan rechnet erst die Randstücke aller Uferkacheln (Reihe 0 Kante S W N O, 1 Ecke SO SW NW NO, 2 Spitze SO SW NW NO), dann die Lage: High-Eck-Versatz, Low-Verschiebung nach (x+1, y+1) mit gleichem Z, 44er darunter entfällt; dann Caeris Anschlussregeln (rechte / linke Spitze, Treppen-Ende, Treppen-Anfang, Bucht-Ecken A/B, große Ecke auf Gerade).
+    * Varianten wie bei Caeri: „base“ = kleinere Caeri-Nummer, „twin“ = größere (klassisch umgekehrt: 13041 + k ↔ 17ac − k).
+    * Versetzte Stücke nur noch auf Felder im Bereich (deren alte Wasser-Statics werden entfernt); Stücke von Ufern knapp außerhalb kommen herein. Gleiche Stücke doppelt auf einem Feld fallen weg.
+    * Erneutes Bauen / Prüfen ohne Wasser-Maske: Wasserfeld auch, wenn ein Low-Stück (Kante N / W, Ecke N+W, Spitze NW) oder ein Wasser-Stück auf Meeresboden-Textur über dem Boden liegt. Test: 200 Gras-Inseln zweiter Bau ohne Änderung, Prüfen ohne Befund. Grenzfall Sandstrand + Sand-Meeresboden: einzelne Felder (~1–2 je Insel) können beim zweiten Bau ohne Maske kippen; der Compiler gibt die Maske mit.
+    * Braune Meeresboden-IDs für OSI-Carmen: weder im Netz noch in UO-Caeri (dort „Wasser: OSI (noch nicht gebaut)“) zu finden – weiter vom Besitzer.
 
 ## Offen / als Nächstes
 
