@@ -14,6 +14,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using Ultima;
+using UoFiddler.Controls.Classes;
 using UoFiddler.Plugin.MultiEditor.Classes;
 using UoFiddler.Plugin.MultiEditor.UserControls;
 
@@ -30,7 +31,9 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
         private readonly NumericUpDown _depth = new NumericUpDown { Minimum = 0, Maximum = 400, Width = 70 };
         private readonly NumericUpDown _seed = new NumericUpDown { Minimum = 1, Maximum = 999999, Value = 1, Width = 80 };
         private readonly ComboBox _rotation = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 90 };
-        private readonly CheckBox _reroll = new CheckBox { Text = "Zufalls-Böden neu mischen", Checked = true, AutoSize = true };
+        private readonly CheckBox _reroll = new CheckBox { Text = L.T("Zufalls-Böden neu mischen", "Mix floors anew"), Checked = true, AutoSize = true };
+        private readonly CheckBox _walkCheck = new CheckBox { Text = L.T("Begehbarkeit prüfen", "Check walkability"), Checked = true, AutoSize = true };
+        private const string Memory = "TemplateBuilder";
         private readonly ComboBox _parts = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 260 };
         private readonly PictureBox _preview = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(40, 44, 52) };
         private readonly PictureBox _source = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(40, 44, 52) };
@@ -40,7 +43,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
         private List<ImportTile> _result = new List<ImportTile>();
         private TemplateAnalysis _analysis;
         private bool _loading;
-        private const string NoParts = "(eigene Bauteile)";
+        private static string NoParts => L.T("(eigene Bauteile)", "(own parts)");
 
         private MultiTemplate _current;
         private readonly MultiThumbList _mulList;
@@ -105,7 +108,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             opt.Controls.AddRange(new Control[]
             {
                 Lbl(L.T("Breite:", "Width:")), _width, Lbl(L.T("Tiefe:", "Depth:")), _depth, Lbl(L.T("Drehen:", "Turn:")), _rotation,
-                Lbl(L.T("Zufallszahl:", "Seed:")), _seed, _reroll,
+                Lbl(L.T("Zufallszahl:", "Seed:")), _seed, _reroll, _walkCheck,
                 Lbl(L.T("Bauteile von:", "Parts from:")), _parts
             });
 
@@ -152,7 +155,32 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             tip.SetToolTip(_parts, L.T("Grundriss dieser Vorlage, aber Mauern, Fenster, Böden und Dächer einer anderen Vorlage (nach ihrer Rolle).", "Layout of this template with the parts of another one."));
             tip.SetToolTip(_reroll, L.T("Gemischte Böden (z.B. Pflaster 0x050F-0x0514) werden neu verteilt – jede Variante sieht anders aus.", "Mixed floors are mixed anew."));
 
-            Load += (_, _) => split.SplitterDistance = 380;
+            tip.SetToolTip(_walkCheck, L.T("Prüft das Ergebnis: Stufen zu hoch, fehlender Boden, Decke zu niedrig.", "Checks the result: steps too high, missing floor, ceiling too low."));
+
+            // remember the window and the last choices
+            WindowMemory.Attach(this, Memory);
+            _loading = true;
+            _rotation.SelectedIndex = Math.Clamp(WindowMemory.GetInt(Memory, "Rotation", 0), 0, 3);
+            _reroll.Checked = WindowMemory.GetBool(Memory, "Reroll", true);
+            _walkCheck.Checked = WindowMemory.GetBool(Memory, "WalkCheck", true);
+            _seed.Value = Math.Clamp(WindowMemory.GetInt(Memory, "Seed", 1), (int)_seed.Minimum, (int)_seed.Maximum);
+            _loading = false;
+            Load += (_, _) =>
+            {
+                split.SplitterDistance = Math.Clamp(WindowMemory.GetInt(Memory, "Split", 380), 220, Math.Max(240, split.Width - 300));
+                leftTabs.SelectedIndex = Math.Clamp(WindowMemory.GetInt(Memory, "LeftTab", 0), 0, leftTabs.TabCount - 1);
+            };
+            FormClosing += (_, _) =>
+            {
+                WindowMemory.Set(Memory, "Rotation", _rotation.SelectedIndex);
+                WindowMemory.Set(Memory, "Reroll", _reroll.Checked);
+                WindowMemory.Set(Memory, "WalkCheck", _walkCheck.Checked);
+                WindowMemory.Set(Memory, "Seed", (int)_seed.Value);
+                WindowMemory.Set(Memory, "Split", split.SplitterDistance);
+                WindowMemory.Set(Memory, "LeftTab", leftTabs.SelectedIndex);
+                WindowMemory.Set(Memory, "Template", (_list.SelectedItem as MultiTemplate)?.Source + "|" + (_list.SelectedItem as MultiTemplate)?.Name);
+                WindowMemory.Set(Memory, "Parts", (_parts.SelectedItem as MultiTemplate)?.Source + "|" + (_parts.SelectedItem as MultiTemplate)?.Name);
+            };
             _list.SelectedIndexChanged += (_, _) =>
             {
                 if (_list.SelectedItem is MultiTemplate t)
@@ -169,6 +197,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             _rotation.SelectedIndexChanged += (_, _) => { if (!_loading) DoBuild(); };
             _reroll.CheckedChanged += (_, _) => { if (!_loading) DoBuild(); };
             _parts.SelectedIndexChanged += (_, _) => { if (!_loading) DoBuild(); };
+            _walkCheck.CheckedChanged += (_, _) => { if (!_loading) DoBuild(); };
             KeyDown += (_, e) =>
             {
                 if (e.KeyCode == Keys.F5)
@@ -183,7 +212,14 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
                 }
             };
 
-            FillList(null);
+            // last template and parts donor
+            MultiTemplate Find(string key) => TemplateLibrary.Instance.Templates.FirstOrDefault(t => t.Source + "|" + t.Name == key);
+            MultiTemplate donor = Find(WindowMemory.Get(Memory, "Parts", string.Empty));
+            FillList(Find(WindowMemory.Get(Memory, "Template", string.Empty)));
+            if (donor != null)
+            {
+                _parts.SelectedItem = donor;
+            }
         }
 
         private MultiTemplate Selected => _current;
@@ -362,7 +398,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
                 Image old = _preview.Image;
                 _preview.Image = SafeRender(_result);
                 old?.Dispose();
-                Say(string.Join("\r\n", notes) + "\r\n" + (_analysis?.Describe() ?? string.Empty));
+                Say(string.Join("\r\n", notes) + "\r\n" + (_analysis?.Describe() ?? string.Empty) + WalkSummary());
             }
             catch (Exception ex)
             {
@@ -371,6 +407,33 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             finally
             {
                 Cursor = Cursors.Default;
+            }
+        }
+
+        /// <summary>Walkability of the result (without a start point: steps, floors, ceilings)</summary>
+        private string WalkSummary()
+        {
+            if (!_walkCheck.Checked || _result.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                var checker = new WalkabilityChecker();
+                checker.Run(_result, null);
+                if (checker.Issues.Count == 0)
+                {
+                    return "\r\n" + L.T($"Begehbarkeit: in Ordnung ({checker.WalkableSurfaces} begehbare Flächen).", $"Walkability: fine ({checker.WalkableSurfaces} walkable surfaces).");
+                }
+
+                string kinds = string.Join(", ", checker.Issues.GroupBy(i => i.KindName).Select(g => $"{g.Key} {g.Count()}"));
+                string first = string.Join("; ", checker.Issues.Take(6).Select(i => $"{i.X},{i.Y} z {i.Z}"));
+                return "\r\n" + L.T($"Begehbarkeit: {checker.Issues.Count} Hinweise ({kinds}), z.B. {first}", $"Walkability: {checker.Issues.Count} hints ({kinds}), e.g. {first}");
+            }
+            catch (Exception ex)
+            {
+                return "\r\n" + L.T("Begehbarkeit nicht prüfbar: ", "Walkability not checked: ") + ex.Message;
             }
         }
 

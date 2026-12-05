@@ -35,13 +35,17 @@ namespace UoFiddler.Controls.Forms
 {
     public partial class MultiImportForm : Form
     {
-        private static readonly string[] _formatNames =
+        private const string Memory = "MultiImport";
+
+        private static string T(string de, string en) => UiLanguage.T(de, en);
+
+        private static string[] FormatNames => new[]
         {
-            "Automatisch erkennen", "TXT (0xID x y z flag)", "UOA Text", "UOA Binär", "WSC", "CSV (Punt's Multi Tool)", "UOX3", "XML (Entry / Item)"
+            T("Automatisch erkennen", "Detect automatically"), "TXT (0xID x y z flag)", "UOA Text", T("UOA Binär", "UOA binary"), "WSC", "CSV (Punt's Multi Tool)", "UOX3", "XML (Entry / Item)"
         };
 
-        private static readonly string _filter =
-            "Alle Multi-Dateien|*.txt;*.uoa;*.wsc;*.csv;*.xml;*.uox3;*.dfn;*.scp|TXT (*.txt)|*.txt|UOA (*.uoa)|*.uoa|WSC (*.wsc)|*.wsc|CSV (*.csv)|*.csv|XML (*.xml)|*.xml|Alle Dateien|*.*";
+        private static string Filter => 
+            T("Alle Multi-Dateien", "All multi files") + "|*.txt;*.uoa;*.wsc;*.csv;*.xml;*.uox3;*.dfn;*.scp|TXT (*.txt)|*.txt|UOA (*.uoa)|*.uoa|WSC (*.wsc)|*.wsc|CSV (*.csv)|*.csv|XML (*.xml)|*.xml|" + T("Alle Dateien", "All files") + "|*.*";
 
         private readonly int _id;
         private readonly Action<int, MultiComponentList> _changeMultiAction;
@@ -52,15 +56,15 @@ namespace UoFiddler.Controls.Forms
         private readonly TextBox _fileBox = new TextBox { Dock = DockStyle.Fill };
         private readonly TextBox _nameBox = new TextBox { Width = 260 };
         private readonly ComboBox _typeBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
-        private readonly CheckBox _saveName = new CheckBox { Text = "Name in Multilist.xml speichern", AutoSize = true, Checked = true };
-        private readonly CheckBox _hexView = new CheckBox { Text = "Binär als ASCII", AutoSize = true };
+        private readonly CheckBox _saveName = new CheckBox { Text = T("Name in Multilist.xml speichern", "Save name in Multilist.xml"), AutoSize = true, Checked = true };
+        private readonly CheckBox _hexView = new CheckBox { Text = T("Binär als ASCII", "Binary as ASCII"), AutoSize = true };
         private readonly TextBox _textView = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, WordWrap = false, Dock = DockStyle.Fill, Font = new Font("Consolas", 9f) };
         private readonly PictureBox _currentPreview = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White };
         private readonly PictureBox _newPreview = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White };
         private readonly Label _currentInfo = new Label { Dock = DockStyle.Bottom, Height = 36 };
         private readonly Label _newInfo = new Label { Dock = DockStyle.Bottom, Height = 36 };
         private readonly TextBox _messages = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = SystemColors.Info };
-        private readonly Button _importButton = new Button { Text = "Importieren", Width = 110, Enabled = false };
+        private readonly Button _importButton = new Button { Text = T("Importieren", "Import"), Width = 110, Enabled = false };
 
         private MultiComponentList _parsed = MultiComponentList.Empty;
         private int _parseVersion;
@@ -86,14 +90,30 @@ namespace UoFiddler.Controls.Forms
             Text = $"Multi Import – Slot {id} (0x{id:X})";
             BuildLayout();
 
-            _formatBox.Items.AddRange(_formatNames);
+            _formatBox.Items.AddRange(FormatNames);
             _formatBox.SelectedIndex = 0;
-            _idModeBox.Items.AddRange(new object[] { "IDs ohne 0x: automatisch", "IDs ohne 0x: hex", "IDs ohne 0x: dezimal" });
+            _idModeBox.Items.AddRange(new object[] { T("IDs ohne 0x: automatisch", "Ids without 0x: automatic"), T("IDs ohne 0x: hex", "Ids without 0x: hex"), T("IDs ohne 0x: dezimal", "Ids without 0x: decimal") });
             _idModeBox.SelectedIndex = 0;
             _typeBox.Items.AddRange(new object[] { "0: Boat", "1: House", "2: Decoration", "3: Other" });
             _typeBox.SelectedIndex = 1;
             _nameBox.Text = currentName ?? string.Empty;
             _saveName.Enabled = _nameBox.Enabled = _typeBox.Enabled = setName != null;
+
+            // remember the window and the last choices
+            WindowMemory.Attach(this, Memory);
+            _formatBox.SelectedIndex = Math.Clamp(WindowMemory.GetInt(Memory, "Format", 0), 0, _formatBox.Items.Count - 1);
+            _idModeBox.SelectedIndex = Math.Clamp(WindowMemory.GetInt(Memory, "IdMode", 0), 0, _idModeBox.Items.Count - 1);
+            _typeBox.SelectedIndex = Math.Clamp(WindowMemory.GetInt(Memory, "Type", 1), 0, _typeBox.Items.Count - 1);
+            _saveName.Checked = WindowMemory.GetBool(Memory, "SaveName", true);
+            _hexView.Checked = WindowMemory.GetBool(Memory, "Ascii", false);
+            FormClosing += (_, _) =>
+            {
+                WindowMemory.Set(Memory, "Format", _formatBox.SelectedIndex);
+                WindowMemory.Set(Memory, "IdMode", _idModeBox.SelectedIndex);
+                WindowMemory.Set(Memory, "Type", _typeBox.SelectedIndex);
+                WindowMemory.Set(Memory, "SaveName", _saveName.Checked);
+                WindowMemory.Set(Memory, "Ascii", _hexView.Checked);
+            };
 
             ShowCurrent();
         }
@@ -107,9 +127,9 @@ namespace UoFiddler.Controls.Forms
             fileRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 50));
             fileRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             fileRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
-            var browse = new Button { Text = "Durchsuchen…", Dock = DockStyle.Fill };
+            var browse = new Button { Text = T("Durchsuchen…", "Browse…"), Dock = DockStyle.Fill };
             browse.Click += (_, _) => Browse();
-            fileRow.Controls.Add(new Label { Text = "Datei:", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
+            fileRow.Controls.Add(new Label { Text = T("Datei:", "File:"), AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
             fileRow.Controls.Add(_fileBox, 1, 0);
             fileRow.Controls.Add(browse, 2, 0);
 
@@ -119,13 +139,13 @@ namespace UoFiddler.Controls.Forms
 
             // row 3: name
             var nameRow = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 32, Padding = new Padding(6, 2, 6, 0) };
-            nameRow.Controls.AddRange(new Control[] { new Label { Text = "Name:", AutoSize = true, Margin = new Padding(0, 6, 2, 0) }, _nameBox, new Label { Text = "Typ:", AutoSize = true, Margin = new Padding(8, 6, 2, 0) }, _typeBox, _saveName });
+            nameRow.Controls.AddRange(new Control[] { new Label { Text = "Name:", AutoSize = true, Margin = new Padding(0, 6, 2, 0) }, _nameBox, new Label { Text = T("Typ:", "Type:"), AutoSize = true, Margin = new Padding(8, 6, 2, 0) }, _typeBox, _saveName });
 
             // middle: previews | file text
-            var current = new GroupBox { Text = "Jetzt im Slot", Dock = DockStyle.Fill };
+            var current = new GroupBox { Text = T("Jetzt im Slot", "Now in the slot"), Dock = DockStyle.Fill };
             current.Controls.Add(_currentPreview);
             current.Controls.Add(_currentInfo);
-            var neu = new GroupBox { Text = "Neu (Vorschau)", Dock = DockStyle.Fill };
+            var neu = new GroupBox { Text = T("Neu (Vorschau)", "New (preview)"), Dock = DockStyle.Fill };
             neu.Controls.Add(_newPreview);
             neu.Controls.Add(_newInfo);
             var previews = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
@@ -134,7 +154,7 @@ namespace UoFiddler.Controls.Forms
             previews.Controls.Add(current, 0, 0);
             previews.Controls.Add(neu, 1, 0);
 
-            var textGroup = new GroupBox { Text = "Datei (Anfang)", Dock = DockStyle.Fill };
+            var textGroup = new GroupBox { Text = T("Datei (Anfang)", "File (beginning)"), Dock = DockStyle.Fill };
             textGroup.Controls.Add(_textView);
 
             var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
@@ -145,7 +165,7 @@ namespace UoFiddler.Controls.Forms
             msgPanel.Controls.Add(_messages);
 
             var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 40, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(6) };
-            var cancel = new Button { Text = "Abbrechen", Width = 90, DialogResult = DialogResult.Cancel };
+            var cancel = new Button { Text = T("Abbrechen", "Cancel"), Width = 90, DialogResult = DialogResult.Cancel };
             bar.Controls.Add(cancel);
             bar.Controls.Add(_importButton);
             CancelButton = cancel;
@@ -160,9 +180,9 @@ namespace UoFiddler.Controls.Forms
 
             Load += (_, _) => split.SplitterDistance = Math.Max(150, (int)(split.Height * 0.62));
 
-            tip.SetToolTip(_idModeBox, "Wie IDs ohne 0x gelesen werden. Automatisch: nur Ziffern und nirgends 0x = dezimal, sonst hex (UoFiddler schreibt immer 0x).");
-            tip.SetToolTip(_formatBox, "Automatisch erkennt das Format an Endung und Inhalt.");
-            tip.SetToolTip(_saveName, "Name und Typ werden beim Importieren in Multilist.xml eingetragen und in der Liste angezeigt.");
+            tip.SetToolTip(_idModeBox, T("Wie IDs ohne 0x gelesen werden. Automatisch: nur Ziffern und nirgends 0x = dezimal, sonst hex (UoFiddler schreibt immer 0x).", "How ids without 0x are read. Automatic: only digits and no 0x anywhere = decimal, otherwise hex (UoFiddler always writes 0x)."));
+            tip.SetToolTip(_formatBox, T("Automatisch erkennt das Format an Endung und Inhalt.", "Automatic detects the format by extension and content."));
+            tip.SetToolTip(_saveName, T("Name und Typ werden beim Importieren in Multilist.xml eingetragen und in der Liste angezeigt.", "Name and type are written into Multilist.xml on import and shown in the list."));
 
             _importButton.Click += (_, _) => DoImport();
             _fileBox.Leave += (_, _) => StartParse();
@@ -194,7 +214,7 @@ namespace UoFiddler.Controls.Forms
             MultiComponentList cur = Multis.GetComponents(_id);
             if (cur == MultiComponentList.Empty)
             {
-                _currentInfo.Text = "leer";
+                _currentInfo.Text = T("leer", "empty");
                 return;
             }
 
@@ -218,18 +238,24 @@ namespace UoFiddler.Controls.Forms
         {
             if (tiles == null || tiles.Count == 0)
             {
-                return "keine Teile";
+                return T("keine Teile", "no parts");
             }
 
             int minX = tiles.Min(t => (int)t.OffsetX), maxX = tiles.Max(t => (int)t.OffsetX);
             int minY = tiles.Min(t => (int)t.OffsetY), maxY = tiles.Max(t => (int)t.OffsetY);
             int minZ = tiles.Min(t => (int)t.OffsetZ), maxZ = tiles.Max(t => (int)t.OffsetZ);
-            return $"{tiles.Count} Teile · {maxX - minX + 1}×{maxY - minY + 1} Felder · z {minZ}..{maxZ}\r\nBereich {minX},{minY} bis {maxX},{maxY}";
+            return T($"{tiles.Count} Teile · {maxX - minX + 1}×{maxY - minY + 1} Felder · z {minZ}..{maxZ}\r\nBereich {minX},{minY} bis {maxX},{maxY}", $"{tiles.Count} parts · {maxX - minX + 1}×{maxY - minY + 1} cells · z {minZ}..{maxZ}\r\nArea {minX},{minY} to {maxX},{maxY}");
         }
 
         private void Browse()
         {
-            using var dialog = new OpenFileDialog { Filter = _filter, CheckFileExists = true, Title = "Multi-Datei wählen" };
+            using var dialog = new OpenFileDialog { Filter = Filter, CheckFileExists = true, Title = T("Multi-Datei wählen", "Choose multi file") };
+            string lastDir = WindowMemory.Get(Memory, "Folder", string.Empty);
+            if (!string.IsNullOrEmpty(lastDir) && Directory.Exists(lastDir))
+            {
+                dialog.InitialDirectory = lastDir;
+            }
+
             if (dialog.ShowDialog(this) == DialogResult.OK)
             {
                 SetFile(dialog.FileName);
@@ -239,6 +265,15 @@ namespace UoFiddler.Controls.Forms
         private void SetFile(string file)
         {
             _fileBox.Text = file;
+            try
+            {
+                WindowMemory.Set(Memory, "Folder", Path.GetDirectoryName(file) ?? string.Empty);
+            }
+            catch
+            {
+                // path without folder
+            }
+
             if (_setName != null && (string.IsNullOrWhiteSpace(_nameBox.Text) || _nameBox.Tag as string == _nameBox.Text))
             {
                 // a readable default name from the file name, kept as long as it is not changed by hand
@@ -260,7 +295,7 @@ namespace UoFiddler.Controls.Forms
                 _importButton.Enabled = false;
                 if (file.Length > 0)
                 {
-                    _messages.Text = "Datei nicht gefunden.";
+                    _messages.Text = T("Datei nicht gefunden.", "File not found.");
                 }
 
                 return;
@@ -271,7 +306,7 @@ namespace UoFiddler.Controls.Forms
             var idMode = (IdMode)_idModeBox.SelectedIndex;
             bool ascii = _hexView.Checked;
             _importButton.Enabled = false;
-            _messages.Text = "Lese …";
+            _messages.Text = T("Lese …", "Reading …");
             UseWaitCursor = true;
 
             ParseResult r;
@@ -282,7 +317,7 @@ namespace UoFiddler.Controls.Forms
             catch (Exception ex)
             {
                 r = new ParseResult();
-                r.Warnings.Add("Fehler: " + ex.Message);
+                r.Warnings.Add(T("Fehler: ", "Error: ") + ex.Message);
             }
 
             if (version != _parseVersion || IsDisposed)
@@ -305,30 +340,30 @@ namespace UoFiddler.Controls.Forms
                 int unknown = r.Tiles.Select(t => (int)t.ItemId).Distinct().Count(i => !SafeValid(i));
                 if (unknown > 0)
                 {
-                    r.Warnings.Add($"{unknown} IDs ohne Grafik in Art (werden unsichtbar sein).");
+                    r.Warnings.Add(T($"{unknown} IDs ohne Grafik in Art (werden unsichtbar sein).", $"{unknown} ids without art graphic (will be invisible)."));
                 }
 
                 if (r.Tiles.Any(t => t.OffsetZ > 127 || t.OffsetZ < -128))
                 {
-                    r.Warnings.Add("Teile über z 127 / unter -128: werden gespeichert, die Vorschau zeigt sie aber falsch (sbyte).");
+                    r.Warnings.Add(T("Teile über z 127 / unter -128: werden gespeichert, die Vorschau zeigt sie aber falsch (sbyte).", "Parts above z 127 / below -128: they are saved, but the preview shows them wrong (sbyte)."));
                 }
             }
             else
             {
-                _newInfo.Text = "nichts gelesen";
+                _newInfo.Text = T("nichts gelesen", "nothing read");
             }
 
             var msg = new StringBuilder();
-            msg.Append($"Format: {_formatNames[(int)r.Format]}");
+            msg.Append($"Format: {FormatNames[(int)r.Format]}");
             if (r.Format == Format.Txt)
             {
-                msg.Append(r.DecimalIds ? " · IDs dezimal" : " · IDs hex");
+                msg.Append(r.DecimalIds ? T(" · IDs dezimal", " · ids decimal") : T(" · IDs hex", " · ids hex"));
             }
 
-            msg.Append($" · {r.Tiles.Count} Teile");
+            msg.Append(T($" · {r.Tiles.Count} Teile", $" · {r.Tiles.Count} parts"));
             if (r.Skipped > 0)
             {
-                msg.Append($" · {r.Skipped} Zeilen übersprungen");
+                msg.Append(T($" · {r.Skipped} Zeilen übersprungen", $" · {r.Skipped} lines skipped"));
             }
 
             foreach (string w in r.Warnings)
@@ -362,7 +397,7 @@ namespace UoFiddler.Controls.Forms
             }
 
             if (Multis.GetComponents(_id) != MultiComponentList.Empty &&
-                MessageBox.Show(this, $"Slot {_id} (0x{_id:X}) ersetzen?", "Import", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                MessageBox.Show(this, T($"Slot {_id} (0x{_id:X}) ersetzen?", $"Replace slot {_id} (0x{_id:X})?"), "Import", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
             {
                 return;
             }

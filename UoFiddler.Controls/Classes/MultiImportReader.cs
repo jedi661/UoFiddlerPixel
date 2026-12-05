@@ -120,7 +120,7 @@ namespace UoFiddler.Controls.Classes
                 }
                 else
                 {
-                    r.Warnings.Add("UOA-Binärdatei nicht lesbar (Version 1 erwartet).");
+                    r.Warnings.Add(UiLanguage.T("UOA-Binärdatei nicht lesbar (Version 1 erwartet).", "UOA binary file not readable (version 1 expected)."));
                 }
 
                 return r;

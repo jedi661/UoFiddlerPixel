@@ -55,6 +55,21 @@ namespace UoFiddler.Forms
         {
             InitializeComponent();
 
+            // language of the newer windows (MultiEditor, castle kit, templates, multi import ...) - shared setting UiLanguage
+            var languageMenu = new ToolStripMenuItem("Sprache / Language") { ToolTipText = "German or English for the newer windows (MultiEditor, castle kit, templates, multi import)" };
+            var germanItem = new ToolStripMenuItem("Deutsch");
+            var englishItem = new ToolStripMenuItem("English");
+            germanItem.Click += (_, _) => UoFiddler.Controls.Classes.UiLanguage.German = true;
+            englishItem.Click += (_, _) => UoFiddler.Controls.Classes.UiLanguage.German = false;
+            languageMenu.DropDownItems.Add(germanItem);
+            languageMenu.DropDownItems.Add(englishItem);
+            languageMenu.DropDownOpening += (_, _) =>
+            {
+                germanItem.Checked = UoFiddler.Controls.Classes.UiLanguage.German;
+                englishItem.Checked = !UoFiddler.Controls.Classes.UiLanguage.German;
+            };
+            SettingsMenu.DropDownItems.Add(languageMenu);
+
             // Original
             if (FiddlerOptions.StoreFormState)
             {

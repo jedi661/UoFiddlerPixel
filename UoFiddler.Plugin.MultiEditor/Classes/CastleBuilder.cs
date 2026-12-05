@@ -95,153 +95,203 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         private const string CatExtra = "7 Besonderheiten";
 
         [Category(CatBase), DisplayName("Name")]
+        [En("1 Base", "Name")]
         public string Name { get; set; } = "Standard (Burg 0x54 / 0x4C)";
 
         [Category(CatBase), DisplayName("Fundament"), Description("Liegt bei z 0 unter allem (Hof, Mauern, Türme)."), TypeConverter(typeof(HexIdConverter))]
+        [En("1 Base", "Foundation", "Lies at z 0 under everything (courtyard, walls, towers).")]
         public int Foundation { get; set; } = 0x0750;
 
         [Category(CatBase), DisplayName("Fundament-Höhe"), Description("Darauf beginnen die Mauern (klassisch 5).")]
+        [En("1 Base", "Foundation height", "The walls start on top of it (classic 5).")]
         public int FoundationHeight { get; set; } = 5;
 
         [Category(CatBase), DisplayName("Stockwerk-Höhe"), Description("Abstand der Stockwerke (klassisch 22: Mauern bei z 5, 27, 49 …).")]
+        [En("1 Base", "Storey height", "Distance of the storeys (classic 22: walls at z 5, 27, 49 …).")]
         public int StoreyHeight { get; set; } = 22;
 
         [Category(CatBase), DisplayName("Hof-Boden"), Description("Boden im offenen Hof bei z 0 (gleich Fundament = durchgehend)."), TypeConverter(typeof(HexIdConverter))]
+        [En("1 Base", "Courtyard floor", "Floor of the open courtyard at z 0 (same as foundation = continuous).")]
         public int Courtyard { get; set; } = 0x0750;
 
         [Category(CatWall), DisplayName("Mauer"), TypeConverter(typeof(HexIdConverter))]
+        [En("2 Walls / floors", "Wall")]
         public int Wall { get; set; } = 0x0080;
 
         [Category(CatWall), DisplayName("Fenster in Nord-/Süd-Mauer"), TypeConverter(typeof(HexIdConverter))]
+        [En("2 Walls / floors", "Window in north / south wall")]
         public int WindowNS { get; set; } = 0x008D;
 
         [Category(CatWall), DisplayName("Fenster in West-/Ost-Mauer"), TypeConverter(typeof(HexIdConverter))]
+        [En("2 Walls / floors", "Window in west / east wall")]
         public int WindowWE { get; set; } = 0x008F;
 
         [Category(CatWall), DisplayName("Boden innen"), Description("Böden der oberen Stockwerke in Türmen und Burgfried."), TypeConverter(typeof(HexIdConverter))]
+        [En("2 Walls / floors", "Inner floor", "Floors of the upper storeys in towers and keep.")]
         public int Floor { get; set; } = 0x07BE;
 
         [Category(CatWall), DisplayName("Wehrgang-Boden"), TypeConverter(typeof(HexIdConverter))]
+        [En("2 Walls / floors", "Wall walk floor")]
         public int WalkFloor { get; set; } = 0x0584;
 
         [Category(CatWall), DisplayName("Flachdach"), TypeConverter(typeof(HexIdConverter))]
+        [En("2 Walls / floors", "Flat roof")]
         public int RoofFlat { get; set; } = 0x0584;
 
         [Category(CatCren), DisplayName("Ecke NW"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "Corner NW")]
         public int CrenelNW { get; set; } = 0x02CE;
 
         [Category(CatCren), DisplayName("Ecke NO"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "Corner NE")]
         public int CrenelNE { get; set; } = 0x02D4;
 
         [Category(CatCren), DisplayName("Ecke SW"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "Corner SW")]
         public int CrenelSW { get; set; } = 0x02D1;
 
         [Category(CatCren), DisplayName("Ecke SO"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "Corner SE")]
         public int CrenelSE { get; set; } = 0x02CF;
 
         [Category(CatCren), DisplayName("Nord 1"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "North 1")]
         public int CrenelN1 { get; set; } = 0x02D0;
 
         [Category(CatCren), DisplayName("Nord 2"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "North 2")]
         public int CrenelN2 { get; set; } = 0x02D6;
 
         [Category(CatCren), DisplayName("Süd 1"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "South 1")]
         public int CrenelS1 { get; set; } = 0x02D7;
 
         [Category(CatCren), DisplayName("Süd 2"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "South 2")]
         public int CrenelS2 { get; set; } = 0x02D2;
 
         [Category(CatCren), DisplayName("West 1"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "West 1")]
         public int CrenelW1 { get; set; } = 0x02D8;
 
         [Category(CatCren), DisplayName("West 2"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "West 2")]
         public int CrenelW2 { get; set; } = 0x02D3;
 
         [Category(CatCren), DisplayName("Ost 1"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "East 1")]
         public int CrenelE1 { get; set; } = 0x02D5;
 
         [Category(CatCren), DisplayName("Ost 2"), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "East 2")]
         public int CrenelE2 { get; set; } = 0x02D9;
 
         [Category(CatStair), DisplayName("Treppe steigt nach Norden"), TypeConverter(typeof(HexIdConverter))]
+        [En("4 Stairs", "Stair rising to the north")]
         public int StairNorth { get; set; } = 0x0751;
 
         [Category(CatStair), DisplayName("Treppe steigt nach Süden"), TypeConverter(typeof(HexIdConverter))]
+        [En("4 Stairs", "Stair rising to the south")]
         public int StairSouth { get; set; } = 0x0753;
 
         [Category(CatStair), DisplayName("Treppen-Block (darunter)"), Description("0 = Stufen ohne Unterbau."), TypeConverter(typeof(HexIdConverter))]
+        [En("4 Stairs", "Stair block (below)", "0 = steps without blocks below.")]
         public int StairBlock { get; set; } = 0x0750;
 
         [Category(CatStair), DisplayName("Stufen-Höhe")]
+        [En("4 Stairs", "Step height")]
         public int StepHeight { get; set; } = 5;
 
         [Category(CatRoof), DisplayName("Giebel West-Seite"), Description("Steigt nach Osten."), TypeConverter(typeof(HexIdConverter))]
+        [En("5 Roof", "Gable west side", "Rises to the east.")]
         public int GableWest { get; set; } = 0x0597;
 
         [Category(CatRoof), DisplayName("Giebel Ost-Seite"), Description("Steigt nach Westen."), TypeConverter(typeof(HexIdConverter))]
+        [En("5 Roof", "Gable east side", "Rises to the west.")]
         public int GableEast { get; set; } = 0x0596;
 
         [Category(CatRoof), DisplayName("First"), TypeConverter(typeof(HexIdConverter))]
+        [En("5 Roof", "Ridge")]
         public int GableRidge { get; set; } = 0x0595;
 
         [Category(CatRoof), DisplayName("Giebel-Steigung"), Description("Höher je Feld (klassisch 3).")]
+        [En("5 Roof", "Gable rise", "Higher per cell (classic 3).")]
         public int GableStep { get; set; } = 3;
 
         [Category(CatEntry), DisplayName("Obere Stufe links"), TypeConverter(typeof(HexIdConverter))]
+        [En("6 Entrance", "Upper step left")]
         public int EntryUpperLeft { get; set; } = 0x0764;
 
         [Category(CatEntry), DisplayName("Obere Stufe Mitte"), TypeConverter(typeof(HexIdConverter))]
+        [En("6 Entrance", "Upper step middle")]
         public int EntryUpperMid { get; set; } = 0x0768;
 
         [Category(CatEntry), DisplayName("Obere Stufe rechts"), TypeConverter(typeof(HexIdConverter))]
+        [En("6 Entrance", "Upper step right")]
         public int EntryUpperRight { get; set; } = 0x075E;
 
         [Category(CatEntry), DisplayName("Untere Stufe links"), TypeConverter(typeof(HexIdConverter))]
+        [En("6 Entrance", "Lower step left")]
         public int EntryLowerLeft { get; set; } = 0x075B;
 
         [Category(CatEntry), DisplayName("Untere Stufe Mitte"), TypeConverter(typeof(HexIdConverter))]
+        [En("6 Entrance", "Lower step middle")]
         public int EntryLowerMid { get; set; } = 0x0751;
 
         [Category(CatEntry), DisplayName("Untere Stufe rechts"), TypeConverter(typeof(HexIdConverter))]
+        [En("6 Entrance", "Lower step right")]
         public int EntryLowerRight { get; set; } = 0x075A;
 
         [Category(CatEntry), DisplayName("Tor (Fallgitter)"), Description("Wird über die Durchfahrt an die Außenseite gesetzt. 0 = offene Durchfahrt."), TypeConverter(typeof(HexIdConverter))]
+        [En("6 Entrance", "Gate (portcullis)", "Placed over the passage on the outer side. 0 = open passage.")]
         public int Gate { get; set; }
 
         [Category(CatBase), DisplayName("Hof-Varianten"), Description("Zufällig gemischte Hofkacheln, z.B. 0x050F-0x0514 (leer = nur „Hof-Boden“).")]
+        [En("1 Base", "Courtyard variants", "Courtyard tiles mixed by chance, e.g. 0x050F-0x0514 (empty = only \"Courtyard floor\").")]
         public string CourtyardVariants { get; set; } = string.Empty;
 
         [Category(CatWall), DisplayName("Boden-Varianten"), Description("Zufällig gemischte Bodenkacheln innen, z.B. 0x050F-0x0514 (leer = nur „Boden innen“).")]
+        [En("2 Walls / floors", "Floor variants", "Inner floor tiles mixed by chance, e.g. 0x050F-0x0514 (empty = only \"Inner floor\").")]
         public string FloorVariants { get; set; } = string.Empty;
 
         [Category(CatWall), DisplayName("Fenster Nord/Süd 2. Teil"), Description("Zweiteiliges Fenster: dieses Teil kommt östlich daneben (0 = einteilig)."), TypeConverter(typeof(HexIdConverter))]
+        [En("2 Walls / floors", "Window north / south 2nd part", "Two-part window: this part goes east of it (0 = one part).")]
         public int WindowNS2 { get; set; }
 
         [Category(CatWall), DisplayName("Fenster West/Ost 2. Teil"), Description("Zweiteiliges Fenster: dieses Teil kommt südlich daneben (0 = einteilig)."), TypeConverter(typeof(HexIdConverter))]
+        [En("2 Walls / floors", "Window west / east 2nd part", "Two-part window: this part goes south of it (0 = one part).")]
         public int WindowWE2 { get; set; }
 
         [Category(CatCren), DisplayName("Zinnen eingerückt"), Description("0 = Zinnen auf der Außenkante, 1 = ein Feld nach innen auf das Dach (wie Festung 0xAE). Gilt für Türme, Torhaus und Burgfried.")]
+        [En("3 Battlements", "Battlements inset", "0 = on the outer edge, 1 = one cell inside on the roof (like fortress 0xAE). For towers, gatehouse and keep.")]
         public int CrenelInset { get; set; }
 
         [Category(CatCren), DisplayName("Eckpfosten"), Description("Pfosten auf den vier Dachecken (0 = keine)."), TypeConverter(typeof(HexIdConverter))]
+        [En("3 Battlements", "Corner posts", "Posts on the four roof corners (0 = none).")]
         public int CrenelPost { get; set; }
 
         [Category(CatRoof), DisplayName("Giebel Nord-Seite"), Description("Steigt nach Süden – für Dächer mit First von West nach Ost (0 = immer First Nord–Süd)."), TypeConverter(typeof(HexIdConverter))]
+        [En("5 Roof", "Gable north side", "Rises to the south – for roofs with the ridge west to east (0 = ridge always north to south).")]
         public int GableNorth { get; set; }
 
         [Category(CatRoof), DisplayName("Giebel Süd-Seite"), Description("Steigt nach Norden."), TypeConverter(typeof(HexIdConverter))]
+        [En("5 Roof", "Gable south side", "Rises to the north.")]
         public int GableSouth { get; set; }
 
         [Category(CatRoof), DisplayName("First West–Ost"), TypeConverter(typeof(HexIdConverter))]
+        [En("5 Roof", "Ridge west to east")]
         public int GableRidgeX { get; set; }
 
         [Category(CatRoof), DisplayName("Dach-Überstand Ost/Süd"), Description("Das Dach reicht so viele Felder über die Ost- bzw. Südmauer (0xAE: 1).")]
+        [En("5 Roof", "Roof overhang east / south", "The roof reaches this many cells over the east / south wall (0xAE: 1).")]
         public int GableOverhang { get; set; }
 
         [Category(CatExtra), DisplayName("Strebepfeiler"), Description("Pfeiler außen an der Wehrmauer und am Burgfried (0 = keine)."), TypeConverter(typeof(HexIdConverter))]
+        [En("7 Extras", "Buttress", "Pillars outside the curtain wall and the keep (0 = none).")]
         public int Buttress { get; set; }
 
         [Category(CatExtra), DisplayName("Strebepfeiler alle … Felder")]
+        [En("7 Extras", "Buttress every … cells")]
         public int ButtressEvery { get; set; } = 5;
 
         /// <summary>
@@ -358,6 +408,21 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         public static string[] PartGroups => typeof(CastleStyle).GetProperties()
             .Select(p => p.GetCustomAttributes(typeof(CategoryAttribute), true).OfType<CategoryAttribute>().FirstOrDefault()?.Category)
             .Where(c => c != null).Distinct().OrderBy(c => c).ToArray();
+
+        /// <summary>Name of a part group in the current language, without the sort number</summary>
+        public static string PartGroupLabel(string group)
+        {
+            string text = group;
+            if (!UiLanguage.German)
+            {
+                var prop = typeof(CastleStyle).GetProperties().FirstOrDefault(p =>
+                    p.GetCustomAttributes(typeof(CategoryAttribute), true).OfType<CategoryAttribute>().FirstOrDefault()?.Category == group);
+                text = prop?.GetCustomAttributes(typeof(EnAttribute), true).OfType<EnAttribute>().FirstOrDefault()?.Category ?? group;
+            }
+
+            int space = text.IndexOf(' ');
+            return space > 0 && char.IsDigit(text[0]) ? text.Substring(space + 1) : text;
+        }
 
         /// <summary>
         /// A new style from two: per group of parts from A (0), from B (1) or by chance (2, one decision per group)
@@ -1048,15 +1113,21 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         }
     }
 
+    [TypeConverter(typeof(LocalizedEnumConverter))]
     public enum CastleRoof
     {
+        [En("Flat")]
         Flach,
+        [En("Gable")]
         Giebel
     }
 
+    [TypeConverter(typeof(LocalizedEnumConverter))]
     public enum KeepPlace
     {
+        [En("North")]
         Norden,
+        [En("Middle")]
         Mitte
     }
 
@@ -1068,75 +1139,99 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         private const string CatKeep = "4 Burgfried / Palas";
 
         [Category(CatWall), DisplayName("Breite (X)"), Description("Außenmaß der Wehrmauer von West nach Ost.")]
+        [En("1 Curtain wall", "Width (X)", "Outer size of the curtain wall from west to east.")]
         public int Width { get; set; } = 40;
 
         [Category(CatWall), DisplayName("Tiefe (Y)"), Description("Außenmaß der Wehrmauer von Nord nach Süd.")]
+        [En("1 Curtain wall", "Depth (Y)", "Outer size of the curtain wall from north to south.")]
         public int Depth { get; set; } = 36;
 
         [Category(CatWall), DisplayName("Mauerdicke"), Description("Felder (mind. 2): außen Mauer mit Zinnen, innen Mauer, oben der Wehrgang.")]
+        [En("1 Curtain wall", "Wall thickness", "Cells (at least 2): outer wall with battlements, inner wall, the wall walk on top.")]
         public int WallThickness { get; set; } = 2;
 
         [Category(CatWall), DisplayName("Mauer-Stockwerke"), Description("Höhe der Wehrmauer; der Wehrgang liegt oben darauf.")]
+        [En("1 Curtain wall", "Wall storeys", "Height of the curtain wall; the wall walk lies on top.")]
         public int WallStoreys { get; set; } = 1;
 
         [Category(CatWall), DisplayName("Fenster / Schießscharten")]
+        [En("1 Curtain wall", "Windows / arrow slits")]
         public bool Windows { get; set; } = true;
 
         [Category(CatWall), DisplayName("Fenster alle … Felder")]
+        [En("1 Curtain wall", "Window every … cells")]
         public int WindowEvery { get; set; } = 4;
 
         [Category(CatWall), DisplayName("Treppen zum Wehrgang"), Description("Je eine Treppe innen an West- und Ostmauer vom Hof hinauf.")]
+        [En("1 Curtain wall", "Stairs to the wall walk", "One stair inside the west and the east wall up from the courtyard.")]
         public bool WallStairs { get; set; } = true;
 
         [Category(CatTower), DisplayName("Ecktürme")]
+        [En("2 Towers", "Corner towers")]
         public bool CornerTowers { get; set; } = true;
 
         [Category(CatTower), DisplayName("Turmgröße"), Description("Kantenlänge (mind. 7, damit innen die Treppe passt).")]
+        [En("2 Towers", "Tower size", "Edge length (at least 7 so the stair fits inside).")]
         public int TowerSize { get; set; } = 7;
 
         [Category(CatTower), DisplayName("Turm-Stockwerke"), Description("Mindestens Mauer-Stockwerke + 1.")]
+        [En("2 Towers", "Tower storeys", "At least wall storeys + 1.")]
         public int TowerStoreys { get; set; } = 2;
 
         [Category(CatTower), DisplayName("Türme je Seite (Mitte)"), Description("Zusätzliche Mauertürme auf West-, Nord- und Ostseite (Südseite ohne Torhaus auch).")]
+        [En("2 Towers", "Towers per side (middle)", "Extra wall towers on the west, north and east side (south too without gatehouse).")]
         public int TowersPerSide { get; set; } = 1;
 
         [Category(CatGate), DisplayName("Torhaus"), Description("Torhaus in der Südmauer; sonst nur ein Durchlass.")]
+        [En("3 Gatehouse", "Gatehouse", "Gatehouse in the south wall; otherwise only a passage.")]
         public bool Gatehouse { get; set; } = true;
 
         [Category(CatGate), DisplayName("Durchfahrt-Breite")]
+        [En("3 Gatehouse", "Passage width")]
         public int GateWidth { get; set; } = 3;
 
         [Category(CatGate), DisplayName("Torhaus-Seitenbreite"), Description("Breite jeder Seitenstube neben der Durchfahrt (mit Mauern, mind. 5).")]
+        [En("3 Gatehouse", "Gatehouse side width", "Width of each side room next to the passage (with walls, at least 5).")]
         public int GateSide { get; set; } = 5;
 
         [Category(CatGate), DisplayName("Torhaus-Tiefe")]
+        [En("3 Gatehouse", "Gatehouse depth")]
         public int GateDepth { get; set; } = 7;
 
         [Category(CatGate), DisplayName("Torhaus-Stockwerke")]
+        [En("3 Gatehouse", "Gatehouse storeys")]
         public int GateStoreys { get; set; } = 2;
 
         [Category(CatGate), DisplayName("Eingangsstufen"), Description("Zwei Stufenreihen vor dem Tor (Fundament ist 5 hoch).")]
+        [En("3 Gatehouse", "Entrance steps", "Two rows of steps in front of the gate (the foundation is 5 high).")]
         public bool EntranceSteps { get; set; } = true;
 
         [Category(CatKeep), DisplayName("Burgfried / Palas")]
+        [En("4 Keep", "Keep")]
         public bool Keep { get; set; } = true;
 
         [Category(CatKeep), DisplayName("Breite")]
+        [En("4 Keep", "Width")]
         public int KeepWidth { get; set; } = 14;
 
         [Category(CatKeep), DisplayName("Tiefe")]
+        [En("4 Keep", "Depth")]
         public int KeepDepth { get; set; } = 12;
 
         [Category(CatKeep), DisplayName("Stockwerke")]
+        [En("4 Keep", "Storeys")]
         public int KeepStoreys { get; set; } = 3;
 
         [Category(CatKeep), DisplayName("Dach")]
+        [En("4 Keep", "Roof")]
         public CastleRoof KeepRoof { get; set; } = CastleRoof.Flach;
 
         [Category(CatKeep), DisplayName("Lage")]
+        [En("4 Keep", "Position")]
         public KeepPlace KeepPlace { get; set; } = KeepPlace.Norden;
 
         [Category("5 Zufall"), DisplayName("Zufallszahl"), Description("Bestimmt die Verteilung der Boden-Varianten.")]
+        [En("5 Random", "Seed", "Decides how the floor variants are spread.")]
         public int Seed { get; set; } = 1;
 
         public CastleOptions Clone()
@@ -1177,6 +1272,9 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         public List<ImportTile> Tiles { get; } = new List<ImportTile>();
         public Dictionary<ImportTile, CastlePart> Parts { get; } = new Dictionary<ImportTile, CastlePart>(ReferenceEqualityComparer.Instance);
         public List<string> Notes { get; } = new List<string>();
+
+        /// <summary>Where one walks in (cell + walking height) – start of the walkability check</summary>
+        public List<(int x, int y, int z)> Entrances { get; } = new List<(int, int, int)>();
         public int Width { get; set; }
         public int Depth { get; set; }
         public int TopZ { get; set; }
@@ -1529,6 +1627,11 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             // ---------- result ----------
             int minX = g.Cells.Keys.Min(k => k.x);
             int minY = g.Cells.Keys.Min(k => k.y);
+
+            // in the passage of the gate (or the gap in the wall) and on the courtyard just inside
+            int gateMid = (gateX0 + gateX1) / 2;
+            result.Entrances.Add((gateMid - minX, (o.Gatehouse ? gy1 : D - 1) - minY, Zs(0)));
+            result.Entrances.Add((gateMid - minX, (o.Gatehouse ? gy0 - 1 : D - T - 1) - minY, Zs(0)));
             foreach (var c in g.Cells.OrderBy(c => c.Key.z).ThenBy(c => c.Key.y).ThenBy(c => c.Key.x))
             {
                 var t = new ImportTile { Id = (ushort)c.Value.id, X = c.Key.x - minX, Y = c.Key.y - minY, Z = c.Key.z };
