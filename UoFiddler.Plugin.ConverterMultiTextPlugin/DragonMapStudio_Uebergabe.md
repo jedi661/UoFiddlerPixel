@@ -419,6 +419,14 @@
     * Ring 1 innen 0050–0053 / 004c–004f / 0054–0057, Ring 2 außen 005e 005f 005c 005d / 0062 0063 0060 0061 / 005a 005b 0058 0059, Füllung 0064 (0052, 004f, 0057, 005e, 0063, 005b nur aus der Nummernfolge abgeleitet).
     * Rand: Meeresboden mit Kartenwasser im W / N / NW auf −5; Kartenwasser mit Meeresboden im N / W: 1796 auf −5 und +5. Erneutes Bauen erkennt den angehobenen Rand (44er auf dem Boden einer Meeresboden-Textur).
     * Stil `OSI-Map0` (6 Reihen, Land-Ringe OSI-Ufer), `OSI-Carmen` mit den braunen IDs (4 Reihen). Test: Raster gleicht den map0-Mustern; 2×200 Inseln stabil, Prüfen ohne Befund.
+73. **WorldForge 83** Küsten-Stile mischen (`CoastRegionSet` / `CoastRegion` in `Core/CoastRegions.cs`) und Vorschau je Stil (`CoastPreview`, `WfCoastStyleInfo`, `WfCoastRegionsForm`, `WfQuickBar.Coast.cs`):
+    * Jede Kachel gehört dem letzten Bereich, der sie enthält, sonst dem Standard. `Build`: Wasser-Maske für die Ringe mit allen Stilen → Land-Ringe aller Stile (nur eigene Kacheln) → `CoastBuilder.WaterMask` mit allen Stilen → `Plan` je Stil über sein Rechteck mit `landHeight` (Landhöhe + Ring-Wert des Stils der Kachel), nur eigene Kacheln. Schnellleiste: alles in einem `BeginLand`/`EndLand` = ein Undo-Schritt, danach `IsoMapView.MapChangedOutside`.
+    * `CoastBuilder.Plan(…, landHeight)`, `Verify(…, waterCells, landHeight)` (Verify nimmt jetzt auch die Maske für seine eigene Wassererkennung), `CoastBuilder.WaterMask(map, area, styles)`.
+    * `RingProfile.Plan(…, waterCells)`: vorher zählte `IsWaterCell` die gebauten Uferkacheln (Randstück über dem Boden) als Wasser → der Keil wanderte bei jedem Bau eine Reihe landeinwärts (OSI-Map0 über die Schnellleiste). `CoastBuilder.Build` und `WfQuickBar.OsiCoast` geben jetzt die Küsten-Maske mit.
+    * Anzeige: `IsoMapView.RegionOverlay` (farbige Rahmen + Name, Farbe `CoastRegionSet.ColorOf`), Knopf `coastregions` (Designer + `WfQuickIcons`), `Placement.ShowCoastRegions`.
+    * Datei `map<N>.kuesten-bereiche.txt` neben den MULs, sonst `WorldForge\kuesten-bereiche-<B>x<H>.txt`. Bringt die Datei Bereiche mit, wird ihr Standard der Stil der Schnellleiste.
+    * Test: 12 Stil-Paare × 40 Inseln (linke / rechte Hälfte): zweiter Bau ohne Änderung, Prüfen ohne Befund; Einzelstil über `Build` = `ApplyAll`; Küsten-, Low- und Ring-Tests wie vorher. Wechsel auf vorgebauter Küste: Prüfen sauber, außer nach Caeri-Low → anderer Stil (einzelne alte Low-Stücke, ~2 je Insel an der Grenze).
+    * Offen: Dragon-Compiler / WorldForge-Bau kennen die Bereiche nicht (bauen mit einem Stil); Vorschau zeigt bei Caeri-Low auf Sand den bekannten Sand-auf-Sand-Fall.
 
 ## Offen / als Nächstes
 

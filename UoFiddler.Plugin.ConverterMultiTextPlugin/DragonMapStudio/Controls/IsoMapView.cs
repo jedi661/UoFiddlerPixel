@@ -1354,6 +1354,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             DrawEntranceGhost(g);
             DrawCoordLines(g);
             DrawToolOverlay(g);
+            DrawRegionOverlay(g);
             DrawAutoMarks(g);
             if (_areaPaste && _areaClip != null && _map.InBounds(_hover.X, _hover.Y))
             {

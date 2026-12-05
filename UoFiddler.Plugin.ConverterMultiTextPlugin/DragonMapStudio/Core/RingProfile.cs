@@ -226,8 +226,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
 
         /// <summary>
         /// Changes for the rings inside 'area' (only cells of 'mask' when given). One undo step.
+        /// 'waterCells' (map sized): the water as the coast builder sees it – after a build the shore cells carry edge pieces of
+        /// the water and would count as water, the rings would move one row inland with every new build.
         /// </summary>
-        public (List<StaticChange> statics, List<LandChange> land, int tiles, string report) Plan(MapData map, Rectangle area, HashSet<int> mask = null)
+        public (List<StaticChange> statics, List<LandChange> land, int tiles, string report) Plan(MapData map, Rectangle area, HashSet<int> mask = null, bool[] waterCells = null)
         {
             int W = map.Width, H = map.Height;
             area = Rectangle.Intersect(area, new Rectangle(0, 0, W, H));
@@ -252,7 +254,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 for (int x = 0; x < w; x++)
                 {
                     int mx = wide.X + x, my = wide.Y + y, i = y * w + x;
-                    water[i] = IsWaterCell(map, mx, my);
+                    water[i] = waterCells != null ? waterCells[my * W + mx] : IsWaterCell(map, mx, my);
                     bool sel = (mask == null || mask.Contains(my * W + mx)) && (textures == null || textures.Contains(map.LandId(mx, my)));
                     inside[i] = Mode == RingMode.CoastLand ? !water[i] && sel : Mode == RingMode.CoastSea ? water[i] && sel : sel && area.Contains(mx, my);
                 }

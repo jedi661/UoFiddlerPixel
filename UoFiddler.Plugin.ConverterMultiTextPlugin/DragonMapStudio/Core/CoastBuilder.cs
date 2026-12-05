@@ -621,7 +621,37 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         /// Changes that build the coast style in the area (one undo step). 'waterCells' (whole map, optional) says which cells
         /// are water (the compiler knows it from the groups); without it water = water land tiles or full water statics.
         /// </summary>
-        public static (List<StaticChange> statics, List<LandChange> land, int tiles, string report) Plan(MapData map, Rectangle area, CoastStyle s, bool[] waterCells = null, int? baseOverride = null)
+        /// <summary>
+        /// Water cells of 'area' (+ a margin) as one mask, detected with the rules of ALL given styles (mixed coasts: a cell built
+        /// by one style is water for the others too). Cells outside the margin stay false.
+        /// </summary>
+        public static bool[] WaterMask(MapData map, Rectangle area, IEnumerable<CoastStyle> styles, int margin = 40)
+        {
+            int W = map.Width, H = map.Height;
+            Rectangle wide = Rectangle.Intersect(Rectangle.Inflate(area, margin, margin), new Rectangle(0, 0, W, H));
+            var list = styles.Where(st => st != null).ToList();
+            var fulls = list.Select(st => { var f = new HashSet<ushort>(ParseRange(st.Full)); if (f.Count == 0) { f.UnionWith(new ushort[] { 0x1797, 0x1798, 0x1799, 0x179A, 0x179B, 0x179C }); } return f; }).ToList();
+            var marks = list.Select(LowMarks).ToList();
+            var raised = list.Select(RaisedSeabed).ToList();
+            Dictionary<int, List<StaticItem>> index = Index(map, wide);
+            var mask = new bool[W * H];
+            for (int y = wide.Top; y < wide.Bottom; y++)
+            {
+                for (int x = wide.Left; x < wide.Right; x++)
+                {
+                    int i = y * W + x;
+                    bool water = IsWaterLand(map.Tiles[i]);
+                    for (int k = 0; k < list.Count && !water; k++)
+                    {
+                        water = IsSeaCell(map, index, x, y, fulls[k]) || IsLowSeaCell(map, index, x, y, marks[k]) || IsRaisedSeaCell(map, index, x, y, fulls[k], raised[k]);
+                    }
+                    mask[i] = water;
+                }
+            }
+            return mask;
+        }
+
+        public static (List<StaticChange> statics, List<LandChange> land, int tiles, string report) Plan(MapData map, Rectangle area, CoastStyle s, bool[] waterCells = null, int? baseOverride = null, Func<int, int, int> landHeight = null)
         {
             if (baseOverride == null && int.TryParse(s.BaseHeight?.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int fixedBase))
             {
@@ -753,7 +783,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                                 int lx = wide.X + nx + ex, ly = wide.Y + ny + ey;
                                 if (IsLand(lx, ly))
                                 {
-                                    int lz = map.LandZ(lx, ly) - ringOffset;
+                                    int lz = landHeight != null ? landHeight(lx, ly) : map.LandZ(lx, ly) - ringOffset;
                                     heights.TryGetValue(lz, out int c);
                                     heights[lz] = c + 1;
                                 }
@@ -1381,7 +1411,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         /// Checks a built coast against the style: plans the coast again on the map as it is and compares every shore / water cell
         /// (height, texture, water statics) – a correct coast gives no difference. Also: decoration on shore cells, water statics on land.
         /// </summary>
-        public static (Dictionary<string, int> problems, Dictionary<string, List<Point>> where, int shore, int water) Verify(MapData map, Rectangle area, CoastStyle s)
+        public static (Dictionary<string, int> problems, Dictionary<string, List<Point>> where, int shore, int water) Verify(MapData map, Rectangle area, CoastStyle s, bool[] waterCells = null, Func<int, int, int> landHeight = null)
         {
             area = Rectangle.Intersect(area, new Rectangle(0, 0, map.Width, map.Height));
             var problems = new Dictionary<string, int>();
@@ -1414,12 +1444,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             {
                 for (int x = around.Left; x < around.Right; x++)
                 {
-                    waterMask[(y - around.Y) * around.Width + x - around.X] = IsWaterLand(map.Tiles[y * W + x]) || IsSeaCell(map, index, x, y, full) || IsLowSeaCell(map, index, x, y, lowMarks) || IsRaisedSeaCell(map, index, x, y, full, raised);
+                    waterMask[(y - around.Y) * around.Width + x - around.X] = waterCells != null ? waterCells[y * W + x] : IsWaterLand(map.Tiles[y * W + x]) || IsSeaCell(map, index, x, y, full) || IsLowSeaCell(map, index, x, y, lowMarks) || IsRaisedSeaCell(map, index, x, y, full, raised);
                 }
             }
             bool Water(int x, int y) => !around.Contains(x, y) || waterMask[(y - around.Y) * around.Width + x - around.X];
             // plan one cell wider: a corner piece can move in from a shore cell just outside the area (x+1, y+1)
-            var (statics, land, _, _) = Plan(map, Rectangle.Inflate(area, 1, 1), s);
+            var (statics, land, _, _) = Plan(map, Rectangle.Inflate(area, 1, 1), s, waterCells, null, landHeight);
             var wantLand = land.ToDictionary(l => l.Index);
             var removed = new Dictionary<int, List<StaticItem>>();
             var added = new Dictionary<int, List<StaticItem>>();
@@ -1532,7 +1562,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             if (ring != null)
             {
                 ring.Mode = RingMode.CoastLand;
-                var r = ring.Plan(map, area, mask);
+                var r = ring.Plan(map, area, mask, waterCells ?? WaterMask(map, area, new[] { s }, ring.Values().Count * Math.Max(1, ring.RowsPerRing) + 4));
                 map.Apply(r.statics, r.land);
                 ringReport = r.report + " · ";
             }

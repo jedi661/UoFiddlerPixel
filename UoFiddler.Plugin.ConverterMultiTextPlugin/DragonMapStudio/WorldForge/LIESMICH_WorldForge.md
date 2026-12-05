@@ -71,6 +71,19 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 83“: Küsten-Stile mischen, Vorschau je Stil
+
+* **Küsten-Bereiche** (Schnellleiste, neuer Knopf neben „Küsten-Stil“): einen Bereich in der Karte markieren (Strand, Insel …), einen Stil wählen,
+  „Markierten Bereich hinzufügen“. „Küste bauen“ baut jeden Bereich mit seinem Stil, den Rest mit dem Standard-Stil – ein Rückgängig-Schritt.
+  Die Bereiche stehen als farbige Rahmen mit Stil-Namen in der Karte und werden je Karte gespeichert (`map<N>.kuesten-bereiche.txt`).
+* **Vorschau und Erklärung je Stil** (im Bereichs-Fenster und im Küsten-Stil-Dialog): eine Test-Insel (links Wiese, rechts Sandstrand, Bucht, Landzunge)
+  mit dem Stil gebaut, in der echten Ansicht (Mausrad = Zoom, mittlere Maustaste = verschieben), dazu ein Schnitt durch die Insel und ein Text:
+  was der Stil macht (High / Low, Höhen, ganzes Meer oder Reihen, Übergangs-Ringe, Land-Ringe …) und wofür er gut ist.
+* „Küste prüfen“ prüft jede Kachel nach dem Stil ihres Bereichs.
+* Behoben: Ein Stil mit Land-Ringen (OSI-Map0) senkte bei jedem neuen „Küste bauen“ eine weitere Reihe Land ab – die Ringe zählten die schon gebauten
+  Uferkacheln als Wasser. Jetzt sehen sie das Wasser wie der Küsten-Baukasten; ein zweiter Bau ändert nichts.
+* Mehr dazu: `DragonData\Kuesten\LIESMICH.md`, Abschnitt „Stile mischen“.
+
 ## Neu in „WorldForge 80“: Burgen und Multis auf der Welt, Häuser aus Vorlagen
 
 * **Multi / Burg einsetzen:** Rechtsklick in die Vorschau ▸ „Hier hinzufügen ▸ Multi / Burg …“ oder „Meine Sets“ (Filter „Multis / Burgen“).

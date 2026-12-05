@@ -103,6 +103,34 @@ Die Caeri-Nummern laufen genau umgekehrt zu den klassischen (13041 + k ↔ 17ac 
   * `Dragon (alt)` = die alte Küste (Küsten-Profil, Dragon-Wasser-Statics, Küste glätten).
   * Mit einem Stil sind diese alten Schritte aus.
 * **WorldForge:** Wasser ▸ Küsten-Art „Küsten-Baukasten“ (ab Werk; alte Projekte werden beim Laden umgestellt) und ▸ **Küsten-Stil**.
-* **Schnellleiste:** Küsten-Stil (für „Küste bauen“).
+* **Schnellleiste:** Küsten-Stil (für „Küste bauen“). Der Dialog zeigt rechts eine **Test-Insel** mit dem Stil (echte Ansicht, Mausrad = Zoom),
+  einen **Schnitt** durch die Insel (Land, Meeresboden, Wasserhöhe) und **in Worten, was der Stil macht** und wofür er gut ist.
+  Eine geänderte Einstellung ist sofort auf der Test-Insel zu sehen (gespeichert erst mit „Speichern“).
+
+## Stile mischen (Küsten-Bereiche)
+
+Ein Strand mit Low-Küste, eine Insel wie die OSI-Karte, der Rest Caeri-High – das geht mit **Küsten-Bereichen**:
+
+1. In der CGI-Ansicht einen Bereich markieren (Bereich aufziehen, Lasso oder Zauberstab – genommen wird das umgebende Rechteck).
+2. Schnellleiste ▸ **Küsten-Bereiche** (Insel mit zwei farbigen Rahmen) ▸ Stil wählen ▸ „Markierten Bereich hinzufügen“.
+   Oder im Küsten-Stil-Dialog „Für markierten Bereich“.
+3. „Küste bauen“ – jeder Bereich bekommt seinen Stil, alles andere den **Standard-Stil**. Strg+Z nimmt alles in einem Schritt zurück.
+
+* Die Bereiche stehen als **farbige Rahmen mit Stil-Namen** in der Karte (jeder Stil hat seine feste Farbe, auch in der Liste und in der Vorschau).
+  Abschalten: Haken „Bereiche in der Karte zeigen“.
+* Rechts im Fenster: Test-Insel, Schnitt und Erklärung des gewählten Stils – so sieht man den Unterschied vor dem Bau.
+* Überlappen sich Bereiche, gewinnt der **untere** in der Liste (▲ / ▼). „= Markierung“ setzt einen Bereich auf die aktuelle Markierung.
+* „Küste prüfen“ prüft jede Kachel nach dem Stil ihres Bereichs.
+* Gespeichert je Karte neben den MUL-Dateien: `map<N>.kuesten-bereiche.txt` (Karte im Speicher: `WorldForge\kuesten-bereiche-<B>x<H>.txt`):
+  ```
+  Standard = Caeri-High
+  Bereich = 120 340 60 40 OSI-Map0      // x y Breite Höhe Stil
+  ```
+* So passen die Stile an den Grenzen zusammen: Das Wasser wird einmal mit den Regeln **aller** beteiligten Stile erkannt, die Grundhöhe eines
+  Gewässers wird mit dem Ring-Wert des Stils jeder Uferkachel gemessen, erst laufen die Land-Ringe aller Stile, dann die Küsten.
+  Jeder Stil ändert nur die Kacheln seines Bereichs. Ein zweiter Bau ändert nichts (getestet: alle 12 Paare der 4 Stile, je 40 Inseln, Prüfen ohne Befund).
+* Stil wechseln auf einer **schon gebauten** Küste geht, Prüfen ist danach sauber. Aber: Land-Ringe senken nur (ein Wechsel weg von OSI-Map0 hebt den Keil
+  nicht wieder an), und ein Meeresboden außerhalb der Reihen bleibt Meeresboden. Ganz genau wie neu gebaut wird es auf der Rohkarte.
+* Die Bereiche gelten für die Schnellleiste. Dragon-Bau / WorldForge bauen weiter mit einem Stil (Einstellung „Küsten-Stil“).
 
 Hinweis zur Low-Küste: Wird eine schon gebaute Low-Küste noch einmal gebaut oder geprüft (Schnellleiste), erkennt der Baukasten die Wasserfelder ohne 44er an ihrem Randstück und der Meeresboden-Textur. Ist der Strand aus derselben Textur wie der Meeresboden (Sand auf Sand), können dabei einzelne Felder kippen. Beim Bau über Dragon / WorldForge tritt das nicht auf.
