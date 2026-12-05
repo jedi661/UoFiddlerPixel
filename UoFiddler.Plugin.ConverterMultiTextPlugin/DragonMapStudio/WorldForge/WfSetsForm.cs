@@ -70,7 +70,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             ShowInTaskbar = false;
 
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 34, Padding = new Padding(6, 6, 6, 0) };
-            _filter.Items.AddRange(new object[] { "Alle", "Farb-Stempel", "Vorlagen", "Streu-Sets" });
+            _filter.Items.AddRange(new object[] { "Alle", "Farb-Stempel", "Vorlagen", "Streu-Sets", "Multis / Burgen" });
             _filter.SelectedIndex = 0;
             var reload = new Button { Text = "Neu einlesen", Width = 100 };
             top.Controls.AddRange(new Control[] { new Label { Text = "Zeigen:", AutoSize = true, Margin = new Padding(0, 6, 4, 0) }, _filter, reload });
@@ -152,14 +152,24 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 // sets not available
             }
+            foreach (string n in WfMultis.TemplateNames())
+            {
+                _all.Add(new Entry { Kind = "Multi", Name = n, File = WfMultis.TemplatePrefix + n });
+            }
+
+            foreach (string f in WfMultis.FolderFiles())
+            {
+                _all.Add(new Entry { Kind = "Multi", Name = Path.GetFileNameWithoutExtension(f), File = f });
+            }
+
             ShowList();
-            Say($"{_all.Count(e => e.Kind == "Farb-Stempel")} Farb-Stempel ({stamps ?? "Ordner unbekannt"}), {_all.Count(e => e.Kind == "Vorlage")} Vorlagen, " +
+            Say($"{_all.Count(e => e.Kind == "Multi")} Multis / Burgen, {_all.Count(e => e.Kind == "Farb-Stempel")} Farb-Stempel ({stamps ?? "Ordner unbekannt"}), {_all.Count(e => e.Kind == "Vorlage")} Vorlagen, " +
                 $"{_all.Count(e => e.Kind == "Streu-Set")} Streu-Sets. Markieren, dann 'Platzieren' und in die Vorschau klicken.");
         }
 
         private void ShowList()
         {
-            string want = _filter.SelectedIndex switch { 1 => "Farb-Stempel", 2 => "Vorlage", 3 => "Streu-Set", _ => null };
+            string want = _filter.SelectedIndex switch { 1 => "Farb-Stempel", 2 => "Vorlage", 3 => "Streu-Set", 4 => "Multi", _ => null };
             _list.BeginUpdate();
             _list.Items.Clear();
             foreach (Entry e in _all.Where(e => want == null || e.Kind == want))
@@ -173,6 +183,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
         private WfFeature Make(Entry e, Point at)
         {
+            if (e.Kind == "Multi")
+            {
+                var parts = WfMultis.Load(e.File, out _);
+                int mw = parts.Count > 0 ? parts.Max(q => q.Dx) + 1 : 8, mh = parts.Count > 0 ? parts.Max(q => q.Dy) + 1 : 8;
+                return new WfFeature
+                {
+                    Name = "Multi " + e.Name, Kind = WfFeatureKind.Multi, MultiSource = e.File, X = at.X, Y = at.Y,
+                    RadiusX = Math.Max(2, mw / 2 + 1), RadiusY = Math.Max(2, mh / 2 + 1)
+                };
+            }
+
             if (e.Kind == "Streu-Set")
             {
                 int r = (int)_radius.Value;

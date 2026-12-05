@@ -209,6 +209,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 WfFeatureKind.DungeonArea => Color.MediumPurple,
                 WfFeatureKind.Region => Color.Cyan,
                 WfFeatureKind.Template => Color.LightGreen,
+                WfFeatureKind.Multi => Color.Orange,
                 WfFeatureKind.Volcano => Color.OrangeRed,
                 _ => Color.Yellow
             };
@@ -229,7 +230,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     g.DrawLine(pen, ctr, e);
                     DrawHandle(g, e, c);
                 }
-                else if (f.Kind == WfFeatureKind.DungeonArea || f.Kind == WfFeatureKind.Region || f.Kind == WfFeatureKind.Template)
+                else if (f.Kind == WfFeatureKind.DungeonArea || f.Kind == WfFeatureKind.Region || f.Kind == WfFeatureKind.Template || f.Kind == WfFeatureKind.Multi)
                 {
                     PointF p0 = ToScreen(f.X - f.RadiusX, f.Y - f.RadiusY);
                     g.DrawRectangle(pen, p0.X, p0.Y, f.RadiusX * 2 * _zoom, f.RadiusY * 2 * _zoom);
@@ -331,7 +332,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 }
                 double dx = m.X - f.X, dy = m.Y - f.Y;
                 double rx = f.Kind == WfFeatureKind.Town ? Math.Clamp(f.RadiusX, 12, 250) : f.RadiusX, ry = f.Kind == WfFeatureKind.Town ? rx : f.RadiusY;
-                bool inside = f.Kind == WfFeatureKind.DungeonArea || f.Kind == WfFeatureKind.Town || f.Kind == WfFeatureKind.Region || f.Kind == WfFeatureKind.Template
+                bool inside = f.Kind == WfFeatureKind.DungeonArea || f.Kind == WfFeatureKind.Town || f.Kind == WfFeatureKind.Region || f.Kind == WfFeatureKind.Template || f.Kind == WfFeatureKind.Multi
                     ? Math.Abs(dx) <= rx && Math.Abs(dy) <= ry
                     : dx * dx / Math.Max(1, rx * rx) + dy * dy / Math.Max(1, ry * ry) <= 1;
                 if (inside && rx * ry < bestArea)

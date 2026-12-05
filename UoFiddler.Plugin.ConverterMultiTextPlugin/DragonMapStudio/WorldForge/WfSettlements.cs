@@ -73,6 +73,28 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             return list;
         }
 
+        /// <summary>Houses of the chosen source (multi.mul, learned templates, folder or all)</summary>
+        private static List<WfHouse> AllHouses(WfSettlementSettings s)
+        {
+            if (OverrideHouses != null)
+            {
+                return OverrideHouses;
+            }
+
+            var list = new List<WfHouse>();
+            if (s.HouseSource == WfHouseSource.MultiMul || s.HouseSource == WfHouseSource.Alle)
+            {
+                list.AddRange(Houses(s.HouseMultis));
+            }
+
+            if (s.HouseSource != WfHouseSource.MultiMul)
+            {
+                list.AddRange(WfMultis.Houses(s.HouseSource));
+            }
+
+            return list;
+        }
+
         private static ushort FirstPiece(BridgeKit.Role role)
         {
             try
@@ -94,7 +116,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 return;
             }
             bool full = w.Scale >= 0.999;
-            List<WfHouse> houses = full && s.Towns ? Houses(s.HouseMultis) : new List<WfHouse>();
+            List<WfHouse> houses = full && s.Towns ? AllHouses(s) : new List<WfHouse>();
             ushort lamp = full && s.Lamps ? FirstPiece(BridgeKit.Role.Lamp) : (ushort)0;
             ushort deck = full ? FirstPiece(BridgeKit.Role.Deck) : (ushort)0;
 
@@ -112,7 +134,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 roads = BuildRoads(p, w, townId, deck, cancel, out bridges);
             }
-            string note = full && s.Towns && houses.Count == 0 ? " – keine Häuser gefunden (multi.mul nicht geladen oder Liste leer)" : string.Empty;
+            string note = full && s.Towns && houses.Count == 0 ? " – keine Häuser gefunden (multi.mul nicht geladen, keine Vorlagen / Dateien oder Liste leer)" : string.Empty;
             w.AddLog($"Orte & Wege: {w.Towns.Count} Städte, {houseCount} Häuser, {roads} Wege, {bridges} Brücken{note}");
             foreach (WfTown t in w.Towns)
             {

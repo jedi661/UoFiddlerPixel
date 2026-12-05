@@ -14,6 +14,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using Ultima;
+using UoFiddler.Controls.Classes;
 using UoFiddler.Plugin.MultiEditor.Classes;
 
 namespace UoFiddler.Plugin.MultiEditor.Forms
@@ -34,7 +35,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
         private readonly PictureBox _plan = new PictureBox { SizeMode = PictureBoxSizeMode.Zoom, Dock = DockStyle.Fill, BackColor = Color.FromArgb(40, 44, 52) };
         private readonly TrackBar _cut = new TrackBar { Dock = DockStyle.Fill, TickStyle = TickStyle.None, Minimum = 0, Maximum = 100, Value = 100 };
         private readonly Label _cutLabel = new Label { AutoSize = false, Width = 120, TextAlign = ContentAlignment.MiddleLeft, Dock = DockStyle.Left };
-        private readonly CheckBox _tint = new CheckBox { Text = "Teile einfärben", AutoSize = true, Dock = DockStyle.Right };
+        private readonly CheckBox _tint = new CheckBox { AutoSize = true, Dock = DockStyle.Right };
         private readonly TextBox _info = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = SystemColors.Info };
         private readonly TabControl _views = new TabControl { Dock = DockStyle.Fill };
 
@@ -55,24 +56,38 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             [CastlePart.Stair] = Color.FromArgb(245, 150, 30),
             [CastlePart.Gable] = Color.FromArgb(120, 40, 40),
             [CastlePart.Entrance] = Color.FromArgb(250, 210, 60),
-            [CastlePart.Gate] = Color.Black
+            [CastlePart.Gate] = Color.Black,
+            [CastlePart.Water] = Color.FromArgb(40, 110, 200),
+            [CastlePart.Bridge] = Color.FromArgb(140, 95, 50),
+            [CastlePart.Door] = Color.FromArgb(200, 120, 220),
+            [CastlePart.Furniture] = Color.FromArgb(120, 200, 120)
         };
 
-        private static readonly Dictionary<CastlePart, string> _names = new Dictionary<CastlePart, string>
+        private static readonly Dictionary<CastlePart, (string de, string en)> _names = new Dictionary<CastlePart, (string, string)>
         {
-            [CastlePart.Foundation] = "Fundament",
-            [CastlePart.Courtyard] = "Hof",
-            [CastlePart.Wall] = "Mauer",
-            [CastlePart.Window] = "Fenster",
-            [CastlePart.Floor] = "Boden",
-            [CastlePart.Walk] = "Wehrgang",
-            [CastlePart.Roof] = "Dach",
-            [CastlePart.Battlement] = "Zinnen",
-            [CastlePart.Stair] = "Treppe",
-            [CastlePart.Gable] = "Giebel",
-            [CastlePart.Entrance] = "Stufen",
-            [CastlePart.Gate] = "Tor"
+            [CastlePart.Foundation] = ("Fundament", "Foundation"),
+            [CastlePart.Courtyard] = ("Hof", "Courtyard"),
+            [CastlePart.Wall] = ("Mauer", "Wall"),
+            [CastlePart.Window] = ("Fenster", "Window"),
+            [CastlePart.Floor] = ("Boden", "Floor"),
+            [CastlePart.Walk] = ("Wehrgang", "Wall walk"),
+            [CastlePart.Roof] = ("Dach", "Roof"),
+            [CastlePart.Battlement] = ("Zinnen", "Battlements"),
+            [CastlePart.Stair] = ("Treppe", "Stairs"),
+            [CastlePart.Gable] = ("Giebel", "Gable"),
+            [CastlePart.Entrance] = ("Stufen", "Steps"),
+            [CastlePart.Gate] = ("Tor", "Gate"),
+            [CastlePart.Water] = ("Wasser", "Water"),
+            [CastlePart.Bridge] = ("Brücke", "Bridge"),
+            [CastlePart.Door] = ("Tür", "Door"),
+            [CastlePart.Furniture] = ("Einrichtung", "Furniture")
         };
+
+        private static string PartName(CastlePart p) => L.T(_names[p].de, _names[p].en);
+
+        private const string Memory = "CastleBuilder";
+        private readonly CheckBox _walkCheck = new CheckBox { AutoSize = true, Checked = true, Dock = DockStyle.Right };
+        private List<WalkIssue> _issues = new List<WalkIssue>();
 
         public CastleBuilderForm(Func<List<ImportTile>> getCurrentTiles, Action<List<ImportTile>, string> createNew, Action<List<ImportTile>> insert)
         {
@@ -129,6 +144,9 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             cutRow.Controls.Add(_cut);
             cutRow.Controls.Add(_cutLabel);
             cutRow.Controls.Add(_tint);
+            cutRow.Controls.Add(_walkCheck);
+            _tint.Text = L.T("Teile einfärben", "Tint parts");
+            _walkCheck.Text = L.T("Begehbarkeit prüfen", "Check walkability");
 
             var tIso = new TabPage(L.T("Ansicht", "View"));
             tIso.Controls.Add(_iso);
@@ -151,7 +169,7 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             build.Font = new Font(build.Font, FontStyle.Bold);
             bar.Controls.Add(build);
             bar.Controls.Add(Btn(L.T("Zufall (F6)", "Random (F6)"), (_, _) => DoRandom(), 100));
-            bar.Controls.Add(Btn(L.T("Standardwerte", "Defaults"), (_, _) => { _options = new CastleOptions(); _optionGrid.SelectedObject = _options; DoBuild(); }, 100));
+            bar.Controls.Add(Btn(L.T("Standardwerte", "Defaults"), (_, _) => { _options = new CastleOptions(); _optionGrid.SelectedObject = LocalizedView.For(_options); DoBuild(); }, 100));
             bar.Controls.Add(new Label { Width = 20 });
             bar.Controls.Add(Btn(L.T("Als neues Multi", "As new multi"), (_, _) => DoCreate(), 120));
             bar.Controls.Add(Btn(L.T("Ins Multi einfügen", "Insert into multi"), (_, _) => DoInsert(), 130));
@@ -170,9 +188,32 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
                 "Learn parts from a multi: wall, windows, floors, battlements, stairs, gable roof. Missing parts stay as in the chosen style."));
             tip.SetToolTip(_cut, L.T("Schnitt: zeigt nur Teile bis zu dieser Höhe – so sieht man in die Stockwerke.", "Cut: shows only parts up to this height – look into the storeys."));
             tip.SetToolTip(_tint, L.T("Färbt die Teile nach ihrer Aufgabe (Mauer, Zinnen, Treppe …).", "Tints the parts by their role."));
+            tip.SetToolTip(_walkCheck, L.T("Prüft nach jedem Erzeugen: Stufen zu hoch, fehlender Boden, Decke zu niedrig und was vom Tor aus nicht erreichbar ist. Die Stellen sind im Grundriss rot markiert.",
+                "Checks after every build: steps too high, missing floor, ceiling too low and what cannot be reached from the gate. The spots are marked red in the plan."));
 
-            Load += (_, _) => split.SplitterDistance = 360;
-            _optionGrid.SelectedObject = _options;
+            WindowMemory.Attach(this, Memory);
+            _options = WindowMemory.GetJson<CastleOptions>(Memory, "Options") ?? new CastleOptions();
+            _tint.Checked = WindowMemory.GetBool(Memory, "Tint", false);
+            _walkCheck.Checked = WindowMemory.GetBool(Memory, "WalkCheck", true);
+            Load += (_, _) =>
+            {
+                split.SplitterDistance = Math.Clamp(WindowMemory.GetInt(Memory, "Split", 360), 200, Math.Max(220, split.Width - 300));
+                leftTabs.SelectedIndex = Math.Clamp(WindowMemory.GetInt(Memory, "LeftTab", 0), 0, leftTabs.TabCount - 1);
+                _views.SelectedIndex = Math.Clamp(WindowMemory.GetInt(Memory, "ViewTab", 0), 0, _views.TabCount - 1);
+            };
+            FormClosing += (_, _) =>
+            {
+                WindowMemory.SetJson(Memory, "Options", _options);
+                WindowMemory.Set(Memory, "Style", Style?.Name ?? string.Empty);
+                WindowMemory.Set(Memory, "TowerStyle", (TowerStyle)?.Name ?? string.Empty);
+                WindowMemory.Set(Memory, "KeepStyle", (KeepStyle)?.Name ?? string.Empty);
+                WindowMemory.Set(Memory, "Tint", _tint.Checked);
+                WindowMemory.Set(Memory, "WalkCheck", _walkCheck.Checked);
+                WindowMemory.Set(Memory, "Split", split.SplitterDistance);
+                WindowMemory.Set(Memory, "LeftTab", leftTabs.SelectedIndex);
+                WindowMemory.Set(Memory, "ViewTab", _views.SelectedIndex);
+            };
+            _optionGrid.SelectedObject = LocalizedView.For(_options);
             _optionGrid.PropertyValueChanged += (_, _) => DoBuild();
             _styleGrid.PropertyValueChanged += (_, _) =>
             {
@@ -181,11 +222,12 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             };
             _styleCombo.SelectedIndexChanged += (_, _) =>
             {
-                _styleGrid.SelectedObject = Style;
+                _styleGrid.SelectedObject = LocalizedView.For(Style);
                 DoBuild();
             };
             _towerStyleCombo.SelectedIndexChanged += (_, _) => DoBuild();
             _keepStyleCombo.SelectedIndexChanged += (_, _) => DoBuild();
+            _walkCheck.CheckedChanged += (_, _) => DoBuild();
             _cut.Scroll += (_, _) => ShowResult();
             _tint.CheckedChanged += (_, _) => ShowResult();
             _views.SelectedIndexChanged += (_, _) => ShowResult();
@@ -205,7 +247,18 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             };
             FormClosed += (_, _) => CastleStyleLibrary.Instance.Save();
 
-            FillStyles(null);
+            // last styles used
+            CastleStyle Named(string n) => CastleStyleLibrary.Instance.Styles.FirstOrDefault(st => st.Name == n);
+            FillStyles(Named(WindowMemory.Get(Memory, "Style", string.Empty)));
+            if (Named(WindowMemory.Get(Memory, "TowerStyle", string.Empty)) is CastleStyle ts)
+            {
+                _towerStyleCombo.SelectedItem = ts;
+            }
+
+            if (Named(WindowMemory.Get(Memory, "KeepStyle", string.Empty)) is CastleStyle ks)
+            {
+                _keepStyleCombo.SelectedItem = ks;
+            }
         }
 
         private CastleStyle Style => _styleCombo.SelectedItem as CastleStyle ?? CastleStyleLibrary.Instance.Styles.FirstOrDefault();
@@ -269,9 +322,10 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
                 _cut.Maximum = Math.Max(1, _result.TopZ + 20);
                 _cut.Value = _cut.Maximum;
                 _optionGrid.Refresh();
+                var counts = _result.Parts.Values.GroupBy(p => p).OrderBy(g => g.Key).Select(g => $"{PartName(g.Key)} {g.Count()}");
+                string walk = RunWalkCheck();
                 ShowResult();
-                var counts = _result.Parts.Values.GroupBy(p => p).OrderBy(g => g.Key).Select(g => $"{_names[g.Key]} {g.Count()}");
-                Say(string.Join(Environment.NewLine, _result.Notes) + Environment.NewLine + string.Join(" · ", counts));
+                Say(string.Join(Environment.NewLine, _result.Notes) + Environment.NewLine + string.Join(" · ", counts) + walk);
             }
             catch (Exception ex)
             {
@@ -280,6 +334,39 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             finally
             {
                 Cursor = Cursors.Default;
+            }
+        }
+
+        /// <summary>
+        /// Walkability check of the result: from the gate (start points of the builder) through the castle
+        /// </summary>
+        private string RunWalkCheck()
+        {
+            _issues = new List<WalkIssue>();
+            if (!_walkCheck.Checked || _result == null || _result.Tiles.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                var checker = new WalkabilityChecker();
+                checker.Run(_result.Tiles, _result.Entrances);
+                _issues = checker.Issues;
+                if (_issues.Count == 0)
+                {
+                    return Environment.NewLine + L.T($"Begehbarkeit: in Ordnung ({checker.WalkableSurfaces} begehbare Flächen, {checker.ReachableSurfaces} vom Tor erreichbar).",
+                        $"Walkability: fine ({checker.WalkableSurfaces} walkable surfaces, {checker.ReachableSurfaces} reachable from the gate).");
+                }
+
+                string kinds = string.Join(", ", _issues.GroupBy(i => i.KindName).Select(g => $"{g.Key} {g.Count()}"));
+                string first = string.Join("; ", _issues.Take(6).Select(i => $"{i.X},{i.Y} z {i.Z}"));
+                return Environment.NewLine + L.T($"Begehbarkeit: {_issues.Count} Hinweise ({kinds}) – rot im Grundriss. Z.B. {first}",
+                    $"Walkability: {_issues.Count} hints ({kinds}) – red in the plan. E.g. {first}");
+            }
+            catch (Exception ex)
+            {
+                return Environment.NewLine + L.T("Begehbarkeit nicht prüfbar: ", "Walkability not checked: ") + ex.Message;
             }
         }
 
@@ -304,13 +391,21 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
                 KeepStoreys = _rnd.Next(2, 6),
                 KeepRoof = _rnd.Next(2) == 0 ? CastleRoof.Flach : CastleRoof.Giebel,
                 KeepPlace = _rnd.Next(3) == 0 ? KeepPlace.Mitte : KeepPlace.Norden,
-                WindowEvery = _rnd.Next(3, 6)
+                WindowEvery = _rnd.Next(3, 6),
+                Shape = (CastleShape)_rnd.Next(4),
+                TowerShape = _rnd.Next(3) == 0 ? TowerShape.Rund : TowerShape.Eckig,
+                InnerWall = _rnd.Next(3) == 0,
+                Moat = _rnd.Next(3) == 0,
+                Doors = _options.Doors,
+                Furnish = _options.Furnish,
+                FurnishPerFloor = _options.FurnishPerFloor,
+                Seed = _rnd.Next(1, 100000)
             };
             o.TowerStoreys = o.WallStoreys + _rnd.Next(1, 3);
             o.GateStoreys = o.WallStoreys + 1;
             o.Normalize();
             _options = o;
-            _optionGrid.SelectedObject = _options;
+            _optionGrid.SelectedObject = LocalizedView.For(_options);
             DoBuild();
         }
 
@@ -402,12 +497,23 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
                     }
                 }
 
+                // walkability hints (only those up to the cut)
+                using (var red = new Pen(Color.Red, Math.Max(1.5f, cs / 5f)))
+                {
+                    foreach (WalkIssue i in _issues.Where(i => i.Z <= _cut.Value))
+                    {
+                        float x0 = 1 + (i.X * cs) + 1, y0 = 1 + (i.Y * cs) + 1, x1 = 1 + ((i.X + 1) * cs) - 2, y1 = 1 + ((i.Y + 1) * cs) - 2;
+                        g.DrawLine(red, x0, y0, x1, y1);
+                        g.DrawLine(red, x0, y1, x1, y0);
+                    }
+                }
+
                 // legend
                 using var font = new Font("Segoe UI", 8f);
                 int lx = 4, ly = (h * cs) + 6;
                 foreach (var kv in _colors)
                 {
-                    string name = _names[kv.Key];
+                    string name = PartName(kv.Key);
                     int tw = (int)g.MeasureString(name, font).Width + 22;
                     if (lx + tw > bmp.Width)
                     {
@@ -592,20 +698,20 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
                 table.Controls.Add(c);
             }
 
-            Row("Stil A:", a);
-            Row("Stil B:", b);
+            Row(L.T("Stil A:", "Style A:"), a);
+            Row(L.T("Stil B:", "Style B:"), b);
             var groups = new Dictionary<string, ComboBox>();
             int k = 0;
             foreach (string grp in CastleStyle.PartGroups)
             {
                 var c = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
-                c.Items.AddRange(new object[] { "aus A", "aus B", "Zufall" });
+                c.Items.AddRange(new object[] { L.T("aus A", "from A"), L.T("aus B", "from B"), L.T("Zufall", "random") });
                 c.SelectedIndex = k++ % 2;
                 groups[grp] = c;
-                Row(grp.Substring(grp.IndexOf(' ') + 1) + ":", c);
+                Row(CastleStyle.PartGroupLabel(grp) + ":", c);
             }
 
-            Row("Name:", name);
+            Row(L.T("Name:", "Name:"), name);
             void Suggest() => name.Text = $"Mix: {a.SelectedItem} + {b.SelectedItem}";
             a.SelectedIndexChanged += (_, _) => Suggest();
             b.SelectedIndexChanged += (_, _) => Suggest();

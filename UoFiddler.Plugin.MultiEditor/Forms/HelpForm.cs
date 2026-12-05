@@ -621,6 +621,16 @@ Schieferdächer 0x217B/0x2179 (First 0x0595) und 0x217E/0x217C (First 0x05A1) mi
 Neue Bauteile im Stil: Boden- und Hof-Varianten (z.B. 0x050F-0x0514), zweiteilige Fenster, Zinnen eingerückt, Eckpfosten,
 Giebel in beide Richtungen mit Überstand, Strebepfeiler. Das Lernen erkennt all das auch selbst.
 
+Ausbau (Reiter „Burg“):
+• Grundform: Rechteck, Achteck (abgeschrägte Ecken), L-Form, T-Form. Ecktürme stehen auf den Ecken des Umrisses, Mauertürme auf den Seiten.
+• Turmform eckig oder rund (rund ab Größe 9, damit die Treppe innen passt).
+• Innenmauer: teilt den Hof in Vorburg (Süden) und Kernburg (Norden) mit eigenem Tor und Wehrgang; der Burgfried steht in der Kernburg.
+• Burggraben: Wasser rund um alles Gebaute (Breite, Abstand), Zugbrücke aus Planken vor dem Tor. Wasser und Planken sucht er in der TileData, wenn im Stil 0 steht.
+• Türen: die Bauteile „Tür in Nord-/Süd-Mauer“ und „Tür in West-/Ost-Mauer“ des Stils kommen als Deko (Addon) in die Eingänge.
+• Einrichtung: eine Kategorie der Bauteil-Bibliothek (z.B. Möbel) – die Teile werden in die Stockwerke des Burgfrieds gestellt, weg von Treppen und Tür.
+• Begehbarkeit prüfen: nach jedem Erzeugen; Stufen zu hoch, fehlender Boden, Decke zu niedrig und was vom Tor aus nicht erreichbar ist – rot im Grundriss.
+• Das Fenster merkt sich Größe, Lage, Einstellungen und die gewählten Stile.
+
 Kombinieren: „Türme / Tor“ und „Burgfried“ können einen anderen Stil haben als die Wehrmauer – z.B. Mauer wie 0x54, Burgfried wie 0xAE.
 Die Höhen richten sich nach dem Baustil, damit Wehrgang und Durchgänge passen.
 „Mischen…“ macht aus zwei Stilen einen neuen: je Gruppe (Grund, Mauern/Böden, Zinnen, Treppen, Dach, Eingang, Besonderheiten) aus A, aus B oder per Zufall.
@@ -656,6 +666,9 @@ What is not found stays as in the chosen style. The styles are stored in plugins
 
 Second style ""Festung (Multi 0xAE)"": mixed cobble floor, wall 0x0081, window pairs, buttresses, battlement ring one cell inside the roof
 with corner posts, slate gable roofs in both directions, stairs 0x071F on blocks 0x071E, storey height 20.
+Fit-out (tab ""Castle""): outline rectangle / octagon / L / T, square or round towers, inner wall (outer and inner bailey), moat with drawbridge,
+doors (decoration) and furniture from the building parts library in the keep, walkability check after every build (red in the plan).
+The window remembers size, position, settings and the chosen styles.
 Combine: towers / gate and keep can use other styles than the curtain wall. ""Mix…"" makes a new style from two (per group A, B or chance).
 
 Use it: ""As new multi"", ""Insert into multi"" (at the selected tile, one undo step) or ""Save as TXT…""
@@ -682,6 +695,13 @@ Bauen:
 • Zufalls-Böden neu mischen, Zufallszahl: jede Variante anders.
 • Bauteile von: Grundriss dieser Vorlage, aber Mauern, Fenster, Böden und Dächer einer anderen Vorlage (nach ihrer Rolle) –
   so lassen sich zwei Vorlagen kombinieren.
+• Reiter „Abschnitte“: Grundriss der Vorlage mit allen gefundenen Abschnitten (blau = entlang X, grün = entlang Y, rot = gesperrt).
+  In der Tabelle bekommt jeder Abschnitt eine eigene Anzahl (z.B. nur den Ostflügel verlängern) oder wird gesperrt (bleibt wie in der Vorlage).
+  Die übrigen folgen Breite / Tiefe.
+• Anbauen: eine zweite Vorlage an eine Seite setzen (Osten, Süden, Westen, Norden), am Anfang, in der Mitte oder am Ende der Seite,
+  mit Abstand (−1 = gemeinsame Mauerlinie). Wo beide ein Teil an derselben Stelle haben, bleibt das der ersten.
+• Begehbarkeit prüfen: Stufen zu hoch, fehlender Boden, Decke zu niedrig im Ergebnis.
+• Reiter „Multi.mul“: alle Multis mit Vorschaubild – Klick = sofort als Vorlage, Doppelklick = dauerhaft speichern.
 • „Als Burg-Stil lernen“ legt aus der Vorlage einen Stil für den Burg-Baukasten an.
 • Übernehmen: als neues Multi, ins Multi einfügen oder als TXT.",
 @"BUILD FROM TEMPLATE
@@ -694,7 +714,9 @@ learning also extends the role knowledge.
 
 Found in the template: sections that repeat along X and Y (at least 75 % equal to the next one) and floors mixed by chance.
 Width / depth grow by repeating these sections – copies only carry what repeats, unique parts stay once, alternating parts keep alternating.
-Turn by 90°, mix floors anew, take the parts of another template (by role) to combine two templates, learn a castle style from it."),
+Turn by 90°, mix floors anew, take the parts of another template (by role) to combine two templates, learn a castle style from it.
+Tab ""Sections"": every section with its own count or locked; attach a second template on a side (start / middle / end, gap);
+walkability check; tab ""Multi.mul"" with thumbnails (click = use, double click = keep)."),
         };
 
         private HelpForm()

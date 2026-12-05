@@ -30,7 +30,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
 
         public override string ToString()
         {
-            return $"{Name}  ({Tiles.Count} Teile)";
+            return $"{Name}  ({Tiles.Count} {L.T("Teile", "parts")})";
         }
     }
 
@@ -90,6 +90,31 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         public int Rotation { get; set; }
 
         public int Seed { get; set; } = 1;
+
+        /// <summary>Own number of repeats per section (key RepeatZone.Key) – these sections do not follow width / depth</summary>
+        public Dictionary<string, int> CountsX { get; set; } = new Dictionary<string, int>();
+
+        public Dictionary<string, int> CountsY { get; set; } = new Dictionary<string, int>();
+
+        /// <summary>Sections that must never be stretched or shrunk</summary>
+        public HashSet<string> LockedX { get; set; } = new HashSet<string>();
+
+        public HashSet<string> LockedY { get; set; } = new HashSet<string>();
+    }
+
+    public enum AttachSide
+    {
+        East,
+        South,
+        West,
+        North
+    }
+
+    public enum AttachAlign
+    {
+        Start,
+        Middle,
+        End
     }
 
     /// <summary>A section [Start, Start + Period * Count) that repeats Count times</summary>
@@ -109,6 +134,9 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         internal HashSet<(int, int, int)> Alternate { get; set; } = new HashSet<(int, int, int)>();
 
         public int End => Start + (Period * Count);
+
+        /// <summary>Stable name of the section (start and period in the template)</summary>
+        public string Key => $"{Start}:{Period}";
 
         public override string ToString()
         {
@@ -134,15 +162,16 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         public string Describe()
         {
             var sb = new StringBuilder();
-            sb.Append($"{Width}×{Depth} Felder, z {MinZ}..{MaxZ}. ");
-            sb.Append(ZonesX.Count == 0 ? "Entlang X nichts Wiederholtes" : $"Entlang X {ZonesX.Count} Abschnitte ({string.Join(", ", ZonesX)})");
+            int stepX = ZonesX.Count > 0 ? ZonesX.Min(z => z.Period) : 0, stepY = ZonesY.Count > 0 ? ZonesY.Min(z => z.Period) : 0;
+            sb.Append(L.T($"{Width}×{Depth} Felder, z {MinZ}..{MaxZ}. ", $"{Width}×{Depth} cells, z {MinZ}..{MaxZ}. "));
+            sb.Append(ZonesX.Count == 0 ? L.T("Entlang X nichts Wiederholtes", "Nothing repeats along X") : L.T($"Entlang X {ZonesX.Count} Abschnitte ({string.Join(", ", ZonesX)})", $"Along X {ZonesX.Count} sections ({string.Join(", ", ZonesX)})"));
             sb.Append(" · ");
-            sb.Append(ZonesY.Count == 0 ? "entlang Y nichts Wiederholtes" : $"entlang Y {ZonesY.Count} Abschnitte ({string.Join(", ", ZonesY)})");
-            sb.Append($". Kleinste Größe {MinWidth}×{MinDepth}, wächst in Schritten von {(ZonesX.Count > 0 ? ZonesX.Min(z => z.Period) : 0)} / {(ZonesY.Count > 0 ? ZonesY.Min(z => z.Period) : 0)}.");
+            sb.Append(ZonesY.Count == 0 ? L.T("entlang Y nichts Wiederholtes", "nothing repeats along Y") : L.T($"entlang Y {ZonesY.Count} Abschnitte ({string.Join(", ", ZonesY)})", $"along Y {ZonesY.Count} sections ({string.Join(", ", ZonesY)})"));
+            sb.Append(L.T($". Kleinste Größe {MinWidth}×{MinDepth}, wächst in Schritten von {stepX} / {stepY}.", $". Smallest size {MinWidth}×{MinDepth}, grows in steps of {stepX} / {stepY}."));
             var groups = MixedFloors.Values.Select(g => string.Join(",", g.Select(i => $"0x{i:X4}"))).Distinct().ToList();
             if (groups.Count > 0)
             {
-                sb.Append($" Zufalls-Böden: {string.Join(" | ", groups)}.");
+                sb.Append(L.T($" Zufalls-Böden: {string.Join(" | ", groups)}.", $" Floors mixed by chance: {string.Join(" | ", groups)}."));
             }
 
             return sb.ToString();
@@ -399,10 +428,26 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         /// <summary>
         /// The new order of source lines: (source line, zone of a copy or null). Copies only carry the repeating part.
         /// </summary>
-        private static List<(int src, RepeatZone copy, int k)> Stretch(int length, List<RepeatZone> zones, int target)
+        private static List<(int src, RepeatZone copy, int k)> Stretch(int length, List<RepeatZone> zones, int target,
+            IDictionary<string, int> fixedCounts = null, ICollection<string> locked = null)
         {
             var counts = zones.Select(z => z.Count).ToArray();
+            var manual = new bool[zones.Count];
             int current = length;
+            for (int k = 0; k < zones.Count; ++k)
+            {
+                if (fixedCounts != null && fixedCounts.TryGetValue(zones[k].Key, out int c) && c >= 1)
+                {
+                    current += (c - counts[k]) * zones[k].Period;
+                    counts[k] = c;
+                    manual[k] = true;
+                }
+                else if (locked != null && locked.Contains(zones[k].Key))
+                {
+                    manual[k] = true;
+                }
+            }
+
             if (zones.Count > 0 && target > 0)
             {
                 int guard = 0;
@@ -414,7 +459,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                     int best = -1;
                     for (int k = 0; k < zones.Count; ++k)
                     {
-                        if (zones[k].Period > diff)
+                        if (manual[k] || zones[k].Period > diff)
                         {
                             continue;
                         }
@@ -447,7 +492,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                     int best = -1;
                     for (int k = 0; k < zones.Count; ++k)
                     {
-                        if (counts[k] > 1 && zones[k].Ratio >= ShrinkRatio && zones[k].Period <= current - target + (zones[k].Period / 2) &&
+                        if (!manual[k] && counts[k] > 1 && zones[k].Ratio >= ShrinkRatio && zones[k].Period <= current - target + (zones[k].Period / 2) &&
                             (best < 0 || counts[k] > counts[best]))
                         {
                             best = k;
@@ -504,8 +549,8 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
 
             TemplateAnalysis a = Analyze(tiles);
             var rnd = new Random(o.Seed);
-            List<(int src, RepeatZone copy, int k)> cols = Stretch(a.Width, a.ZonesX, o.Width > 0 ? o.Width : a.Width);
-            List<(int src, RepeatZone copy, int k)> rows = Stretch(a.Depth, a.ZonesY, o.Depth > 0 ? o.Depth : a.Depth);
+            List<(int src, RepeatZone copy, int k)> cols = Stretch(a.Width, a.ZonesX, o.Width > 0 ? o.Width : a.Width, o.CountsX, o.LockedX);
+            List<(int src, RepeatZone copy, int k)> rows = Stretch(a.Depth, a.ZonesY, o.Depth > 0 ? o.Depth : a.Depth, o.CountsY, o.LockedY);
 
             var byCell = tiles.GroupBy(t => (t.X, t.Y)).ToDictionary(g => g.Key, g => g.ToList());
             var result = new List<ImportTile>();
@@ -560,18 +605,72 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
             if (notes != null)
             {
                 int w = result.Count > 0 ? result.Max(t => t.X) + 1 : 0, d = result.Count > 0 ? result.Max(t => t.Y) + 1 : 0;
-                notes.Add($"Vorlage {a.Width}×{a.Depth} → neu {w}×{d}, {result.Count} Teile.");
+                notes.Add(L.T($"Vorlage {a.Width}×{a.Depth} → neu {w}×{d}, {result.Count} Teile.", $"Template {a.Width}×{a.Depth} → new {w}×{d}, {result.Count} parts."));
                 if (o.Width > 0 && Math.Abs(cols.Count - o.Width) > 0)
                 {
-                    notes.Add($"Breite {o.Width} nicht genau erreichbar – {cols.Count} (Abschnitte wiederholen sich in Schritten von {string.Join("/", a.ZonesX.Select(z => z.Period).Distinct())}).");
+                    string sx = string.Join("/", a.ZonesX.Select(z => z.Period).Distinct());
+                    notes.Add(L.T($"Breite {o.Width} nicht genau erreichbar – {cols.Count} (Abschnitte wiederholen sich in Schritten von {sx}).", $"Width {o.Width} cannot be reached exactly – {cols.Count} (sections repeat in steps of {sx})."));
                 }
 
                 if (o.Depth > 0 && Math.Abs(rows.Count - o.Depth) > 0)
                 {
-                    notes.Add($"Tiefe {o.Depth} nicht genau erreichbar – {rows.Count} (Schritte {string.Join("/", a.ZonesY.Select(z => z.Period).Distinct())}).");
+                    string sy = string.Join("/", a.ZonesY.Select(z => z.Period).Distinct());
+                    notes.Add(L.T($"Tiefe {o.Depth} nicht genau erreichbar – {rows.Count} (Schritte {sy}).", $"Depth {o.Depth} cannot be reached exactly – {rows.Count} (steps {sy})."));
                 }
             }
 
+            return result;
+        }
+
+        /// <summary>
+        /// Puts a second multi next to the first: on a side, aligned at the start, middle or end of that side, with a gap
+        /// (negative = overlapping, e.g. -1 to share a wall line). Where both have a part at the same cell and height, the first wins.
+        /// </summary>
+        public static List<ImportTile> Attach(IList<ImportTile> first, IList<ImportTile> second, AttachSide side, AttachAlign align, int gap, List<string> notes)
+        {
+            List<ImportTile> a = Normalize(first), b = Normalize(second);
+            if (a.Count == 0 || b.Count == 0)
+            {
+                return a.Count > 0 ? a : b;
+            }
+
+            int aw = a.Max(t => t.X) + 1, ad = a.Max(t => t.Y) + 1, bw = b.Max(t => t.X) + 1, bd = b.Max(t => t.Y) + 1;
+            int Along(int lenA, int lenB) => align switch
+            {
+                AttachAlign.Middle => (lenA - lenB) / 2,
+                AttachAlign.End => lenA - lenB,
+                _ => 0
+            };
+
+            (int dx, int dy) = side switch
+            {
+                AttachSide.East => (aw + gap, Along(ad, bd)),
+                AttachSide.West => (-bw - gap, Along(ad, bd)),
+                AttachSide.South => (Along(aw, bw), ad + gap),
+                _ => (Along(aw, bw), -bd - gap)
+            };
+
+            var used = new HashSet<(int, int, int)>(a.Select(t => (t.X, t.Y, t.Z)));
+            int added = 0;
+            foreach (ImportTile t in b)
+            {
+                var key = (t.X + dx, t.Y + dy, t.Z);
+                if (used.Contains(key))
+                {
+                    continue;
+                }
+
+                ImportTile c = t.Clone();
+                c.X += dx;
+                c.Y += dy;
+                a.Add(c);
+                used.Add(key);
+                added++;
+            }
+
+            List<ImportTile> result = Normalize(a);
+            notes?.Add(L.T($"Angebaut: {added} Teile ({b.Count - added} doppelte weggelassen), zusammen {result.Max(t => t.X) + 1}×{result.Max(t => t.Y) + 1}.",
+                $"Attached: {added} parts ({b.Count - added} duplicates left out), together {result.Max(t => t.X) + 1}×{result.Max(t => t.Y) + 1}."));
             return result;
         }
 
@@ -645,8 +744,10 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                 }
             }
 
-            notes?.Add($"{changed} Teile umgestellt ({map.Count(p => p.Key != p.Value)} IDs nach Rolle zugeordnet{(donorMix != null ? ", Zufalls-Boden " + string.Join(",", donorMix.Select(i => $"0x{i:X4}")) : string.Empty)}).");
-            notes?.Add("Rollen kommen aus dem gelernten Wissen (Reiter „Rollen“ im Hausbau-Generator) – je mehr gelernt, desto besser die Zuordnung.");
+            string mixText = donorMix != null ? string.Join(",", donorMix.Select(i => $"0x{i:X4}")) : null;
+            int mapped = map.Count(p => p.Key != p.Value);
+            notes?.Add(L.T($"{changed} Teile umgestellt ({mapped} IDs nach Rolle zugeordnet{(mixText != null ? ", Zufalls-Boden " + mixText : string.Empty)}).", $"{changed} parts changed ({mapped} ids matched by role{(mixText != null ? ", mixed floor " + mixText : string.Empty)})."));
+            notes?.Add(L.T("Rollen kommen aus dem gelernten Wissen (Reiter „Rollen“ im Hausbau-Generator) – je mehr gelernt, desto besser die Zuordnung.", "Roles come from the learned knowledge (tab \"Roles\" in the house generator) – the more learned, the better the matching."));
             return result;
         }
     }

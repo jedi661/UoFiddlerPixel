@@ -151,6 +151,9 @@ namespace UoFiddler.Plugin.MultiEditor.UserControls
 
             InitializeStructures();
             BuildUi();
+
+            UiLanguage.Changed += OnUiLanguageChanged;
+            Disposed += (_, _) => UiLanguage.Changed -= OnUiLanguageChanged;
         }
 
         /// <summary>
@@ -639,9 +642,64 @@ namespace UoFiddler.Plugin.MultiEditor.UserControls
         {
             Settings.German = german;
             Settings.Save();
+            if (UiLanguage.German != german)
+            {
+                // shared setting: raises UiLanguage.Changed → OnUiLanguageChanged rebuilds everything
+                UiLanguage.German = german;
+                return;
+            }
+
+            ApplyLanguage();
+        }
+
+        private void ApplyLanguage()
+        {
             BuildUi();
             RefreshExtendedImportNodes();
             RefreshSpecialTileNodes();
+
+            // open tool windows are built in their language – open them again (their settings are remembered)
+            bool castle = _castleForm is { IsDisposed: false, Visible: true };
+            bool template = _templateForm is { IsDisposed: false, Visible: true };
+            bool generator = _generatorForm is { IsDisposed: false, Visible: true };
+            bool browser = _browserForm is { IsDisposed: false, Visible: true };
+            _castleForm?.Close();
+            _templateForm?.Close();
+            _generatorForm?.Close();
+            _browserForm?.Close();
+            _castleForm = null;
+            _templateForm = null;
+            _generatorForm = null;
+            _browserForm = null;
+            if (castle)
+            {
+                OpenCastleBuilder();
+            }
+
+            if (template)
+            {
+                OpenTemplateBuilder();
+            }
+
+            if (generator)
+            {
+                OpenGenerator();
+            }
+
+            if (browser)
+            {
+                OpenMultiBrowser();
+            }
+        }
+
+        private void OnUiLanguageChanged()
+        {
+            if (IsDisposed || !IsHandleCreated)
+            {
+                return;
+            }
+
+            BeginInvoke(new Action(ApplyLanguage));
         }
 
         #endregion

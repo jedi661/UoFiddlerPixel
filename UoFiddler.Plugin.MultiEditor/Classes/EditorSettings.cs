@@ -99,7 +99,16 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
     /// </summary>
     public static class L
     {
-        public static bool German => EditorSettings.Instance.German;
+        static L()
+        {
+            // the language is shared with the other windows of UO Fiddler (UiLanguage); the old MultiEditor choice is taken over once
+            if (!UiLanguage.HasSetting)
+            {
+                UiLanguage.German = EditorSettings.Instance.German;
+            }
+        }
+
+        public static bool German => UiLanguage.German;
 
         public static string T(string de, string en)
         {
