@@ -62,7 +62,7 @@ Weitere Beobachtungen:
   * Alles relativ zur Land-Höhe.
 * **Geklärt:** Caeri-Item ↔ klassische ID laufen umgekehrt (13041 + k ↔ 17ac − k). Die Tabelle steht in `DragonData/Kuesten/LIESMICH.md`.
 * Durchsichtig werden die klassischen IDs mit Schnellleiste ▸ „Wasser-Kopien anlegen“.
-* Noch offen: Caeris Low-Küste und das direkte Laden von Caeri-Karten (ext.mul) ins Studio.
+* Caeris Low-Küste ist eingebaut (Stil `Caeri-Low`). Noch offen: das direkte Laden von Caeri-Karten (ext.mul) ins Studio.
 
 ## Berge (laut Besitzer noch nicht ausgebaut)
 
