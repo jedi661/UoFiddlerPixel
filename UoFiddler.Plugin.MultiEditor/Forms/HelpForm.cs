@@ -695,6 +695,13 @@ Bauen:
 • Zufalls-Böden neu mischen, Zufallszahl: jede Variante anders.
 • Bauteile von: Grundriss dieser Vorlage, aber Mauern, Fenster, Böden und Dächer einer anderen Vorlage (nach ihrer Rolle) –
   so lassen sich zwei Vorlagen kombinieren.
+• Reiter „Abschnitte“: Grundriss der Vorlage mit allen gefundenen Abschnitten (blau = entlang X, grün = entlang Y, rot = gesperrt).
+  In der Tabelle bekommt jeder Abschnitt eine eigene Anzahl (z.B. nur den Ostflügel verlängern) oder wird gesperrt (bleibt wie in der Vorlage).
+  Die übrigen folgen Breite / Tiefe.
+• Anbauen: eine zweite Vorlage an eine Seite setzen (Osten, Süden, Westen, Norden), am Anfang, in der Mitte oder am Ende der Seite,
+  mit Abstand (−1 = gemeinsame Mauerlinie). Wo beide ein Teil an derselben Stelle haben, bleibt das der ersten.
+• Begehbarkeit prüfen: Stufen zu hoch, fehlender Boden, Decke zu niedrig im Ergebnis.
+• Reiter „Multi.mul“: alle Multis mit Vorschaubild – Klick = sofort als Vorlage, Doppelklick = dauerhaft speichern.
 • „Als Burg-Stil lernen“ legt aus der Vorlage einen Stil für den Burg-Baukasten an.
 • Übernehmen: als neues Multi, ins Multi einfügen oder als TXT.",
 @"BUILD FROM TEMPLATE
@@ -707,7 +714,9 @@ learning also extends the role knowledge.
 
 Found in the template: sections that repeat along X and Y (at least 75 % equal to the next one) and floors mixed by chance.
 Width / depth grow by repeating these sections – copies only carry what repeats, unique parts stay once, alternating parts keep alternating.
-Turn by 90°, mix floors anew, take the parts of another template (by role) to combine two templates, learn a castle style from it."),
+Turn by 90°, mix floors anew, take the parts of another template (by role) to combine two templates, learn a castle style from it.
+Tab ""Sections"": every section with its own count or locked; attach a second template on a side (start / middle / end, gap);
+walkability check; tab ""Multi.mul"" with thumbnails (click = use, double click = keep)."),
         };
 
         private HelpForm()

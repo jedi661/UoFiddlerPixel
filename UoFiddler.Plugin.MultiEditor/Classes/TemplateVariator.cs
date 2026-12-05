@@ -90,6 +90,31 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         public int Rotation { get; set; }
 
         public int Seed { get; set; } = 1;
+
+        /// <summary>Own number of repeats per section (key RepeatZone.Key) – these sections do not follow width / depth</summary>
+        public Dictionary<string, int> CountsX { get; set; } = new Dictionary<string, int>();
+
+        public Dictionary<string, int> CountsY { get; set; } = new Dictionary<string, int>();
+
+        /// <summary>Sections that must never be stretched or shrunk</summary>
+        public HashSet<string> LockedX { get; set; } = new HashSet<string>();
+
+        public HashSet<string> LockedY { get; set; } = new HashSet<string>();
+    }
+
+    public enum AttachSide
+    {
+        East,
+        South,
+        West,
+        North
+    }
+
+    public enum AttachAlign
+    {
+        Start,
+        Middle,
+        End
     }
 
     /// <summary>A section [Start, Start + Period * Count) that repeats Count times</summary>
@@ -109,6 +134,9 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         internal HashSet<(int, int, int)> Alternate { get; set; } = new HashSet<(int, int, int)>();
 
         public int End => Start + (Period * Count);
+
+        /// <summary>Stable name of the section (start and period in the template)</summary>
+        public string Key => $"{Start}:{Period}";
 
         public override string ToString()
         {
@@ -400,10 +428,26 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
         /// <summary>
         /// The new order of source lines: (source line, zone of a copy or null). Copies only carry the repeating part.
         /// </summary>
-        private static List<(int src, RepeatZone copy, int k)> Stretch(int length, List<RepeatZone> zones, int target)
+        private static List<(int src, RepeatZone copy, int k)> Stretch(int length, List<RepeatZone> zones, int target,
+            IDictionary<string, int> fixedCounts = null, ICollection<string> locked = null)
         {
             var counts = zones.Select(z => z.Count).ToArray();
+            var manual = new bool[zones.Count];
             int current = length;
+            for (int k = 0; k < zones.Count; ++k)
+            {
+                if (fixedCounts != null && fixedCounts.TryGetValue(zones[k].Key, out int c) && c >= 1)
+                {
+                    current += (c - counts[k]) * zones[k].Period;
+                    counts[k] = c;
+                    manual[k] = true;
+                }
+                else if (locked != null && locked.Contains(zones[k].Key))
+                {
+                    manual[k] = true;
+                }
+            }
+
             if (zones.Count > 0 && target > 0)
             {
                 int guard = 0;
@@ -415,7 +459,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                     int best = -1;
                     for (int k = 0; k < zones.Count; ++k)
                     {
-                        if (zones[k].Period > diff)
+                        if (manual[k] || zones[k].Period > diff)
                         {
                             continue;
                         }
@@ -448,7 +492,7 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                     int best = -1;
                     for (int k = 0; k < zones.Count; ++k)
                     {
-                        if (counts[k] > 1 && zones[k].Ratio >= ShrinkRatio && zones[k].Period <= current - target + (zones[k].Period / 2) &&
+                        if (!manual[k] && counts[k] > 1 && zones[k].Ratio >= ShrinkRatio && zones[k].Period <= current - target + (zones[k].Period / 2) &&
                             (best < 0 || counts[k] > counts[best]))
                         {
                             best = k;
@@ -505,8 +549,8 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
 
             TemplateAnalysis a = Analyze(tiles);
             var rnd = new Random(o.Seed);
-            List<(int src, RepeatZone copy, int k)> cols = Stretch(a.Width, a.ZonesX, o.Width > 0 ? o.Width : a.Width);
-            List<(int src, RepeatZone copy, int k)> rows = Stretch(a.Depth, a.ZonesY, o.Depth > 0 ? o.Depth : a.Depth);
+            List<(int src, RepeatZone copy, int k)> cols = Stretch(a.Width, a.ZonesX, o.Width > 0 ? o.Width : a.Width, o.CountsX, o.LockedX);
+            List<(int src, RepeatZone copy, int k)> rows = Stretch(a.Depth, a.ZonesY, o.Depth > 0 ? o.Depth : a.Depth, o.CountsY, o.LockedY);
 
             var byCell = tiles.GroupBy(t => (t.X, t.Y)).ToDictionary(g => g.Key, g => g.ToList());
             var result = new List<ImportTile>();
@@ -575,6 +619,58 @@ namespace UoFiddler.Plugin.MultiEditor.Classes
                 }
             }
 
+            return result;
+        }
+
+        /// <summary>
+        /// Puts a second multi next to the first: on a side, aligned at the start, middle or end of that side, with a gap
+        /// (negative = overlapping, e.g. -1 to share a wall line). Where both have a part at the same cell and height, the first wins.
+        /// </summary>
+        public static List<ImportTile> Attach(IList<ImportTile> first, IList<ImportTile> second, AttachSide side, AttachAlign align, int gap, List<string> notes)
+        {
+            List<ImportTile> a = Normalize(first), b = Normalize(second);
+            if (a.Count == 0 || b.Count == 0)
+            {
+                return a.Count > 0 ? a : b;
+            }
+
+            int aw = a.Max(t => t.X) + 1, ad = a.Max(t => t.Y) + 1, bw = b.Max(t => t.X) + 1, bd = b.Max(t => t.Y) + 1;
+            int Along(int lenA, int lenB) => align switch
+            {
+                AttachAlign.Middle => (lenA - lenB) / 2,
+                AttachAlign.End => lenA - lenB,
+                _ => 0
+            };
+
+            (int dx, int dy) = side switch
+            {
+                AttachSide.East => (aw + gap, Along(ad, bd)),
+                AttachSide.West => (-bw - gap, Along(ad, bd)),
+                AttachSide.South => (Along(aw, bw), ad + gap),
+                _ => (Along(aw, bw), -bd - gap)
+            };
+
+            var used = new HashSet<(int, int, int)>(a.Select(t => (t.X, t.Y, t.Z)));
+            int added = 0;
+            foreach (ImportTile t in b)
+            {
+                var key = (t.X + dx, t.Y + dy, t.Z);
+                if (used.Contains(key))
+                {
+                    continue;
+                }
+
+                ImportTile c = t.Clone();
+                c.X += dx;
+                c.Y += dy;
+                a.Add(c);
+                used.Add(key);
+                added++;
+            }
+
+            List<ImportTile> result = Normalize(a);
+            notes?.Add(L.T($"Angebaut: {added} Teile ({b.Count - added} doppelte weggelassen), zusammen {result.Max(t => t.X) + 1}×{result.Max(t => t.Y) + 1}.",
+                $"Attached: {added} parts ({b.Count - added} duplicates left out), together {result.Max(t => t.X) + 1}×{result.Max(t => t.Y) + 1}."));
             return result;
         }
 
