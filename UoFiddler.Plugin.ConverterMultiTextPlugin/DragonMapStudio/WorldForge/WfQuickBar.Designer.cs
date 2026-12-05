@@ -84,6 +84,7 @@
             tsbOsicoast = new System.Windows.Forms.ToolStripButton();
             tsbCoastcheck = new System.Windows.Forms.ToolStripButton();
             tsbOsisettings = new System.Windows.Forms.ToolStripButton();
+            tsbCoastregions = new System.Windows.Forms.ToolStripButton();
             sepLand30 = new System.Windows.Forms.ToolStripSeparator();
             lblLand31 = new System.Windows.Forms.ToolStripLabel();
             tsbRings = new System.Windows.Forms.ToolStripButton();
@@ -403,7 +404,7 @@
             tsLand.GripStyle = System.Windows.Forms.ToolStripGripStyle.Hidden;
             tsLand.ImageScalingSize = new System.Drawing.Size(24, 24);
             tsLand.LayoutStyle = System.Windows.Forms.ToolStripLayoutStyle.Flow;
-            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, tsbTexreplace, cmbLight, cmbLightlevel, tsbAlwaystex, sepLand16, lblLand17, tsbBrushdown, tsbBrushup, tsbBrushlevel, cmbRadius, cmbStep, tsbStaticsmove, tsbRepeat, sepLand25, lblLand26, tsbOsicoast, tsbCoastcheck, tsbOsisettings, sepLand30, lblLand31, tsbRings, tsbRingsapply, tsbWatertwins });
+            tsLand.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { lblLand0, tsbLandcurrent, tsbLandcatalog, tsbPicker, tsbLandset, tsbFill, tsbArea, tsbLandup, tsbLanddown, tsbLandonlyup, tsbLandonlydown, tsbSmooth, tsbTexreplace, cmbLight, cmbLightlevel, tsbAlwaystex, sepLand16, lblLand17, tsbBrushdown, tsbBrushup, tsbBrushlevel, cmbRadius, cmbStep, tsbStaticsmove, tsbRepeat, sepLand25, lblLand26, tsbOsicoast, tsbCoastcheck, tsbOsisettings, tsbCoastregions, sepLand30, lblLand31, tsbRings, tsbRingsapply, tsbWatertwins });
             tsLand.Name = "tsLand";
             tsLand.Padding = new System.Windows.Forms.Padding(4, 2, 4, 2);
             tsLand.TabIndex = 0;
@@ -690,6 +691,16 @@
             tsbOsisettings.Text = "Küsten-Stil";
             tsbOsisettings.ToolTipText = "Küsten-Stil wählen / bearbeiten / als neue Küstenform speichern (DragonData\\Kuesten)";
             tsbOsisettings.Click += Item_Click;
+            // 
+            // tsbCoastregions
+            // 
+            tsbCoastregions.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Image;
+            tsbCoastregions.Name = "tsbCoastregions";
+            tsbCoastregions.Size = new System.Drawing.Size(28, 28);
+            tsbCoastregions.Tag = "coastregions";
+            tsbCoastregions.Text = "Küsten-Bereiche";
+            tsbCoastregions.ToolTipText = "Küsten-Bereiche: Stile mischen – markierte Bereiche (Strand, Insel …) bekommen einen eigenen Küsten-Stil, mit Vorschau und Erklärung je Stil; die Bereiche werden farbig in der Karte gezeigt";
+            tsbCoastregions.Click += Item_Click;
             // 
             // sepLand30
             // 
@@ -1012,6 +1023,7 @@
         private System.Windows.Forms.ToolStripButton tsbOsicoast;
         private System.Windows.Forms.ToolStripButton tsbCoastcheck;
         private System.Windows.Forms.ToolStripButton tsbOsisettings;
+        private System.Windows.Forms.ToolStripButton tsbCoastregions;
         private System.Windows.Forms.ToolStripSeparator sepLand30;
         private System.Windows.Forms.ToolStripLabel lblLand31;
         private System.Windows.Forms.ToolStripButton tsbRings;

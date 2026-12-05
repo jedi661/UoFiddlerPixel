@@ -46,6 +46,12 @@ Version : 4.12.32 #XG1
 - OSI sea bed of the original map0 (analysed from the real map): two brown transition rings (0050–0057 / 004c–004f, 0058–0063), dark fill 0064,
   outer row rising to the water line, map water edge 1796 on −5 and +5. New coast style **OSI-Map0**; OSI-Carmen now uses the brown ids.
   New style settings: transition rings, raise outer row, map water edge.
+- Mix coast styles: mark areas (a beach, an island …) in the CGI view and give each its own coast style ("Küsten-Bereiche" in the quick bar);
+  the rest of the map keeps the default style. The areas are shown as coloured frames with the style name and stored per map.
+  The styles agree on the water and its height at the borders, a second build changes nothing, the coast check uses the style of each area.
+- Preview per coast style: a test island built with the style (real iso view), a cross section and a plain explanation of what the style does
+  and where it fits – in the coast style dialog and in the regions window.
+- Fixed: a style with land rings (OSI-Map0) lowered one more row of land with every new "Küste bauen".
 - Ring profiles (coast wedge, rings around mountains, old OSI coasts in drawn regions).
 - Quick bar with symbols, even brushes, pipette, examples; lighting and textures in the CGI view like CentrED#; water see-through switch.
 - World recipe (islands, themes, mountains, rivers, towns, dungeons, sketch) and "My sets" (own stamps, templates and scatter sets placed by click).

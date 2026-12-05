@@ -35,6 +35,20 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             Message?.Invoke(this, message);
         }
 
+        /// <summary>The map was changed from outside (e.g. a stroke BeginLand … EndLand of a builder): redraw and tell everyone.</summary>
+        public void MapChangedOutside(string message)
+        {
+            if (_map == null)
+            {
+                return;
+            }
+            _selection.Clear();
+            Refresh(true);
+            MapChanged?.Invoke(this, EventArgs.Empty);
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
+            Message?.Invoke(this, message);
+        }
+
         /// <summary>Raises / lowers only the land of the marked area (statics stay).</summary>
         public void RaiseAreaLandOnly(int dz)
         {
@@ -169,6 +183,59 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             {
                 using var scan = new Pen(Color.Orange, 3) { DashStyle = DashStyle.Dash };
                 g.DrawPolygon(scan, AreaPoly(_autoScan));
+            }
+        }
+
+        // ------------------------------------------------------------------ coast regions (mixed coast styles)
+
+        private List<(Rectangle area, Color color, string label)> _regionOverlay;
+
+        /// <summary>Areas with their own coast style, drawn as coloured frames with the style name (null = none).</summary>
+        [System.ComponentModel.Browsable(false), System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public List<(Rectangle area, Color color, string label)> RegionOverlay
+        {
+            get => _regionOverlay;
+            set
+            {
+                _regionOverlay = value;
+                Invalidate();
+            }
+        }
+
+        private void DrawRegionOverlay(Graphics g)
+        {
+            if (_map == null || _regionOverlay == null || _regionOverlay.Count == 0)
+            {
+                return;
+            }
+            float px = (float)(1 / Math.Max(0.01, _zoom));
+            using var font = new Font("Segoe UI", 9f * px, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var back = new SolidBrush(Color.FromArgb(200, 0, 0, 0));
+            foreach (var (area, color, label) in _regionOverlay)
+            {
+                Rectangle r = Rectangle.Intersect(area, new Rectangle(0, 0, _map.Width, _map.Height));
+                if (r.IsEmpty)
+                {
+                    continue;
+                }
+                PointF[] poly = AreaPoly(r);
+                using (var fill = new SolidBrush(Color.FromArgb(38, color)))
+                {
+                    g.FillPolygon(fill, poly);
+                }
+                using (var pen = new Pen(color, 2.5f * px))
+                {
+                    g.DrawPolygon(pen, poly);
+                }
+                if (!string.IsNullOrEmpty(label))
+                {
+                    SizeF size = g.MeasureString(label, font);
+                    PointF top = poly[0];
+                    var box = new RectangleF(top.X - size.Width / 2, top.Y - size.Height - 3 * px, size.Width, size.Height);
+                    g.FillRectangle(back, box);
+                    using var text = new SolidBrush(color);
+                    g.DrawString(label, font, text, box.Location);
+                }
             }
         }
 

@@ -55,6 +55,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             public int LightModel { get; set; }
             public int LightLevel { get; set; } = 30;
             public bool AlwaysTextures { get; set; }
+            public bool ShowCoastRegions { get; set; } = true;
         }
 
         private static string PlacementFile => Path.Combine(WfProject.Folder, "schnellleiste.json");
@@ -359,6 +360,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     case "osicoast": OsiCoast(); break;
                     case "osisettings": OsiSettings(); break;
                     case "coastcheck": CoastCheck(); break;
+                    case "coastregions": CoastRegions(); break;
                     case "rings": RingSettings(); break;
                     case "alwaystex": View.AlwaysTextures = tsbAlwaystex.Checked; View.Refresh(true); SavePlacement(); Say(tsbAlwaystex.Checked ? "Immer Textur: auch flache Kacheln mit Textur – einheitliches Bild (nur Ansicht; der Client zeichnet flache Kacheln mit dem Kachelbild)." : "Wie der Client: flache Kacheln mit Kachelbild, schräge mit Textur."); break;
                     case "texreplace": ReplaceTexture(); break;
@@ -551,6 +553,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 return;
             }
             Rectangle area = Selection(map, out bool whole);
+            CoastRegionSet regions = Regions();
+            if (regions != null && regions.Regions.Count > 0)
+            {
+                // mixed styles: every coast region with its own style, the rest with the default style
+                if (whole && MessageBox.Show(this, $"Kein Bereich / keine Region markiert – die Küste auf der ganzen Karte bauen?\n\n{regions.Regions.Count} Küsten-Bereich(e) mit eigenem Stil, alles andere mit '{_coastStyle}'.", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                {
+                    return;
+                }
+                BuildCoast(area, false);
+                return;
+            }
             if (whole && MessageBox.Show(this, $"Kein Bereich / keine Region markiert – die Küste (Stil '{_coastStyle}') auf der ganzen Karte bauen?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
@@ -570,7 +583,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 {
                     // the land rings of the style first (wedge to the sea), the water stays at the height behind the rings
                     ring.Mode = RingMode.CoastLand;
-                    var r = ring.Plan(map, area, View.Mask);
+                    // the water as the coast sees it: an already built shore counts as land (else the rings move inland with every build)
+                    var r = ring.Plan(map, area, View.Mask, CoastBuilder.WaterMask(map, area, new[] { style }));
                     View.ApplyChanges(r.statics, r.land, r.report);
                 }
                 plan = CoastBuilder.Plan(map, area, style);
@@ -870,14 +884,20 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 return;
             }
             Rectangle area = Selection(map, out _);
+            CoastRegionSet regions = Regions();
+            bool mixed = regions != null && regions.Regions.Count > 0;
             Cursor = Cursors.WaitCursor;
             try
             {
-                var v = CoastBuilder.Verify(map, area, style);
+                if (mixed)
+                {
+                    regions.DefaultStyle = _coastStyle;
+                }
+                var v = mixed ? regions.Verify(map, area) : CoastBuilder.Verify(map, area, style);
                 int total = v.problems.Values.Sum();
                 View.SetAutoMarks(v.where.Values.SelectMany(l => l).Select(pt => pt.Y * map.Width + pt.X));
                 Say(total == 0
-                    ? $"Küste nach Stil '{style.Name}': {v.shore} Uferkacheln, {v.water} Meer-Kacheln – alles nach den Regeln."
+                    ? (mixed ? $"Küste mit {regions.Regions.Count} Küsten-Bereich(en) + Standard '{_coastStyle}': jede Kachel nach dem Stil ihres Bereichs – alles nach den Regeln." : $"Küste nach Stil '{style.Name}': {v.shore} Uferkacheln, {v.water} Meer-Kacheln – alles nach den Regeln.")
                     : $"Küste: {total} Probleme – " + string.Join(", ", v.problems.OrderByDescending(k => k.Value).Select(k => $"{k.Key} ×{k.Value}")) + " (magenta markiert; 'Küste bauen' behebt sie).");
             }
             finally
@@ -889,7 +909,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         /// <summary>Coast styles: choose, edit, save, save as a new form.</summary>
         private void OsiSettings()
         {
-            using (var f = new Form { Text = "Küsten-Stil (DragonData\\Kuesten)", Width = 620, Height = 640, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false })
+            using (var f = new Form { Text = "Küsten-Stil (DragonData\\Kuesten)", Width = 1240, Height = 720, StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, ShowInTaskbar = false })
             {
                 var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 36, Padding = new Padding(6, 6, 6, 0) };
                 var combo = new ComboBox { Width = 260, DropDownStyle = ComboBoxStyle.DropDownList };
@@ -901,10 +921,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 var use = new Button { Text = "Verwenden", DialogResult = DialogResult.OK, Width = 90 };
                 var save = new Button { Text = "Speichern", Width = 90 };
                 var saveAs = new Button { Text = "Speichern als …", Width = 120 };
-                bar.Controls.AddRange(new Control[] { close, use, save, saveAs });
-                f.Controls.Add(grid);
-                f.Controls.Add(top);
-                f.Controls.Add(bar);
+                var forArea = new Button { Text = "Für markierten Bereich", Width = 150 };
+                bar.Controls.AddRange(new Control[] { close, use, save, saveAs, forArea });
+                new ToolTip().SetToolTip(forArea, "Der in der Karte markierte Bereich (z. B. ein Strand oder eine Insel) bekommt diesen Stil – der Rest behält den Standard-Stil (Stile mischen, siehe 'Küsten-Bereiche').");
+                // left: choice + settings; right: test island, cross section and what the style does
+                var left = new Panel { Dock = DockStyle.Left, Width = 600 };
+                var info = new WfCoastStyleInfo { Dock = DockStyle.Fill };
+                left.Controls.Add(grid);
+                left.Controls.Add(top);
+                left.Controls.Add(bar);
+                f.Controls.Add(info);
+                f.Controls.Add(new Splitter { Dock = DockStyle.Left, Width = 4 });
+                f.Controls.Add(left);
                 f.CancelButton = close;
                 CoastStyle current = null;
                 void Fill(string select)
@@ -921,6 +949,30 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 {
                     current = combo.SelectedItem is string n ? CoastStyle.Load(n) : null;
                     grid.SelectedObject = current;
+                    f.Cursor = Cursors.WaitCursor;
+                    info.ShowStyle(current, combo.SelectedItem as string);
+                    f.Cursor = Cursors.Default;
+                };
+                // a changed value shows at once on the test island (saved only with 'Speichern')
+                grid.PropertyValueChanged += (s, e) => info.ShowStyle(current, combo.SelectedItem as string);
+                forArea.Click += (s, e) =>
+                {
+                    Rectangle? m = Marked();
+                    CoastRegionSet set = Regions();
+                    if (set == null || !(combo.SelectedItem is string n))
+                    {
+                        return;
+                    }
+                    if (!m.HasValue)
+                    {
+                        MessageBox.Show(f, "Erst in der Karte einen Bereich markieren (Werkzeug 'Bereich' aufziehen, oder Lasso / Zauberstab).", f.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        return;
+                    }
+                    set.Regions.Add(new CoastRegion { Area = m.Value, Style = n });
+                    SaveRegions();
+                    ShowRegionFrames();
+                    _regionsForm?.Fill();
+                    Say($"Küsten-Bereich {m.Value.Width} × {m.Value.Height} bei ({m.Value.X}, {m.Value.Y}) bekommt den Stil '{n}' – 'Küste bauen' setzt ihn um. Alle Bereiche: Knopf 'Küsten-Bereiche'.");
                 };
                 save.Click += (s, e) =>
                 {
@@ -947,7 +999,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 {
                     _coastStyle = chosen;
                     SavePlacement();
-                    Say($"Küsten-Stil '{chosen}' wird verwendet (Schnellleiste). Für Dragon-Bau / WorldForge: Einstellung 'Küsten-Stil'.");
+                    DefaultStyleChanged();
+                    Say($"Küsten-Stil '{chosen}' wird verwendet (Schnellleiste; mit Küsten-Bereichen: Standard für den Rest der Karte). Für Dragon-Bau / WorldForge: Einstellung 'Küsten-Stil'.");
                 }
             }
         }
@@ -1159,6 +1212,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tsbFollow.Checked = p.Follow;
             _coastStyle = string.IsNullOrWhiteSpace(p.CoastStyle) ? "Caeri-High" : p.CoastStyle;
             _ringProfile = string.IsNullOrWhiteSpace(p.RingProfile) ? "Kueste-Keil" : p.RingProfile;
+            _showRegions = p.ShowCoastRegions;
             View.SlopeLight = 1.0;
             View.LightModel = (TerrainLight)Math.Clamp(p.LightModel, 0, 2);
             View.GlobalLightLevel = Math.Clamp(p.LightLevel, 0, 30);
@@ -1194,7 +1248,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             try
             {
                 Directory.CreateDirectory(WfProject.Folder);
-                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked, CoastStyle = _coastStyle, RingProfile = _ringProfile, LightModel = View == null ? 0 : (int)View.LightModel, LightLevel = View?.GlobalLightLevel ?? 30, AlwaysTextures = tsbAlwaystex.Checked };
+                var p = new Placement { X = Location.X, Y = Location.Y, W = Width, H = Height, Visible = Visible, Follow = tsbFollow.Checked, Step = View?.EvenStep ?? 1, MoveStatics = tsbStaticsmove.Checked, Repeat = tsbRepeat.Checked, CoastStyle = _coastStyle, RingProfile = _ringProfile, LightModel = View == null ? 0 : (int)View.LightModel, LightLevel = View?.GlobalLightLevel ?? 30, AlwaysTextures = tsbAlwaystex.Checked, ShowCoastRegions = _showRegions };
                 File.WriteAllText(PlacementFile, JsonSerializer.Serialize(p));
             }
             catch (Exception)

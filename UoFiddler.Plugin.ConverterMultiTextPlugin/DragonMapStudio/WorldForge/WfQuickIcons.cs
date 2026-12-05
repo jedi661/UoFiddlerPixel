@@ -416,6 +416,21 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                         }
                         break;
                     }
+                case "coastregions":
+                    {
+                        // sea with an island, two coloured frames = two coast styles in one map
+                        using var sea = new SolidBrush(Color.FromArgb(150, Blue));
+                        g.FillRectangle(sea, 0, 0, 24, 24);
+                        using var land = new SolidBrush(Grass);
+                        g.FillEllipse(land, 3, 5, 18, 14);
+                        using var beach = new SolidBrush(Sand);
+                        g.FillPie(beach, 3, 5, 18, 14, -60, 150);
+                        using Pen a = P(Orange, 2f);
+                        g.DrawRectangle(a, 1, 1, 12, 12);
+                        using Pen b = P(Violet, 2f);
+                        g.DrawRectangle(b, 10, 10, 12, 12);
+                        break;
+                    }
                 case "coastcheck":
                     {
                         using var sea = new SolidBrush(Color.FromArgb(150, Blue));
