@@ -56,7 +56,11 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             [CastlePart.Stair] = Color.FromArgb(245, 150, 30),
             [CastlePart.Gable] = Color.FromArgb(120, 40, 40),
             [CastlePart.Entrance] = Color.FromArgb(250, 210, 60),
-            [CastlePart.Gate] = Color.Black
+            [CastlePart.Gate] = Color.Black,
+            [CastlePart.Water] = Color.FromArgb(40, 110, 200),
+            [CastlePart.Bridge] = Color.FromArgb(140, 95, 50),
+            [CastlePart.Door] = Color.FromArgb(200, 120, 220),
+            [CastlePart.Furniture] = Color.FromArgb(120, 200, 120)
         };
 
         private static readonly Dictionary<CastlePart, (string de, string en)> _names = new Dictionary<CastlePart, (string, string)>
@@ -72,7 +76,11 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
             [CastlePart.Stair] = ("Treppe", "Stairs"),
             [CastlePart.Gable] = ("Giebel", "Gable"),
             [CastlePart.Entrance] = ("Stufen", "Steps"),
-            [CastlePart.Gate] = ("Tor", "Gate")
+            [CastlePart.Gate] = ("Tor", "Gate"),
+            [CastlePart.Water] = ("Wasser", "Water"),
+            [CastlePart.Bridge] = ("Brücke", "Bridge"),
+            [CastlePart.Door] = ("Tür", "Door"),
+            [CastlePart.Furniture] = ("Einrichtung", "Furniture")
         };
 
         private static string PartName(CastlePart p) => L.T(_names[p].de, _names[p].en);
@@ -383,7 +391,15 @@ namespace UoFiddler.Plugin.MultiEditor.Forms
                 KeepStoreys = _rnd.Next(2, 6),
                 KeepRoof = _rnd.Next(2) == 0 ? CastleRoof.Flach : CastleRoof.Giebel,
                 KeepPlace = _rnd.Next(3) == 0 ? KeepPlace.Mitte : KeepPlace.Norden,
-                WindowEvery = _rnd.Next(3, 6)
+                WindowEvery = _rnd.Next(3, 6),
+                Shape = (CastleShape)_rnd.Next(4),
+                TowerShape = _rnd.Next(3) == 0 ? TowerShape.Rund : TowerShape.Eckig,
+                InnerWall = _rnd.Next(3) == 0,
+                Moat = _rnd.Next(3) == 0,
+                Doors = _options.Doors,
+                Furnish = _options.Furnish,
+                FurnishPerFloor = _options.FurnishPerFloor,
+                Seed = _rnd.Next(1, 100000)
             };
             o.TowerStoreys = o.WallStoreys + _rnd.Next(1, 3);
             o.GateStoreys = o.WallStoreys + 1;
