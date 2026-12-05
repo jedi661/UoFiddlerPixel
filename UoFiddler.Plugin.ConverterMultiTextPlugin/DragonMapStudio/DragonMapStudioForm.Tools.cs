@@ -837,6 +837,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             }
             // a map made by WorldForge: its coast settings for every build (MUL, CGI view, live preview)
             ApplyWorldForgeHints(o, _map?.FilePath, false);
+            // coast regions of the colour map (mixed coast styles); a cut-out sets CoastRegionOrigin
+            ApplyEditorCoastRegions(o, Point.Empty);
             return o;
         }
 
@@ -878,6 +880,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             BuildOptions o = CurrentBuildOptions();
             adjust?.Invoke(o);
             ApplyWorldForgeHints(o, sourceName, true);
+            if (!string.IsNullOrEmpty(sourceName) && File.Exists(sourceName) && sourceName != _map?.FilePath)
+            {
+                // another map file: its own coast regions
+                CoastRegionSet regions = CoastRegionSet.Load(CoastRegionPath(sourceName));
+                o.CoastRegions = regions != null && regions.Regions.Count > 0 ? regions : null;
+            }
             // statics + height layer of the colour map (<map>.statics.bin)
             if (statics == null)
             {

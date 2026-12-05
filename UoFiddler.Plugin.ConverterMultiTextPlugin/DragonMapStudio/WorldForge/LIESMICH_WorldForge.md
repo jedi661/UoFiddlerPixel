@@ -71,6 +71,17 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 84“: Küsten-Stil im Kontextmenü, Test-Insel-Knopf
+
+* Rechtsklick ▸ **Küste (Küsten-Stil)** in WorldForge, im Karten-Editor und in der CGI-Ansicht: Stil für die Markierung, Bereich entfernen,
+  Test-Insel zeichnen, Küsten-Stile ansehen.
+* WorldForge: Strg+Ziehen markiert, die Bereiche stehen als farbige Rahmen in der Vorschau und im Projekt; sie wirken mit der Küsten-Art
+  „Küsten-Baukasten“ (auch in Ausschnitten) und gehen bei der Übernahme in den Karten-Editor mit.
+* Karten-Editor: „Auswahl“ ziehen ▸ Rechtsklick ▸ Küste. Rahmen auf der Farbkarte, Datei `<karte>.kuesten-bereiche.txt`, jeder Bau nimmt sie.
+* Neuer Knopf **„Küste / Test-Insel“** (WorldForge- und Editor-Leiste): Stile mit Test-Insel und Erklärung ansehen und die Test-Insel
+  mit einem Küsten-Bereich des Stils in die Karte zeichnen.
+* Die Burghöhe bleibt wie sie ist (Server / Client).
+
 ## Neu in „WorldForge 83“: Küsten-Stile mischen, Vorschau je Stil
 
 * **Küsten-Bereiche** (Schnellleiste, neuer Knopf neben „Küsten-Stil“): einen Bereich in der Karte markieren (Strand, Insel …), einen Stil wählen,

@@ -642,6 +642,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             BuildOptions o = CurrentBuildOptions();
             o.ExtraStatics = _staticsLayer.Crop(r);
             o.ExtraHeights = _staticsLayer.CropHeights(r);
+            o.CoastRegionOrigin = r.Location;
             o.ExtraStaticsComplete = _staticsLayer.Complete;
             DragonRuleSet rules = _rules;
             var inner = new Rectangle(area.X - r.X, area.Y - r.Y, area.Width, area.Height);

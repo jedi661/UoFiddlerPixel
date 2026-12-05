@@ -41,6 +41,39 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         public string DefaultStyle { get; set; } = "Caeri-High";
         public List<CoastRegion> Regions { get; } = new List<CoastRegion>();
 
+        /// <summary>A copy moved by (dx, dy); regions outside a map of width × height (0 = no limit) are left out.</summary>
+        public CoastRegionSet Shifted(int dx, int dy, int width = 0, int height = 0)
+        {
+            var set = new CoastRegionSet { DefaultStyle = DefaultStyle };
+            foreach (CoastRegion r in Regions)
+            {
+                Rectangle a = r.Area;
+                a.Offset(dx, dy);
+                if (width > 0 && height > 0)
+                {
+                    a = Rectangle.Intersect(a, new Rectangle(0, 0, width, height));
+                }
+                if (a.Width > 0 && a.Height > 0)
+                {
+                    set.Regions.Add(new CoastRegion { Area = a, Style = r.Style });
+                }
+            }
+            return set;
+        }
+
+        /// <summary>Removes the regions at a map cell (the top one = the one that wins there). Returns the removed region or null.</summary>
+        public CoastRegion RemoveAt(int x, int y)
+        {
+            int i = OwnerAt(x, y);
+            if (i < 0)
+            {
+                return null;
+            }
+            CoastRegion r = Regions[i];
+            Regions.RemoveAt(i);
+            return r;
+        }
+
         /// <summary>A fixed, easy to tell apart colour per style name (overlay in the map, list, preview).</summary>
         public static Color ColorOf(string style)
         {

@@ -143,6 +143,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     },
                     Build = area => BuildCoast(area, area == null),
                     Check = CoastCheck,
+                    TestIsland = style => PlaceTestIsland(View.CameraTile, style),
                     Say = Say
                 });
                 _regionsForm.Show(this);
@@ -152,6 +153,96 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 _regionsForm.Fill();
                 _regionsForm.Activate();
             }
+        }
+
+        /// <summary>The menu 'Küste' for the context menu of the CGI view (style for the marked area, remove, test island, styles).</summary>
+        public ToolStripMenuItem CoastMenu(Point at)
+        {
+            return WfCoastMenu.Build(Marked(), at, Regions(),
+                (r, style) =>
+                {
+                    Regions()?.Regions.Add(new CoastRegion { Area = r, Style = style });
+                    SaveRegions();
+                    ShowRegionFrames();
+                    _regionsForm?.Fill();
+                    Say($"Küsten-Bereich {r.Width} × {r.Height} bei ({r.X}, {r.Y}): Stil '{style}' – 'Küste bauen' setzt ihn um.");
+                },
+                r =>
+                {
+                    Regions()?.Regions.Remove(r);
+                    SaveRegions();
+                    ShowRegionFrames();
+                    _regionsForm?.Fill();
+                    Say($"Küsten-Bereich '{r.Style}' entfernt.");
+                },
+                PlaceTestIsland,
+                () =>
+                {
+                    MapData map = View.MapShown;
+                    Point c = map == null ? Point.Empty : View.CameraTile;
+                    using var f = new WfCoastStyleViewer(_coastStyle, map == null ? null : (Action<string>)(style => PlaceTestIsland(c, style)), "in die CGI-Karte");
+                    f.ShowDialog(this);
+                });
+        }
+
+        /// <summary>
+        /// The raw test island (meadow, sand, map water) into the CGI map around 'at' (statics there are removed), then the coast:
+        /// with a style as a coast region of that style. Everything one undo step.
+        /// </summary>
+        public void PlaceTestIsland(Point at, string style)
+        {
+            MapData map = View.MapShown;
+            if (map == null)
+            {
+                Say("Erst eine CGI-Karte bauen oder laden.");
+                return;
+            }
+            MapData island = CoastPreview.Island();
+            int n = island.Width;
+            var area = new Rectangle(Math.Clamp(at.X - n / 2, 0, Math.Max(0, map.Width - n)), Math.Clamp(at.Y - n / 2, 0, Math.Max(0, map.Height - n)), Math.Min(n, map.Width), Math.Min(n, map.Height));
+            CoastRegionSet set = Regions();
+            if (style != null)
+            {
+                set.Regions.Add(new CoastRegion { Area = area, Style = style });
+                SaveRegions();
+            }
+            set.DefaultStyle = _coastStyle;
+            HashSet<int> changed;
+            string report;
+            map.BeginLand();
+            try
+            {
+                var remove = new List<StaticChange>();
+                for (int y = area.Top; y < area.Bottom; y++)
+                {
+                    for (int x = area.Left; x < area.Right; x++)
+                    {
+                        remove.AddRange(map.StaticsAt(x, y).ToList().Select(MapData.Remove));
+                        int k = (y - area.Y) * n + x - area.X;
+                        map.SetLand(x, y, island.Tiles[k], island.Z[k]);
+                    }
+                }
+                map.ApplyStatics(remove);
+                (report, changed) = set.Build(map, area, (statics, land) =>
+                {
+                    map.ApplyStatics(statics);
+                    foreach (LandChange l in land)
+                    {
+                        map.SetLand(l.Index % map.Width, l.Index / map.Width, l.NewId, l.NewZ);
+                    }
+                });
+            }
+            finally
+            {
+                map.EndLand();
+            }
+            string message = $"Test-Insel {area.Width}×{area.Height} bei ({area.X}, {area.Y})" + (style != null ? $" mit Küsten-Bereich '{style}'" : $" (Stil '{_coastStyle}')") + $": {report}. Strg+Z nimmt alles zurück.";
+            View.MapChangedOutside(message);
+            View.CenterOn(area.X + area.Width / 2.0, area.Y + area.Height / 2.0);
+            View.SetAutoMarks(changed);
+            ShowRegionFrames();
+            _regionsForm?.Fill();
+            Say(message);
         }
 
         /// <summary>
