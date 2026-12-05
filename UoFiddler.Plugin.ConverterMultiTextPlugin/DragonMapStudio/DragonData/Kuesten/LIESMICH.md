@@ -42,7 +42,37 @@ Die Logik stammt aus UO-Caeri (`src/Bmp/B2MRender.cs`: `PickSlot`, `PickItem`, `
 | `Caeri-High.txt` | wie UO-Caeri: ganzes Meer Sand 15 unter Land mit 44er 5 unter Land, Eck-Versatz 11 (ab Werk für Dragon und WorldForge) |
 | `Caeri-Low.txt` | wie Caeri-High, aber Küstenlinie Low: Ränder unten links / unten rechts ein Feld tiefer, mit Caeris Anschlussregeln |
 | `OSI-Original.txt` | wie die Original-Karte map0 (altes Dragon-Küsten-Profil): letzte Land-Reihen −3 / −1 (Land-Ringe `OSI-Ufer`), 6 Reihen Meeresboden auf −15 mit Wasser auf −5, dann Kartenwasser |
-| `OSI-Carmen.txt` | 4 Reihen Meeresboden, dann Kartenwasser. **Die braunen Land-IDs je Reihe bei `RowTextures` eintragen** (hell → braun → dunkel → dunkel) |
+| `OSI-Carmen.txt` | 4 Reihen Meeresboden hell → braun → dunkel → dunkel (die braunen IDs der Original-Karte, siehe unten), dann Kartenwasser |
+| `OSI-Map0.txt` | wie die Original-Karte map0 (aus zwei Bereichs-Auswertungen der echten map0): Land-Ringe `OSI-Ufer`, 6 Reihen brauner Meeresboden auf −15 mit 44er auf −5, äußerer Rand steigt auf −5, Kartenwasser am Rand mit 1796 auf −5 und +5 |
+
+## Der braune OSI-Meeresboden (map0)
+
+Ausgewertet aus der echten map0 (Sandküste x 11–63 / y 13–54, Grasküste x 2076–2110 / y 2735–2774). Alle Tiles „NoName“, Impassable, Textur 004c.
+
+* **Ring 1** (hell, direkt am Ufer). Die Lage zeigt, wo das Ufer liegt:
+
+  | Lage | IDs |
+  |---|---|
+  | Kante N / O / S / W | 0050 / 0051 / 0052 / 0053 |
+  | Ecke N+W / N+O / O+S / S+W | 004c / 004d / 004e / 004f |
+  | Spitze NW / NO / SO / SW | 0054 / 0055 / 0056 / 0057 |
+
+* **Ring 2** (braun). Die Lage zeigt, wo die dunkle Füllung liegt:
+
+  | Lage | IDs |
+  |---|---|
+  | Kante N / O / S / W | 005e / 005f / 005c / 005d |
+  | Ecke N+W / N+O / O+S / S+W | 0062 / 0063 / 0060 / 0061 |
+  | Spitze NW / NO / SO / SW | 005a / 005b / 0058 / 0059 |
+
+* **Füllung** (dunkel): 0064.
+* **Nur abgeleitet:** 0052, 004f, 0057, 005e, 0063 und 005b kamen in den beiden Ausschnitten nicht vor. Sie folgen aus der Nummernfolge der anderen.
+* **Rand zum Kartenwasser:**
+  * Meeresboden-Felder mit Kartenwasser im W / N / NW liegen auf −5 (Ecken-Modell).
+  * Kartenwasser mit Meeresboden im N oder W trägt 1796 zweimal (−5 und +5).
+* Die braune Zone ist bei OSI etwa 6 Reihen breit, an manchen Stellen bis 14.
+
+Einstellungen dafür (Abschnitt „3 Meeresboden“): **Übergangs-Ringe**, **Äußeren Rand anheben**, **Kartenwasser-Rand** und **Kartenwasser-Rand (Z)**.
 
 ## Neue Küstenform anlegen
 
@@ -51,7 +81,7 @@ Die Logik stammt aus UO-Caeri (`src/Bmp/B2MRender.cs`: `PickSlot`, `PickItem`, `
 
 Was sich einstellen lässt:
 * Höhen relativ zum Land, Uferkachel-Modell, Eck-Versatz,
-* Reihen, Texturen je Reihe, Kartenwasser,
+* Reihen, Texturen je Reihe, Übergangs-Ringe, Kartenwasser und dessen Rand,
 * die Wasser-Statics je Lage (Mitte, 4 Kanten mit Varianten, 4 Spitzen, 4 Ecken).
 
 So kann eine Küste zum Beispiel andere Randstücke bekommen, ein Lava-Ufer oder Sumpf-Wasser.

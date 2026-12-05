@@ -80,6 +80,19 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         [Category("3 Meeresboden"), DisplayName("Kartenwasser-Tiles"), Description("Nur bei Reihen > 0: Tiles für das Kartenwasser danach.")]
         public string MapWater { get; set; } = "00a8-00ab";
 
+        [Category("3 Meeresboden"), DisplayName("Übergangs-Ringe"), Description("Übergangs-Tiles der ersten Meeresboden-Reihen (Ring 1 = Reihe 1 …), Ringe mit | getrennt. Je Ring 12 IDs: Kante N O S W, Ecke N+W N+O O+S S+W, Spitze NW NO SO SW. " +
+            "'innen:' = die Richtung zeigt zum Ufer, 'außen:' = zur nächsten Reihe hinaus. OSI map0: innen: 0050-0053 004c-004f 0054-0057 | außen: 005e 005f 005c 005d 0062 0063 0060 0061 005a 005b 0058 0059. Leer = keine.")]
+        public string SeabedRings { get; set; } = string.Empty;
+
+        [Category("3 Meeresboden"), DisplayName("Äußeren Rand anheben"), Description("Nur bei Reihen > 0: Meeresboden-Felder, die im Westen, Norden oder Nordwesten an Kartenwasser grenzen, liegen auf der Wasserfläche statt auf dem Meeresboden – so steigt der Boden zum Kartenwasser an (OSI map0).")]
+        public bool OuterRaise { get; set; }
+
+        [Category("3 Meeresboden"), DisplayName("Kartenwasser-Rand"), Description("Nur bei Reihen > 0: Statics auf Kartenwasser, das im Norden oder Westen an Meeresboden grenzt (OSI map0: 1796). Leer = keine.")]
+        public string MapWaterEdge { get; set; } = string.Empty;
+
+        [Category("3 Meeresboden"), DisplayName("Kartenwasser-Rand (Z)"), Description("Höhen der Rand-Statics relativ zur Wasserfläche, mit Leerzeichen getrennt (OSI map0: 0 10 = je eins auf −5 und +5).")]
+        public string MapWaterEdgeZ { get; set; } = "0 10";
+
         [Category("4 Wasser-Statics"), DisplayName("Mitte (44er)")] public string Full { get; set; } = "1797 1798 1799 179a 179b 179c";
         [Category("4 Wasser-Statics"), DisplayName("Kante: Land im Norden")] public string EdgeN { get; set; } = "179f 17a0";
         [Category("4 Wasser-Statics"), DisplayName("Kante: Land im Westen")] public string EdgeW { get; set; } = "17a3 17a4";
@@ -458,6 +471,46 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             return false;
         }
 
+        /// <summary>Sea bed tiles of a style whose outer row may lie on the water line (full piece on the ground, not above it).</summary>
+        private static HashSet<ushort> RaisedSeabed(CoastStyle s)
+        {
+            if (!s.OuterRaise)
+            {
+                return null;
+            }
+            var set = new HashSet<ushort>((s.RowTextures ?? string.Empty).Split('|').SelectMany(ParseRange));
+            foreach (string ring in (s.SeabedRings ?? string.Empty).Split('|'))
+            {
+                set.UnionWith(ParseRange(StripRingPrefix(ring, out _)));
+            }
+            return set;
+        }
+
+        private static bool IsRaisedSeaCell(MapData map, Dictionary<int, List<StaticItem>> index, int x, int y, HashSet<ushort> full, HashSet<ushort> seabed)
+        {
+            if (seabed == null || !seabed.Contains(map.Tiles[y * map.Width + x]) || !index.TryGetValue(y * map.Width + x, out List<StaticItem> list))
+            {
+                return false;
+            }
+            int z = map.LandZ(x, y);
+            return list.Any(st => st.Z >= z && IsFullItem(st.Id, full));
+        }
+
+        /// <summary>'innen:' / 'außen:' in front of a ring (default innen).</summary>
+        private static string StripRingPrefix(string ring, out bool outward)
+        {
+            string r = (ring ?? string.Empty).Trim();
+            outward = false;
+            int c = r.IndexOf(':');
+            if (c > 0)
+            {
+                string head = r.Substring(0, c).Trim().ToLowerInvariant();
+                outward = head.StartsWith("au", StringComparison.Ordinal) || head.StartsWith("out", StringComparison.Ordinal);
+                r = r.Substring(c + 1);
+            }
+            return r;
+        }
+
         private static readonly List<StaticItem> NoStatics = new List<StaticItem>();
 
         /// <summary>The statics of a rectangle by cell (one pass instead of a search per cell).</summary>
@@ -604,6 +657,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             // 1) cells: water / shore / land
             Dictionary<int, List<StaticItem>> index = Index(map, wide);
             LowMarkSet lowMarks = LowMarks(s);
+            HashSet<ushort> raised = RaisedSeabed(s);
             var cell = new Cell[w * h];
             bool WaterAt(int x, int y)
             {
@@ -612,7 +666,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 {
                     return waterCells[i];
                 }
-                return IsWaterLand(map.Tiles[i]) || IsSeaCell(map, index, x, y, full) || IsLowSeaCell(map, index, x, y, lowMarks);
+                return IsWaterLand(map.Tiles[i]) || IsSeaCell(map, index, x, y, full) || IsLowSeaCell(map, index, x, y, lowMarks) || IsRaisedSeaCell(map, index, x, y, full, raised);
             }
             for (int y = 0; y < h; y++)
             {
@@ -822,6 +876,58 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                 }
                 ushort id = ids.Length == 1 ? ids[0] : twin ? ids.OrderByDescending(CaeriKey).First() : ids.OrderBy(CaeriKey).First();
                 return s.SeeThrough && Translucent != null ? Twin(id) : id;
+            }
+
+            // ---- transition rings of the sea bed (OSI map0: light ring at the shore, darker ring towards the fill)
+            var rings = new List<(ushort[] Ids, bool Outward)>();
+            foreach (string ring in (s.SeabedRings ?? string.Empty).Split('|'))
+            {
+                ushort[] ids = ParseRange(StripRingPrefix(ring, out bool outward)).ToArray();
+                if (ids.Length > 0)
+                {
+                    rings.Add((ids, outward));
+                }
+            }
+            // row of a cell from the shore: land / shore 0, sea bed 1..rows, beyond (map water, far sea) = int.MaxValue
+            int RowAt(int x, int y)
+            {
+                if (x < wide.Left || y < wide.Top || x >= wide.Right || y >= wide.Bottom)
+                {
+                    return int.MaxValue;
+                }
+                int i = (y - wide.Y) * w + x - wide.X;
+                return cell[i] != Cell.Water ? 0 : dist[i] == 0 ? int.MaxValue : dist[i];
+            }
+            // situation of a ring cell (12 places: edge N O S W, corner N+W N+O O+S S+W, tip NW NO SO SW) by the cells nearer the shore (inward) or farther out
+            int RingPlace(int x, int y, int d, bool outward)
+            {
+                bool Ref(int dx, int dy)
+                {
+                    int r = RowAt(x + dx, y + dy);
+                    return outward ? r > d : r < d;
+                }
+                bool n = Ref(0, -1), e = Ref(1, 0), so = Ref(0, 1), we = Ref(-1, 0);
+                int cnt = (n ? 1 : 0) + (e ? 1 : 0) + (so ? 1 : 0) + (we ? 1 : 0);
+                if (cnt == 0)
+                {
+                    return Ref(-1, -1) ? 8 : Ref(1, -1) ? 9 : Ref(1, 1) ? 10 : Ref(-1, 1) ? 11 : -1;
+                }
+                if (cnt == 2)
+                {
+                    int c = n && we ? 4 : n && e ? 5 : e && so ? 6 : so && we ? 7 : -1;
+                    if (c >= 0)
+                    {
+                        return c;
+                    }
+                }
+                return n ? 0 : e ? 1 : so ? 2 : 3;
+            }
+            ushort[] edgeIds = ParseRange(s.MapWaterEdge).ToArray();
+            int[] edgeZ = (s.MapWaterEdgeZ ?? string.Empty).Split(new[] { ' ', ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(v => int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out int o) ? o : int.MinValue).Where(o => o != int.MinValue).ToArray();
+            if (edgeZ.Length == 0)
+            {
+                edgeZ = new[] { 0 };
             }
 
             var pieceAt = new Dictionary<int, (int Row, int K, int Id)>();
@@ -1212,11 +1318,34 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                         ushort cur = map.Tiles[y * W + x];
                         ushort tile = IsWaterLand(cur) ? cur : mapWater[Hash(x, y) % (uint)mapWater.Length];
                         SetLand(x, y, tile, bb + s.SurfaceDepth);
+                        // OSI map0: map water with sea bed in the north or west gets its edge statics (1796 on -5 and +5)
+                        if (edgeIds.Length > 0)
+                        {
+                            int rn = RowAt(x, y - 1), rw = RowAt(x - 1, y);
+                            if ((rn >= 1 && rn <= rows) || (rw >= 1 && rw <= rows))
+                            {
+                                for (int e = 0; e < edgeZ.Length; e++)
+                                {
+                                    statics.Add(MapData.Add(new StaticItem { Id = Pick(s.MapWaterEdge, x, y + e, 2), X = x, Y = y, Z = bb + s.SurfaceDepth + edgeZ[e] }));
+                                }
+                            }
+                        }
                         continue;
                     }
                     ushort[] ids = rowIds[Math.Min(Math.Max(d, 1) - 1, rowIds.Count - 1)];
                     ushort ground = ids[Hash(x * 3 + 1, y * 5 + 2) % (uint)ids.Length];
-                    SetLand(x, y, ground, bb + s.SeabedDepth);
+                    if (d >= 1 && d <= rings.Count)
+                    {
+                        var (ringIds, outward) = rings[d - 1];
+                        int place = RingPlace(x, y, d, outward);
+                        if (place >= 0 && place < ringIds.Length)
+                        {
+                            ground = ringIds[place];
+                        }
+                    }
+                    // OSI map0: the outer row rises to the water line where map water lies west, north or north-west (corner model)
+                    bool raise = s.OuterRaise && !wholeSea && (RowAt(x - 1, y) > rows || RowAt(x, y - 1) > rows || RowAt(x - 1, y - 1) > rows);
+                    SetLand(x, y, ground, bb + (raise ? s.SurfaceDepth : s.SeabedDepth));
                     waterTiles++;
                     if (covered.Contains(y * W + x))
                     {
@@ -1279,12 +1408,13 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
             Rectangle around = Rectangle.Intersect(Rectangle.Inflate(area, 2, 2), new Rectangle(0, 0, map.Width, map.Height));
             Dictionary<int, List<StaticItem>> index = Index(map, around);
             LowMarkSet lowMarks = LowMarks(s);
+            HashSet<ushort> raised = RaisedSeabed(s);
             var waterMask = new bool[around.Width * around.Height];
             for (int y = around.Top; y < around.Bottom; y++)
             {
                 for (int x = around.Left; x < around.Right; x++)
                 {
-                    waterMask[(y - around.Y) * around.Width + x - around.X] = IsWaterLand(map.Tiles[y * W + x]) || IsSeaCell(map, index, x, y, full) || IsLowSeaCell(map, index, x, y, lowMarks);
+                    waterMask[(y - around.Y) * around.Width + x - around.X] = IsWaterLand(map.Tiles[y * W + x]) || IsSeaCell(map, index, x, y, full) || IsLowSeaCell(map, index, x, y, lowMarks) || IsRaisedSeaCell(map, index, x, y, full, raised);
                 }
             }
             bool Water(int x, int y) => !around.Contains(x, y) || waterMask[(y - around.Y) * around.Width + x - around.X];

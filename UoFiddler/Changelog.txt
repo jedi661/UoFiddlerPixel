@@ -43,6 +43,9 @@ Version : 4.12.32 #XG1
 - Coasts rebuilt after the UO-Caeri logic in Dragon and WorldForge (relative heights, style files in `DragonData/Kuesten`), coast check and self test.
 - New coast style **Caeri-Low** (setting "Küstenlinie" High / Low): the edge pieces of the coasts below left / below right lie one cell lower, with Caeri's junction rules
   for tips, stairs and bays (taken from UO-Caeri `B2MRender`). Caeri-High stays exactly as before.
+- OSI sea bed of the original map0 (analysed from the real map): two brown transition rings (0050–0057 / 004c–004f, 0058–0063), dark fill 0064,
+  outer row rising to the water line, map water edge 1796 on −5 and +5. New coast style **OSI-Map0**; OSI-Carmen now uses the brown ids.
+  New style settings: transition rings, raise outer row, map water edge.
 - Ring profiles (coast wedge, rings around mountains, old OSI coasts in drawn regions).
 - Quick bar with symbols, even brushes, pipette, examples; lighting and textures in the CGI view like CentrED#; water see-through switch.
 - World recipe (islands, themes, mountains, rivers, towns, dungeons, sketch) and "My sets" (own stamps, templates and scatter sets placed by click).

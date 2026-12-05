@@ -413,7 +413,12 @@
     * Varianten wie bei Caeri: „base“ = kleinere Caeri-Nummer, „twin“ = größere (klassisch umgekehrt: 13041 + k ↔ 17ac − k).
     * Versetzte Stücke nur noch auf Felder im Bereich (deren alte Wasser-Statics werden entfernt); Stücke von Ufern knapp außerhalb kommen herein. Gleiche Stücke doppelt auf einem Feld fallen weg.
     * Erneutes Bauen / Prüfen ohne Wasser-Maske: Wasserfeld auch, wenn ein Low-Stück (Kante N / W, Ecke N+W, Spitze NW) oder ein Wasser-Stück auf Meeresboden-Textur über dem Boden liegt. Test: 200 Gras-Inseln zweiter Bau ohne Änderung, Prüfen ohne Befund. Grenzfall Sandstrand + Sand-Meeresboden: einzelne Felder (~1–2 je Insel) können beim zweiten Bau ohne Maske kippen; der Compiler gibt die Maske mit.
-    * Braune Meeresboden-IDs für OSI-Carmen: weder im Netz noch in UO-Caeri (dort „Wasser: OSI (noch nicht gebaut)“) zu finden – weiter vom Besitzer.
+    * Braune Meeresboden-IDs: weder im Netz noch in UO-Caeri (dort „Wasser: OSI (noch nicht gebaut)“) – kamen dann aus den map0-Bereichs-Auswertungen des Besitzers (siehe 72).
+72. **WorldForge 82** OSI-Meeresboden aus der echten map0 (Bereichs-Auswertungen x 11–63 / y 13–54 und x 2076–2110 / y 2735–2774):
+    * `CoastStyle.SeabedRings` (Ringe mit |, je 12 IDs: Kante N O S W, Ecke N+W N+O O+S S+W, Spitze NW NO SO SW; „innen:“ = Richtung zum Ufer, „außen:“ = zur nächsten Reihe), `OuterRaise`, `MapWaterEdge` / `MapWaterEdgeZ`.
+    * Ring 1 innen 0050–0053 / 004c–004f / 0054–0057, Ring 2 außen 005e 005f 005c 005d / 0062 0063 0060 0061 / 005a 005b 0058 0059, Füllung 0064 (0052, 004f, 0057, 005e, 0063, 005b nur aus der Nummernfolge abgeleitet).
+    * Rand: Meeresboden mit Kartenwasser im W / N / NW auf −5; Kartenwasser mit Meeresboden im N / W: 1796 auf −5 und +5. Erneutes Bauen erkennt den angehobenen Rand (44er auf dem Boden einer Meeresboden-Textur).
+    * Stil `OSI-Map0` (6 Reihen, Land-Ringe OSI-Ufer), `OSI-Carmen` mit den braunen IDs (4 Reihen). Test: Raster gleicht den map0-Mustern; 2×200 Inseln stabil, Prüfen ohne Befund.
 
 ## Offen / als Nächstes
 
