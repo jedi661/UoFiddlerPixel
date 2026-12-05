@@ -617,6 +617,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public override string ToString() => Enabled ? "an" : "aus";
     }
 
+    /// <summary>An area of the world with its own coast style.</summary>
+    public sealed class WfCoastRegion
+    {
+        public int X { get; set; }
+        public int Y { get; set; }
+        public int W { get; set; }
+        public int H { get; set; }
+        public string Style { get; set; } = string.Empty;
+    }
+
     /// <summary>A WorldForge project (saved as *.worldforge.json).</summary>
     public sealed class WfProject
     {
@@ -653,6 +663,23 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [Category("4 Dragon"), DisplayName("Gruppen")] public WfGroupMap Groups { get; set; } = new WfGroupMap();
 
         [Browsable(false)] public List<WfFeature> Features { get; set; } = new List<WfFeature>();
+
+        /// <summary>Coast regions: areas with their own coast style (right click on a marked area ▸ Küste). Only with the coast builder.</summary>
+        [Browsable(false)] public List<WfCoastRegion> CoastRegions { get; set; } = new List<WfCoastRegion>();
+
+        /// <summary>The coast regions for the compiler / the coast builder (default = the coast style of the water settings).</summary>
+        public CoastRegionSet CoastRegionSet()
+        {
+            var set = new CoastRegionSet { DefaultStyle = string.IsNullOrWhiteSpace(Water?.CoastStyle) ? "Caeri-High" : Water.CoastStyle };
+            foreach (WfCoastRegion r in CoastRegions ?? new List<WfCoastRegion>())
+            {
+                if (r.W > 0 && r.H > 0 && !string.IsNullOrWhiteSpace(r.Style))
+                {
+                    set.Regions.Add(new CoastRegion { Area = new System.Drawing.Rectangle(r.X, r.Y, r.W, r.H), Style = r.Style });
+                }
+            }
+            return set;
+        }
 
         public static JsonSerializerOptions JsonOptions => new JsonSerializerOptions { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 

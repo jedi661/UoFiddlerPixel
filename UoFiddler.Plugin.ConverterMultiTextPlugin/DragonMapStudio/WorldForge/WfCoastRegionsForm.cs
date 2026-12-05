@@ -48,6 +48,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             public Action Check { get; set; }
 
             public Action<string> Say { get; set; }
+
+            /// <summary>Draws the test island with a coast region of the given style into the map (middle of the view).</summary>
+            public Action<string> TestIsland { get; set; }
         }
 
         private readonly Host _host;
@@ -104,7 +107,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             var buildAll = new Button { Text = "Küste bauen – ganze Karte, alle Bereiche", Width = 336, Height = 30 };
             var buildOne = new Button { Text = "Nur gewählten Bereich bauen", Width = 165, Height = 28 };
             var check = new Button { Text = "Küste prüfen", Width = 165, Height = 28 };
-            buildRow.Controls.AddRange(new Control[] { _frames, buildAll, buildOne, check });
+            var island = new Button { Text = "Test-Insel mit diesem Stil in die Karte", Width = 336, Height = 28 };
+            buildRow.Height = 136;
+            buildRow.Controls.AddRange(new Control[] { _frames, buildAll, buildOne, check, island });
+            island.Click += (s, e) =>
+            {
+                string n = _list.SelectedItem is CoastRegion sr && _list.Focused ? sr.Style : _style.SelectedItem as string;
+                if (n != null)
+                {
+                    _host.TestIsland?.Invoke(n);
+                    Fill();
+                }
+            };
 
             left.Controls.Add(_list);
             left.Controls.Add(listLabel);
@@ -121,6 +135,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tips.SetToolTip(up, "Nach oben = früher gebaut; bei Überlappung gewinnt der untere Bereich.");
             tips.SetToolTip(buildAll, "Baut die Küste der ganzen Karte: jeder Bereich mit seinem Stil, alles andere mit dem Standard-Stil. Ein zweiter Bau ändert nichts. Strg+Z nimmt alles zurück.");
             tips.SetToolTip(buildOne, "Baut nur den gewählten Bereich neu (mit seinem Stil).");
+            tips.SetToolTip(island, "Zeichnet die Test-Insel (48×48: Wiese, Sandstrand, Bucht, Landzunge) in die Mitte der Ansicht, legt einen Küsten-Bereich mit dem gewählten Stil darum und baut die Küste. Strg+Z nimmt alles zurück.");
             tips.SetToolTip(check, "Prüft die Küste – jede Kachel nach dem Stil ihres Bereichs. Fehler werden magenta markiert.");
 
             Controls.Add(_info);

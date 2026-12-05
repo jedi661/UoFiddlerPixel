@@ -613,6 +613,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             }
             File.WriteAllText(HintPath(path), $"CoastProfile={probe.CoastProfile}\nCoastWaterStatics={probe.CoastWaterStatics}\nSmoothCoast={probe.SmoothCoast}\nCoastWaterStaticIds={probe.CoastWaterStaticIds}\nWaterSurfaceZ={probe.WaterSurfaceZ}\nSkipStaticTransitionGroups={probe.SkipStaticTransitionGroups}\nExtraHeightsAfterTransitions={probe.ExtraHeightsAfterTransitions}\nSkipMapTransitionGroups={probe.SkipMapTransitionGroups}\n" +
                 $"CoastStyleName={probe.CoastStyleName}\nCoastWaterGroups={probe.CoastWaterGroups}\n");
+            // the coast regions of the WorldForge project (mixed coast styles) go along with the map
+            if (probe.CoastRegions != null && probe.CoastRegions.Regions.Count > 0)
+            {
+                probe.CoastRegions.Save(CoastRegionPath(path));
+            }
             map.FilePath = path;
             map.Modified = false;
             SetMap(map);

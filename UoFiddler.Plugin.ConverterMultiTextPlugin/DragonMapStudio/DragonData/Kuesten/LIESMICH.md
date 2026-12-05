@@ -131,6 +131,19 @@ Ein Strand mit Low-Küste, eine Insel wie die OSI-Karte, der Rest Caeri-High –
   Jeder Stil ändert nur die Kacheln seines Bereichs. Ein zweiter Bau ändert nichts (getestet: alle 12 Paare der 4 Stile, je 40 Inseln, Prüfen ohne Befund).
 * Stil wechseln auf einer **schon gebauten** Küste geht, Prüfen ist danach sauber. Aber: Land-Ringe senken nur (ein Wechsel weg von OSI-Map0 hebt den Keil
   nicht wieder an), und ein Meeresboden außerhalb der Reihen bleibt Meeresboden. Ganz genau wie neu gebaut wird es auf der Rohkarte.
-* Die Bereiche gelten für die Schnellleiste. Dragon-Bau / WorldForge bauen weiter mit einem Stil (Einstellung „Küsten-Stil“).
+* Die Bereiche gelten überall – je Ort mit dem **Kontextmenü „Küste (Küsten-Stil)“** (Rechtsklick):
+  * **CGI-Ansicht:** markieren ▸ Rechtsklick ▸ Küste ▸ „Küsten-Stil für die Auswahl“ ▸ Stil. Danach „Küste bauen“ (Schnellleiste).
+  * **Karten-Editor (Farbkarte):** mit dem Werkzeug „Auswahl“ ein Rechteck ziehen ▸ Rechtsklick ▸ Küste ▸ Stil. Die Bereiche stehen als
+    farbige Rahmen auf der Farbkarte und liegen neben ihr als `<karte>.kuesten-bereiche.txt`. **Jeder Bau** dieser Karte nimmt sie
+    (MUL-Bau, CGI-Ansicht aktualisieren, Ausschnitte).
+  * **WorldForge:** Strg+Ziehen markiert ▸ Rechtsklick ▸ Küste ▸ Stil. Die Bereiche stehen im Projekt und als Rahmen in der Vorschau.
+    Sie wirken bei der Küsten-Art **„Küsten-Baukasten“**; bei der Übernahme in den Karten-Editor gehen sie mit.
+  * „Küsten-Bereich hier entfernen“ (Rechtsklick in einen Rahmen) nimmt ihn wieder heraus.
+* **Test-Insel:** dieselbe 48×48-Insel wie in der Vorschau (links Wiese, rechts Sand, Bucht, Landzunge) in die Karte zeichnen:
+  * eigener Knopf **„Küste / Test-Insel“** in der Werkzeugleiste des Karten-Editors und von WorldForge – Stil wählen, ansehen, „Test-Insel … zeichnen“;
+  * im Fenster Küsten-Bereiche (Schnellleiste) der Knopf „Test-Insel mit diesem Stil in die Karte“;
+  * oder Rechtsklick ▸ Küste ▸ „Test-Insel hier zeichnen“ – nur die Insel oder mit einem Küsten-Bereich des gewählten Stils.
+  Die Insel liegt in der Mitte der sichtbaren Karte (bzw. an der Maus). Strg+Z nimmt sie zurück. Im Karten-Editor zeigt „CGI-Ansicht aktualisieren“
+  die gebaute Küste, in der CGI-Ansicht wird sie gleich gebaut, in WorldForge ist sie ein Element „Insel“ (ohne Berge, Flüsse, Städte).
 
 Hinweis zur Low-Küste: Wird eine schon gebaute Low-Küste noch einmal gebaut oder geprüft (Schnellleiste), erkennt der Baukasten die Wasserfelder ohne 44er an ihrem Randstück und der Meeresboden-Textur. Ist der Strand aus derselben Textur wie der Meeresboden (Sand auf Sand), können dabei einzelne Felder kippen. Beim Bau über Dragon / WorldForge tritt das nicht auf.

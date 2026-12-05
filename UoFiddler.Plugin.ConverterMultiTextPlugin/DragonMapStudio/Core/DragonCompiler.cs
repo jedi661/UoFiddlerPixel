@@ -120,6 +120,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         public Action<MapData, Action<string>> PostProcess { get; set; }
 
         /// <summary>
+        /// Coast regions (mixed coast styles): areas with their own coast style, the rest keeps 'CoastStyleName'. Set by the studio /
+        /// WorldForge before a build, not saved. Null or no region = one style as before.
+        /// </summary>
+        [Browsable(false), System.Text.Json.Serialization.JsonIgnore]
+        public CoastRegionSet CoastRegions { get; set; }
+
+        /// <summary>Map position of the built part (a cut-out starts there): the regions are moved by it. Not saved.</summary>
+        [Browsable(false), System.Text.Json.Serialization.JsonIgnore]
+        public System.Drawing.Point CoastRegionOrigin { get; set; }
+
+        /// <summary>
         /// The statics layer holds ALL statics (a whole map converted from the CGI view): Dragon then sets no statics of its own
         /// (no static transitions, items, water / NODRAW statics) – otherwise they would be there twice.
         /// </summary>
@@ -545,7 +556,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
                     {
                         cells[i] = water.Contains(_group[i]);
                     }
-                    _log(CoastBuilder.ApplyAll(finished, coastStyle, cells));
+                    CoastRegionSet regions = _o.CoastRegions?.Shifted(-_o.CoastRegionOrigin.X, -_o.CoastRegionOrigin.Y, _w, _h);
+                    if (regions != null && regions.Regions.Count > 0)
+                    {
+                        // mixed coast styles: every region with its style, the rest with the style of the settings
+                        regions.DefaultStyle = _o.CoastStyleName;
+                        _log("Küste (gemischt): " + regions.Build(finished, new System.Drawing.Rectangle(0, 0, _w, _h), null, cells).report);
+                    }
+                    else
+                    {
+                        _log(CoastBuilder.ApplyAll(finished, coastStyle, cells));
+                    }
                 }
                 _o.PostProcess?.Invoke(finished, _log);
                 _statics = finished.ToEntries();

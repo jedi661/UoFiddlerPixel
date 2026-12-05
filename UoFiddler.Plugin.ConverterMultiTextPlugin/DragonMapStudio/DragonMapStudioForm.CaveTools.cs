@@ -105,6 +105,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             isoView.CaveEntrancePresets = () => CaveEntrancePresets.All;
             CaveEntrancePresets.Extra = () => _cavePatternTemplates;
             InitEditorEntrances();
+            InitEditorCoastRegions();
             CaveEntrancePresets.SearchFolders = () =>
             {
                 var list = new List<string>();

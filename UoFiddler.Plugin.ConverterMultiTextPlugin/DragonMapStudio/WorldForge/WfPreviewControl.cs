@@ -40,6 +40,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Rectangle Selection { get; set; }
 
+        /// <summary>Coast regions (mixed coast styles): coloured frames with the style name, null = none.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public List<(Rectangle area, Color color, string label)> RegionOverlay { get; set; }
+
         /// <summary>The marked rectangle changed (Strg + drag finished).</summary>
         public event EventHandler SelectionRectChanged;
 
@@ -110,6 +114,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             Invalidate();
         }
 
+        /// <summary>The visible part of the map in tiles.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public RectangleF VisibleMapRect => _zoom <= 0 ? RectangleF.Empty : new RectangleF(_origin.X, _origin.Y, (float)(Width / _zoom), (float)(Height / _zoom));
+
         public void FitToView()
         {
             if (Width < 10 || Height < 10)
@@ -172,6 +180,24 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     {
                         PointF p = ToScreen(0, y);
                         g.DrawLine(pen, rect.Left, p.Y, rect.Right, p.Y);
+                    }
+                }
+            }
+            if (RegionOverlay != null)
+            {
+                foreach (var (area, color, label) in RegionOverlay)
+                {
+                    PointF r0 = ToScreen(area.Left, area.Top), r1 = ToScreen(area.Right, area.Bottom);
+                    using (var fill = new SolidBrush(Color.FromArgb(35, color)))
+                    using (var pen = new Pen(color, 2f))
+                    using (var back = new SolidBrush(Color.FromArgb(190, 0, 0, 0)))
+                    using (var text = new SolidBrush(color))
+                    {
+                        g.FillRectangle(fill, r0.X, r0.Y, r1.X - r0.X, r1.Y - r0.Y);
+                        g.DrawRectangle(pen, r0.X, r0.Y, r1.X - r0.X, r1.Y - r0.Y);
+                        SizeF size = g.MeasureString(label, Font);
+                        g.FillRectangle(back, r0.X + 2, r0.Y + 2, size.Width, size.Height);
+                        g.DrawString(label, Font, text, r0.X + 2, r0.Y + 2);
                     }
                 }
             }

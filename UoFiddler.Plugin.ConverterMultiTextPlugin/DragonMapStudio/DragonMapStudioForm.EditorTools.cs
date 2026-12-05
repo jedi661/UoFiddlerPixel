@@ -522,6 +522,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             BuildOptions o = CurrentBuildOptions();
             o.ExtraStatics = _staticsLayer.Crop(r8);
             o.ExtraHeights = _staticsLayer.CropHeights(r8);
+            o.CoastRegionOrigin = r8.Location;
             o.ExtraStaticsComplete = _staticsLayer.Complete;
             DragonRuleSet rules = _rules;
             List<LayerStatic> layer = _staticsLayer.Items.Where(st => sel.Contains(st.X, st.Y)).ToList();
@@ -908,6 +909,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             BuildOptions o = CurrentBuildOptions();
             o.ExtraStatics = _staticsLayer.Crop(r);
             o.ExtraHeights = _staticsLayer.CropHeights(r);
+            o.CoastRegionOrigin = r.Location;
             o.ExtraStaticsComplete = _staticsLayer.Complete;
             DragonRuleSet rules = _rules;
             EnsureCaveRule(crop);
@@ -1032,6 +1034,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 }
             }).Enabled = _staticsLayer.Heights.Count > 0;
             _editorMenu.Items.Add(heights);
+            _editorMenu.Items.Add(EditorCoastMenu(new Point(e.X, e.Y)));
             _editorMenu.Items.Add(BookmarkMenu(new Point(e.X, e.Y), true));
             var tools = new ToolStripMenuItem(L.T("Werkzeug"));
             foreach ((string text, MapTool tool) in new[]

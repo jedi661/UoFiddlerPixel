@@ -103,6 +103,10 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tool.Items.Add(new ToolStripSeparator());
             tool.Items.Add(new ToolStripButton("Meine Sets", null, (s, e) => OpenSets()) { ToolTipText = "Deine Farb-Stempel, Vorlagen und Streu-Sets aus Dragon: markieren und per Klick in die Vorschau setzen (oder zufällig verteilen)." });
             tool.Items.Add(new ToolStripButton("Welt-Rezept", null, (s, e) => OpenRecipe()) { ToolTipText = "Welt aus einem Rezept: wie viele Kontinente / Inseln / Eilande, Größe, Form (rund, länglich, lang und schmal, zerklüftet, Ring, Atoll, Vulkan), Themen, Berge, Flüsse, Seen, Städte, Dungeons, eigene Vorlagen – speichern und wieder laden." });
+            tool.Items.Add(new ToolStripButton("Küste / Test-Insel", null, (s, e) => ShowCoastStyles())
+            {
+                ToolTipText = "Küsten-Stile ansehen (Test-Insel + Erklärung) und die Test-Insel mit einem Küsten-Bereich in die Welt setzen. Stile mischen: Bereich mit Strg + Ziehen markieren ▸ Rechtsklick ▸ Küste."
+            });
             tool.Items.Add(new ToolStripButton("Vorschau (F5)", null, (s, e) => StartPreview()));
             tool.Items.Add(new ToolStripButton("Aufbau zeigen", null, (s, e) => ShowBuildUp()) { ToolTipText = "Die Vorschau Schritt für Schritt: Grund → Wasser → Orte & Wege → Bewuchs → Höhlen & Dungeons." });
             tool.Items.Add(new ToolStripButton("Welt bauen (F6)", null, (s, e) => StartFull()) { Font = new Font(SystemFonts.MessageBoxFont, FontStyle.Bold) });
@@ -369,6 +373,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             _projectFile = file;
             _preview.Features = p.Features;
             _preview.Selected = null;
+            UpdateCoastOverlay();
             _preview.SetMapSize(p.Width, p.Height);
             _preview.FitToView();
             _projectGrid.SelectedObject = p;
@@ -896,6 +901,9 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 menu.Items.Add("Element löschen", null, (s, e) => { SelectFeature(f, true); DeleteFeature(); });
                 menu.Items.Add(new ToolStripSeparator());
             }
+            menu.Items.Add(WfCoastMenu.Build(!sel.IsEmpty && sel.Contains(mp) ? sel : (Rectangle?)null, mp, _project.CoastRegionSet(),
+                (r, style) => AddCoastRegion(r, style), RemoveCoastRegion, PlaceTestIsland, ShowCoastStyles));
+            menu.Items.Add(new ToolStripSeparator());
             var add = new ToolStripMenuItem("Hier hinzufügen");
             foreach (WfFeatureKind k in Enum.GetValues(typeof(WfFeatureKind)))
             {
@@ -915,6 +923,75 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             menu.Items.Add(add);
             menu.Show(_preview, sp);
+        }
+
+        // ================================================================== coast regions (mixed coast styles), test island
+
+        private void UpdateCoastOverlay()
+        {
+            _preview.RegionOverlay = (_project.CoastRegions ?? new List<WfCoastRegion>()).Select((r, i) => (new Rectangle(r.X, r.Y, r.W, r.H), CoastRegionSet.ColorOf(r.Style), $"{i + 1}: {r.Style}")).ToList();
+            _preview.Invalidate();
+        }
+
+        private void AddCoastRegion(Rectangle r, string style, bool quiet = false)
+        {
+            _project.CoastRegions ??= new List<WfCoastRegion>();
+            _project.CoastRegions.Add(new WfCoastRegion { X = r.X, Y = r.Y, W = r.Width, H = r.Height, Style = style });
+            _preview.Selection = Rectangle.Empty;
+            UpdateCoastOverlay();
+            Changed();
+            if (!quiet)
+            {
+                Log($"Küsten-Bereich {r.Width}×{r.Height} bei {r.X},{r.Y}: Stil '{style}' (der Rest: '{_project.Water.CoastStyle}'). Wirkt beim Bauen (CGI / MUL)." + CoastModeHint());
+            }
+        }
+
+        private void RemoveCoastRegion(CoastRegion r)
+        {
+            int i = (_project.CoastRegions ?? new List<WfCoastRegion>()).FindLastIndex(q => q.X == r.Area.X && q.Y == r.Area.Y && q.W == r.Area.Width && q.H == r.Area.Height && q.Style == r.Style);
+            if (i < 0)
+            {
+                return;
+            }
+            _project.CoastRegions.RemoveAt(i);
+            UpdateCoastOverlay();
+            Changed();
+            Log($"Küsten-Bereich '{r.Style}' entfernt.");
+        }
+
+        private string CoastModeHint() => _project.Water.CoastMode == WfCoastMode.Osi ? string.Empty
+            : " Hinweis: Küsten-Bereiche wirken nur mit Wasser ▸ Küsten-Art „Küsten-Baukasten“.";
+
+        /// <summary>The test island of the coast style preview as a small island element (no mountains, rivers, towns), optionally with a coast region.</summary>
+        private void PlaceTestIsland(Point at, string style)
+        {
+            int size = CoastPreview.Size;
+            var f = new WfFeature
+            {
+                Kind = WfFeatureKind.Island, Name = "Test-Insel" + (style != null ? " " + style : string.Empty), X = at.X, Y = at.Y,
+                RadiusX = size * 3 / 8, RadiusY = size * 5 / 16, Theme = WfTheme.Temperate, Mountains = 0, Rivers = 0, AutoTowns = 0, SeedOffset = Environment.TickCount & 0x3FF
+            };
+            _project.Features.Add(f);
+            if (style != null)
+            {
+                AddCoastRegion(new Rectangle(at.X - size / 2, at.Y - size / 2, size, size), style, true);
+            }
+            RefreshList();
+            SelectFeature(f, true);
+            Changed();
+            Log($"Test-Insel bei {at.X},{at.Y}" + (style != null ? $" mit Küsten-Bereich '{style}'" : string.Empty) + ". Ansehen: Rechtsklick ▸ In CGI ansehen, oder Welt bauen." + CoastModeHint());
+        }
+
+        private void ShowCoastStyles()
+        {
+            var at = new Point(_project.Width / 2, _project.Height / 2);
+            RectangleF v = _preview.VisibleMapRect;
+            if (v.Width > 0)
+            {
+                at = new Point((int)(v.X + v.Width / 2), (int)(v.Y + v.Height / 2));
+            }
+            using var f = new WfCoastStyleViewer(_project.Water.CoastStyle, style => PlaceTestIsland(at, style), "in die WorldForge-Welt");
+            f.ShowDialog(this);
         }
 
         private void AddRect(WfFeatureKind kind, Rectangle r, string name)
@@ -1377,6 +1454,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             o.CoastWaterGroups = waterGroup;
             if (water.CoastMode == WfCoastMode.Osi)
             {
+                // mixed coast styles: the coast regions of the project (right click ▸ Küste)
+                o.CoastRegions = _project.CoastRegionSet();
                 // coast builder: built by the compiler as the last step on the finished map; no other coast, no Dragon water statics
                 o.CoastProfile = false;
                 o.CoastWaterStatics = false;
@@ -1424,6 +1503,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             IndexedMap part = _worldMap.Crop(crop);
             var o = new BuildOptions { WriteReport = false };
             AdjustBuild(o);
+            o.CoastRegionOrigin = crop.Location;
             o.ExtraStatics = layer.Items.Where(s => crop.Contains(s.X, s.Y)).Select(s => { s.X -= crop.X; s.Y -= crop.Y; return s; }).ToList();
             o.ExtraHeights = new Dictionary<int, (sbyte z, ushort colour)>();
             foreach (var kv in layer.Heights)

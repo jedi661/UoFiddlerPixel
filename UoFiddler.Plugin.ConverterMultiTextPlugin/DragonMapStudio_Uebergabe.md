@@ -427,6 +427,13 @@
     * Datei `map<N>.kuesten-bereiche.txt` neben den MULs, sonst `WorldForge\kuesten-bereiche-<B>x<H>.txt`. Bringt die Datei Bereiche mit, wird ihr Standard der Stil der Schnellleiste.
     * Test: 12 Stil-Paare × 40 Inseln (linke / rechte Hälfte): zweiter Bau ohne Änderung, Prüfen ohne Befund; Einzelstil über `Build` = `ApplyAll`; Küsten-, Low- und Ring-Tests wie vorher. Wechsel auf vorgebauter Küste: Prüfen sauber, außer nach Caeri-Low → anderer Stil (einzelne alte Low-Stücke, ~2 je Insel an der Grenze).
     * Offen: Dragon-Compiler / WorldForge-Bau kennen die Bereiche nicht (bauen mit einem Stil); Vorschau zeigt bei Caeri-Low auf Sand den bekannten Sand-auf-Sand-Fall.
+74. **WorldForge 84** Küsten-Bereiche überall (Kontextmenü) und Test-Insel-Knopf:
+    * `WfCoastMenu.Build` – ein Menü „Küste (Küsten-Stil)“ für WorldForge (`WorldForgeForm.ShowMapMenu`), Karten-Editor (`EditorTools`, `DragonMapStudioForm.CoastRegions.cs`) und CGI-Ansicht (`Workspace` → `WfQuickBar.CoastMenu`). `WfCoastStyleViewer` = Stile + Knopf „Test-Insel … zeichnen“.
+    * Compiler: `BuildOptions.CoastRegions` / `CoastRegionOrigin` (JsonIgnore); Ausschnitte verschieben mit `CoastRegionSet.Shifted`. Mit Bereichen `regions.Build`, sonst `CoastBuilder.ApplyAll`.
+    * Karten-Editor: `<karte>.kuesten-bereiche.txt`, `ApplyEditorCoastRegions` in `CurrentBuildOptions`, Ursprung bei Ausschnitten (CgiToColor, EditorTools, Pattern); `StartBuild` lädt die Datei der Quellkarte. Test-Insel über `MapCanvas.WriteBlock` (ein Undo-Schritt), Farben über `rules.NearestIndex` (Wasser-Gruppe der Einstellungen, Gras 00, Sand 05).
+    * WorldForge: `WfProject.CoastRegions` (`WfCoastRegion`), `WfPreviewControl.RegionOverlay`, nur bei `WfCoastMode.Osi`; Übernahme schreibt die Datei neben die Karte. Test-Insel = Element Insel (Radius 18/15, ohne Berge/Flüsse/Städte).
+    * CGI: `WfQuickBar.PlaceTestIsland` schreibt die rohe Insel, entfernt Statics im Block, baut die Küste – ein Undo-Schritt.
+    * Test: Compiler gemischt (OSI-Kacheln nur in der rechten Insel), Ausschnitt mit Ursprung, Prüfen ok; Einzelstil / kb / rg / mix unverändert. UI unter Linux nicht durchgeklickt.
 
 ## Offen / als Nächstes
 

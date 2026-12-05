@@ -52,6 +52,9 @@ Version : 4.12.32 #XG1
 - Preview per coast style: a test island built with the style (real iso view), a cross section and a plain explanation of what the style does
   and where it fits – in the coast style dialog and in the regions window.
 - Fixed: a style with land rings (OSI-Map0) lowered one more row of land with every new "Küste bauen".
+- Coast styles in the context menu everywhere (WorldForge, Karten-Editor, CGI view): mark an area ▸ right click ▸ "Küste" ▸ style.
+  The Dragon build and WorldForge now use the coast regions too (also in cut-outs); Karten-Editor stores them as `<map>.kuesten-bereiche.txt`.
+- New button "Küste / Test-Insel" (Karten-Editor and WorldForge): look at the coast styles and draw the test island with a coast region into the map.
 - Ring profiles (coast wedge, rings around mountains, old OSI coasts in drawn regions).
 - Quick bar with symbols, even brushes, pipette, examples; lighting and textures in the CGI view like CentrED#; water see-through switch.
 - World recipe (islands, themes, mountains, rivers, towns, dungeons, sketch) and "My sets" (own stamps, templates and scatter sets placed by click).

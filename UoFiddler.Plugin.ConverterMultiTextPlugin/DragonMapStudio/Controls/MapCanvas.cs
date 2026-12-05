@@ -1871,6 +1871,35 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             Invalidate();
         }
 
+        /// <summary>Writes a block of colours at 'p' (top left) as one undo step; 0xFFFF = keep the map colour.</summary>
+        public void WriteBlock(IndexedMap buffer, Point p, string name)
+        {
+            if (_map == null || buffer == null)
+            {
+                return;
+            }
+            var r = Rectangle.Intersect(new Rectangle(p.X, p.Y, buffer.Width, buffer.Height), _map.Bounds);
+            if (r.Width <= 0 || r.Height <= 0)
+            {
+                return;
+            }
+            _history?.Begin(name);
+            _history?.Touch(r);
+            for (int y = r.Top; y < r.Bottom; y++)
+            {
+                for (int x = r.Left; x < r.Right; x++)
+                {
+                    ushort c = buffer.Pixels[(y - p.Y) * buffer.Width + (x - p.X)];
+                    if (c != ushort.MaxValue)
+                    {
+                        _map.Pixels[y * _map.Width + x] = c;
+                    }
+                }
+            }
+            Changed(r);
+            EndEdit();
+        }
+
         private void PasteAt(Point p)
         {
             var r = new Rectangle(p.X, p.Y, _pasteBuffer.Width, _pasteBuffer.Height);
