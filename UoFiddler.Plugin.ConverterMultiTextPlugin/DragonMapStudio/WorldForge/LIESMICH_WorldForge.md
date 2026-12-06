@@ -71,6 +71,16 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 85“: Sammelkasten (Bauteile)
+
+* CGI-Ansicht ▸ **▦ Sammelkasten** (oder Rechtsklick ▸ Sammelkasten): fertige Bauteile nach Kategorien (Brücken, Zelte, Brunnen,
+  Burgmauern, Türme …) mit Bild, Größe und Höhe. „In die CGI-Karte setzen“ / Doppelklick → Klick in die Karte setzt die Mitte
+  des Bauteils, auf Wunsch mit geebnetem Boden. Strg+Z nimmt es zurück.
+* Eigene Bauteile: Statics auswählen oder Bereich markieren ▸ „Auswahl … speichern“ (z. B. eine selbst gebaute runde Burgmauer).
+  Dateien hinzufügen: Text-Multi, Static-Export (XML), UOA, CSV. Dazu multi.mul-Nummern und MultiEditor-Vorlagen.
+* Multi-Dateien mit Flag 0 bei allen Teilen werden jetzt ganz gelesen (vorher leer); Static-Export (XML) als Multi-Quelle in WorldForge.
+* Näheres: `DragonData\Sammelkasten\LIESMICH.md`.
+
 ## Neu in „WorldForge 84“: Küsten-Stil im Kontextmenü, Test-Insel-Knopf
 
 * Rechtsklick ▸ **Küste (Küsten-Stil)** in WorldForge, im Karten-Editor und in der CGI-Ansicht: Stil für die Markierung, Bereich entfernen,
