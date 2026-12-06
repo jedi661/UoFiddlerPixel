@@ -218,4 +218,7 @@
 	    <LastGenOutput>Settings.Designer.cs</LastGenOutput>
 	  </None>
 	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="DragonMapStudio\DragonData\Sammelkasten\Burgmauern\" />
+	</ItemGroup>
 </Project>
