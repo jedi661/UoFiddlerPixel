@@ -1356,6 +1356,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             DrawCoordLines(g);
             DrawToolOverlay(g);
             DrawRegionOverlay(g);
+            EditLayer?.Paint(g, this, (float)(1 / Math.Max(0.01, _zoom)));
             DrawAutoMarks(g);
             if (_areaPaste && _areaClip != null && _map.InBounds(_hover.X, _hover.Y))
             {
@@ -1592,6 +1593,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 return;
             }
             Point tile = TileAt(e.Location);
+            if (EditLayer != null && EditLayer.MouseDown(tile, e))
+            {
+                Invalidate();
+                return;
+            }
             StaticItem hit = HitStatic(e.Location);
 
             if (e.Button == MouseButtons.Right)
@@ -1764,6 +1770,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 return;
             }
             Point t = TileAt(e.Location);
+            if (EditLayer != null && EditLayer.MouseMove(t, e))
+            {
+                _hover = t;
+                Invalidate();
+                return;
+            }
             if (_map.InBounds(t.X, t.Y))
             {
                 _lastTile = t;
@@ -1796,6 +1808,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             {
                 _panning = false;
                 Cursor = Cursors.Default;
+            }
+            if (EditLayer != null && _map != null && EditLayer.MouseUp(TileAt(e.Location), e))
+            {
+                Invalidate();
+                return;
             }
             if (ToolMouseUp(e))
             {

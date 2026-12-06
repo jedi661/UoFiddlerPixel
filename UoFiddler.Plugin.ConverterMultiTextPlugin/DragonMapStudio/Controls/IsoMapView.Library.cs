@@ -14,11 +14,28 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Drawing;
 using System.Linq;
+using System.Windows.Forms;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core;
 
 namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
 {
+    /// <summary>
+    /// An edit layer over the CGI view (e.g. the road network): gets the mouse first (true = handled) and draws over the map.
+    /// The graphics of Paint are in view coordinates; 'px' is one screen pixel.
+    /// </summary>
+    public interface IIsoEditLayer
+    {
+        bool MouseDown(Point tile, MouseEventArgs e);
+
+        bool MouseMove(Point tile, MouseEventArgs e);
+
+        bool MouseUp(Point tile, MouseEventArgs e);
+
+        void Paint(Graphics g, IsoMapView view, float px);
+    }
+
     public partial class IsoMapView
     {
         private string _pieceName;
@@ -26,6 +43,33 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
         /// <summary>Level the land under a placed Sammelkasten piece to the height at the click.</summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool PieceLevelGround { get; set; } = true;
+
+        private IIsoEditLayer _editLayer;
+
+        /// <summary>The edit layer that gets the mouse first (null = none).</summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public IIsoEditLayer EditLayer
+        {
+            get => _editLayer;
+            set
+            {
+                _editLayer = value;
+                Invalidate();
+            }
+        }
+
+        /// <summary>The diamond of a cell in view coordinates (for edit layers).</summary>
+        public PointF[] CellPoly(int x, int y) => LandPoly(x, y);
+
+        /// <summary>The middle of a cell in view coordinates.</summary>
+        public PointF CellMiddle(int x, int y)
+        {
+            PointF[] p = LandPoly(x, y);
+            return new PointF((p[0].X + p[2].X) / 2, (p[0].Y + p[2].Y) / 2);
+        }
+
+        /// <summary>The marked area as polygon in view coordinates.</summary>
+        public PointF[] RectPoly(Rectangle r) => AreaPoly(r);
 
         /// <summary>The piece of the tool 'Multi setzen' (null = the multi.mul number of the tab Multis).</summary>
         public string PieceName => _pieceName;

@@ -46,6 +46,85 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             };
             castle.Click += (s, e) => ShowBuildingForm();
             toolStripCgi.Items.Insert(1, castle);
+            var roads = new ToolStripButton(L.T("🛤 Wegenetz"))
+            {
+                ToolTipText = L.T("Wege zwischen Städten / Punkten: Punkte klicken, Stil wählen (Erdweg, Pflaster, Holzsteg, eigener), bauen – Pfadsuche übers Gelände, Brücken über Flüsse, Laternen; danach per Klick ändern und neu bauen"),
+                BackColor = Color.FromArgb(120, 85, 40),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold)
+            };
+            roads.Click += (s, e) => ShowRoadNet();
+            toolStripCgi.Items.Insert(2, roads);
+        }
+
+        private WfRoadNetForm _roadNet;
+        private readonly System.Random _roadRnd = new System.Random();
+
+        private void ShowRoadNet()
+        {
+            if (_cgiMap == null)
+            {
+                SetStatus(L.T("Erst eine CGI-Karte bauen oder laden."));
+                return;
+            }
+            if (_roadNet != null && !_roadNet.IsDisposed)
+            {
+                _roadNet.Reload();
+                _roadNet.Activate();
+                return;
+            }
+            _roadNet = new WfRoadNetForm(new WfRoadNetForm.Host { View = isoView, Build = BuildRoadNet, Say = SetStatus });
+            Point p = PointToScreen(new Point(Width - 540, 80));
+            _roadNet.Location = p;
+            _roadNet.Show(this);
+        }
+
+        /// <summary>Builds the roads of the network in the CGI map (one undo step); 'all' takes the last network build back first.</summary>
+        private string BuildRoadNet(WfRoadNet net, bool all)
+        {
+            MapData map = _cgiMap;
+            if (map == null)
+            {
+                return L.T("Erst eine CGI-Karte bauen oder laden.");
+            }
+            string undone = string.Empty;
+            if (all)
+            {
+                if (net.BuiltAtUndo >= 0 && map.UndoCount == net.BuiltAtUndo && map.Undo())
+                {
+                    undone = L.T("Letzter Bau des Netzes zurückgenommen. ");
+                }
+                else if (net.Edges.Any(e => e.Built))
+                {
+                    undone = L.T("Der letzte Bau ist nicht mehr der neueste Schritt – die alten Wege bleiben liegen. ");
+                }
+                foreach (WfRoadEdge e in net.Edges)
+                {
+                    e.Built = false;
+                }
+            }
+            List<WfRoadEdge> edges = net.Edges.Where(e => !e.Built).ToList();
+            if (edges.Count == 0)
+            {
+                return undone + L.T("Wegenetz: nichts zu bauen (alle Wege sind gebaut).");
+            }
+            BridgeTemplate plan = isoView.CurrentBridgePlan(out _);
+            ushort[] fallback = isoView.PlaceLandIds != null && isoView.PlaceLandIds.Length > 0 ? isoView.PlaceLandIds : new[] { isoView.PlaceLandId };
+            string report;
+            map.BeginLand();
+            try
+            {
+                report = WfRoadBuilder.Build(map, net, edges, plan, isoView.BrushSettings.Bridge, fallback, isoView.LandTransitions, _roadRnd, out _);
+            }
+            finally
+            {
+                map.EndLand();
+            }
+            map.NameLastStep(L.T("Wegenetz"));
+            net.BuiltAtUndo = map.UndoCount;
+            string msg = undone + L.T("Wegenetz") + ": " + report + L.T(" – Strg+Z nimmt den Bau zurück.");
+            isoView.MapChangedOutside(msg);
+            return msg;
         }
 
         private WfBuildingForm _building;
@@ -156,6 +235,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             var root = new ToolStripMenuItem(L.T("Sammelkasten (Bauteile)"));
             root.DropDownItems.Add(L.T("Sammelkasten öffnen …"), null, (s, e) => ShowCgiLibrary());
             root.DropDownItems.Add(L.T("Burg / Haus bauen …"), null, (s, e) => ShowBuildingForm());
+            root.DropDownItems.Add(L.T("Wegenetz …"), null, (s, e) => ShowRoadNet());
             bool any = isoView.Selection.Count > 0 || !isoView.Area.IsEmpty;
             root.DropDownItems.Add(new ToolStripMenuItem(L.T("Auswahl / Bereich als Bauteil speichern …"), null, (s, e) =>
             {
