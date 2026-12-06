@@ -46,6 +46,21 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         public override string ToString() => Name;
     }
 
+    /// <summary>A point where a piece is joined to the map: "Ufer" (bridge end), "Weg", "Tor", "Platz", "Mauer" … with a direction N / O / S / W.</summary>
+    public sealed class WfAnchor
+    {
+        public string Kind = "Weg";
+        public int X;
+        public int Y;
+        public int Z;
+        public string Dir = string.Empty;
+
+        public static readonly string[] Kinds = { "Ufer", "Weg", "Tor", "Platz", "Mauer", "Wasser", "Sonstiges" };
+        public static readonly string[] Dirs = { "", "N", "O", "S", "W" };
+
+        public override string ToString() => $"{Kind} ({X}, {Y}, {Z}){(string.IsNullOrEmpty(Dir) ? string.Empty : " " + Dir)}";
+    }
+
     public static class WfLibrary
     {
         public const string MulCategory = "multi.mul";
@@ -158,24 +173,112 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 throw new InvalidOperationException("keine Statics");
             }
-            int minX = list.Min(s => s.X), minY = list.Min(s => s.Y);
-            string dir = Path.Combine(OwnFolder, SafeName(string.IsNullOrWhiteSpace(category) ? "Allgemein" : category));
-            Directory.CreateDirectory(dir);
-            string file = Path.Combine(dir, SafeName(name) + ".xml");
+            return SaveParts(category, name, note, list.Select(s => new MultiPart { Id = s.Id, Dx = s.X, Dy = s.Y, Dz = s.Z - ground, Hue = s.Hue, Visible = true }), null);
+        }
+
+        /// <summary>The file an own piece of this category and name has.</summary>
+        public static string OwnFile(string category, string name) =>
+            Path.Combine(OwnFolder, SafeName(string.IsNullOrWhiteSpace(category) ? "Allgemein" : category), SafeName(name) + ".xml");
+
+        /// <summary>
+        /// Saves parts (and anchors) as a piece (static export XML) in WorldForge\Sammelkasten\category. The smallest x / y of the
+        /// parts becomes 0 (the anchors move with them), heights as given (relative to the ground).
+        /// </summary>
+        public static string SaveParts(string category, string name, string note, IEnumerable<MultiPart> parts, IEnumerable<WfAnchor> anchors)
+        {
+            List<MultiPart> list = parts.Where(q => q.Id > 1).ToList();
+            if (list.Count == 0)
+            {
+                throw new InvalidOperationException("keine Teile");
+            }
+            int minX = list.Min(q => q.Dx), minY = list.Min(q => q.Dy);
+            string file = OwnFile(category, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
             var sb = new StringBuilder();
             sb.AppendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
             sb.AppendLine($"<StaticExport Name=\"{Escape(name)}\" Version=\"1\">");
             if (!string.IsNullOrWhiteSpace(note))
             {
-                sb.AppendLine($"  <!-- Hinweis: {note.Replace("--", "–")} -->");
+                sb.AppendLine($"  <!-- Hinweis: {note.Replace("--", "–").Replace(Environment.NewLine, " ").Replace("\n", " ")} -->");
             }
-            foreach (StaticItem s in list.OrderBy(s => s.X + s.Y).ThenBy(s => s.Z))
+            foreach (MultiPart q in list.OrderBy(q => q.Dx + q.Dy).ThenBy(q => q.Dz))
             {
-                sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  <Static ItemID=\"0x{0:X4}\" X=\"{1}\" Y=\"{2}\" Z=\"{3}\" Hue=\"{4}\" />", s.Id, s.X - minX, s.Y - minY, s.Z - ground, s.Hue));
+                sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  <Static ItemID=\"0x{0:X4}\" X=\"{1}\" Y=\"{2}\" Z=\"{3}\" Hue=\"{4}\" />", q.Id, q.Dx - minX, q.Dy - minY, q.Dz, q.Hue));
+            }
+            foreach (WfAnchor a in anchors ?? Enumerable.Empty<WfAnchor>())
+            {
+                sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  <Anchor Kind=\"{0}\" X=\"{1}\" Y=\"{2}\" Z=\"{3}\" Dir=\"{4}\" />", Escape(a.Kind), a.X - minX, a.Y - minY, a.Z, Escape(a.Dir)));
             }
             sb.AppendLine("</StaticExport>");
             File.WriteAllText(file, sb.ToString(), new UTF8Encoding(false));
             return file;
+        }
+
+        /// <summary>The anchors of a piece file (XML &lt;Anchor Kind X Y Z Dir /&gt;), in the coordinates of the file.</summary>
+        public static List<WfAnchor> ReadAnchors(string file)
+        {
+            var list = new List<WfAnchor>();
+            if (string.IsNullOrEmpty(file) || !file.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) || !File.Exists(file))
+            {
+                return list;
+            }
+            try
+            {
+                foreach (System.Xml.Linq.XElement e in System.Xml.Linq.XDocument.Load(file).Descendants("Anchor"))
+                {
+                    list.Add(new WfAnchor
+                    {
+                        Kind = (string)e.Attribute("Kind") ?? "Weg",
+                        X = (int?)e.Attribute("X") ?? 0,
+                        Y = (int?)e.Attribute("Y") ?? 0,
+                        Z = (int?)e.Attribute("Z") ?? 0,
+                        Dir = (string)e.Attribute("Dir") ?? string.Empty
+                    });
+                }
+            }
+            catch (Exception)
+            {
+                // no anchors
+            }
+            return list;
+        }
+
+        /// <summary>Parts (centred like Load) and anchors (moved the same way).</summary>
+        public static (List<MultiPart> parts, List<WfAnchor> anchors) LoadFull(WfPiece piece, out string error)
+        {
+            List<MultiPart> raw = WfMultis.Load(piece.Source, out error);
+            if (raw.Count == 0)
+            {
+                return (raw, new List<WfAnchor>());
+            }
+            // WfMultis.Load moved the smallest x / y to 0: the anchors of the file move the same way
+            (int fx, int fy) = RawMin(piece.Source);
+            int w = raw.Max(q => q.Dx) + 1, h = raw.Max(q => q.Dy) + 1;
+            List<MultiPart> parts = raw.Select(q => new MultiPart { Id = q.Id, Dx = q.Dx - w / 2, Dy = q.Dy - h / 2, Dz = q.Dz, Hue = q.Hue, Visible = true }).ToList();
+            List<WfAnchor> anchors = ReadAnchors(piece.Source).Select(a => new WfAnchor { Kind = a.Kind, X = a.X - fx - w / 2, Y = a.Y - fy - h / 2, Z = a.Z, Dir = a.Dir }).ToList();
+            return (parts, anchors);
+        }
+
+        private static (int x, int y) RawMin(string file)
+        {
+            try
+            {
+                if (file != null && file.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && File.Exists(file))
+                {
+                    var xs = System.Xml.Linq.XDocument.Load(file).Descendants("Static")
+                        .Where(e => !string.Equals((string)e.Attribute("ItemID") ?? (string)e.Attribute("Id") ?? "0x1", "0x1", StringComparison.OrdinalIgnoreCase))
+                        .Select(e => ((int?)e.Attribute("X") ?? 0, (int?)e.Attribute("Y") ?? 0)).ToList();
+                    if (xs.Count > 0)
+                    {
+                        return (xs.Min(p => p.Item1), xs.Min(p => p.Item2));
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // not readable: no shift
+            }
+            return (0, 0);
         }
 
         private static string Escape(string s) => (s ?? string.Empty).Replace("&", "&amp;").Replace("\"", "&quot;").Replace("<", "&lt;").Replace(">", "&gt;");
@@ -241,6 +344,78 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             bmp.Dispose();
             return small;
+        }
+
+        /// <summary>
+        /// The protocol of a piece: size, every part (id, name, position, height of the art), a plan per height (which item lies where)
+        /// and the anchors – plain text to send along, so the structure of the piece can be read without the art.
+        /// </summary>
+        public static string Protocol(string name, string source, IReadOnlyCollection<MultiPart> parts, IReadOnlyCollection<WfAnchor> anchors)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("=== Sammelkasten-Protokoll ===");
+            sb.AppendLine("Bauteil: " + name);
+            if (!string.IsNullOrEmpty(source))
+            {
+                sb.AppendLine("Quelle: " + source);
+            }
+            sb.AppendLine(Describe(parts));
+            if (parts == null || parts.Count == 0)
+            {
+                return sb.ToString();
+            }
+            int minX = parts.Min(q => q.Dx), maxX = parts.Max(q => q.Dx), minY = parts.Min(q => q.Dy), maxY = parts.Max(q => q.Dy);
+            sb.AppendLine($"X {minX} … {maxX} (Ost →), Y {minY} … {maxY} (Süd ↓), Z relativ zum Boden");
+            sb.AppendLine();
+            sb.AppendLine("--- Arten (Kürzel = Zeichen im Plan) ---");
+            const string codes = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+            var kinds = parts.Select(q => q.Id).Distinct().OrderBy(i => i).ToList();
+            var code = new Dictionary<ushort, char>();
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                code[kinds[i]] = i < codes.Length ? codes[i] : '?';
+                ushort id = kinds[i];
+                sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0}  0x{1:X4}  {2,-24} Höhe {3,2}  ×{4}", code[id], id, UoArtCache.ItemName(id), UoArtCache.ItemHeight(id), parts.Count(q => q.Id == id)));
+            }
+            sb.AppendLine();
+            sb.AppendLine("--- Plan je Höhe (Zeilen = Y, Spalten = X; '.' = leer, '*' = mehrere Arten) ---");
+            foreach (int z in parts.Select(q => q.Dz).Distinct().OrderBy(z => z))
+            {
+                sb.AppendLine($"Z {z}:");
+                sb.Append("      ");
+                for (int x = minX; x <= maxX; x++)
+                {
+                    sb.Append(Math.Abs(x) % 10);
+                }
+                sb.AppendLine();
+                for (int y = minY; y <= maxY; y++)
+                {
+                    sb.Append(string.Format(CultureInfo.InvariantCulture, "{0,4}  ", y));
+                    for (int x = minX; x <= maxX; x++)
+                    {
+                        int xx = x, yy = y;
+                        var here = parts.Where(q => q.Dx == xx && q.Dy == yy && q.Dz == z).Select(q => q.Id).Distinct().ToList();
+                        sb.Append(here.Count == 0 ? '.' : here.Count == 1 ? code[here[0]] : '*');
+                    }
+                    sb.AppendLine();
+                }
+            }
+            sb.AppendLine();
+            sb.AppendLine("--- Alle Teile (ID X Y Z Hue Name) ---");
+            foreach (MultiPart q in parts.OrderBy(q => q.Dz).ThenBy(q => q.Dy).ThenBy(q => q.Dx))
+            {
+                sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "0x{0:X4} {1} {2} {3} {4}  {5}", q.Id, q.Dx, q.Dy, q.Dz, q.Hue, UoArtCache.ItemName(q.Id)));
+            }
+            if (anchors != null && anchors.Count > 0)
+            {
+                sb.AppendLine();
+                sb.AppendLine("--- Andockpunkte ---");
+                foreach (WfAnchor a in anchors)
+                {
+                    sb.AppendLine(a.ToString());
+                }
+            }
+            return sb.ToString();
         }
 
         /// <summary>Size and height of the parts as text.</summary>

@@ -39,6 +39,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             Invalidate();
         }
 
+        /// <summary>Puts the parts with their middle at (x, y) like a click with 'Multi setzen' (the piece stays on the tool).</summary>
+        public void PlacePieceAt(List<MultiPart> parts, string name, int x, int y)
+        {
+            if (_map == null)
+            {
+                return;
+            }
+            SetPiece(parts, name);
+            PlaceMulti(x, y);
+        }
+
         /// <summary>Land changes that level the footprint of the piece (cells with a part at most 2 over the ground) to 'z'.</summary>
         private List<LandChange> PieceGround(int x, int y, int z)
         {

@@ -99,6 +99,15 @@
 		</EmbeddedResource>
 	</ItemGroup>
 	<ItemGroup>
+		<!-- Dragon Map Studio: castle and house generator of the MultiEditor (same source, used by the CGI view and WorldForge) -->
+		<Compile Include="..\UoFiddler.Plugin.MultiEditor\Classes\CastleBuilder.cs" Link="DragonMapStudio\Linked\CastleBuilder.cs" />
+		<Compile Include="..\UoFiddler.Plugin.MultiEditor\Classes\HouseGenerator.cs" Link="DragonMapStudio\Linked\HouseGenerator.cs" />
+		<Compile Include="..\UoFiddler.Plugin.MultiEditor\Classes\MultiFormats.cs" Link="DragonMapStudio\Linked\MultiFormats.cs" />
+		<Compile Include="..\UoFiddler.Plugin.MultiEditor\Classes\HouseTemplate.cs" Link="DragonMapStudio\Linked\HouseTemplate.cs" />
+		<Compile Include="..\UoFiddler.Plugin.MultiEditor\Classes\EditorSettings.cs" Link="DragonMapStudio\Linked\EditorSettings.cs" />
+		<Compile Include="..\UoFiddler.Plugin.MultiEditor\Classes\StructureBuilder.cs" Link="DragonMapStudio\Linked\StructureBuilder.cs" />
+	</ItemGroup>
+	<ItemGroup>
 		<!-- Dragon Map Studio: shipped IMod13 scripts, colour table and palettes (plugins\DragonMapStudio\DragonData) -->
 		<None Update="DragonMapStudio\DragonData\**\*">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

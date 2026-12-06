@@ -50,6 +50,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         private readonly Button _delete = new Button { Text = "Löschen", AutoSize = true, Height = 30 };
 
         private List<MultiPart> _parts = new List<MultiPart>();
+        private List<WfAnchor> _anchors = new List<WfAnchor>();
+        private string _source;
         private string _name;
         private WfPiece _piece;
 
@@ -91,7 +93,20 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tips.SetToolTip(_level, "Die Felder, auf denen ein Teil am Boden steht, bekommen die Höhe der Klickstelle. Felder unter einer Brückenbahn bleiben, wie sie sind.");
             tips.SetToolTip(save, "Die ausgewählten Statics der CGI-Ansicht (oder alle Statics im markierten Bereich) als Bauteil speichern – z. B. eine runde Burgmauer, die du von Hand gebaut hast. Höhen relativ zum Boden darunter, Farbton bleibt.");
             tips.SetToolTip(add, "Text-Multi (0xID x y z flag), Static-Export (XML), UOA oder CSV in den eigenen Sammelkasten kopieren.");
-            buttons.Controls.AddRange(new Control[] { _use, _level, save, add, _delete, folder, reload });
+            var edit = new Button { Text = "✎ Bearbeiten / ausrichten …", AutoSize = true, Height = 30 };
+            edit.Click += (s, e) => EditPiece();
+            var protocol = new Button { Text = "Protokoll kopieren", AutoSize = true, Height = 30 };
+            protocol.Click += (s, e) =>
+            {
+                if (_parts.Count > 0)
+                {
+                    Clipboard.SetText(WfLibrary.Protocol(_name, _source, _parts, _anchors));
+                    _host.Say?.Invoke($"Protokoll von '{_name}' in der Zwischenablage.");
+                }
+            };
+            tips.SetToolTip(edit, "Die Teile des Bauteils einzeln verschieben, in der Höhe ändern, kopieren, löschen; Andockpunkte setzen; Protokoll für Rückfragen. Ein mitgeliefertes Bauteil wird als eigenes gespeichert.");
+            tips.SetToolTip(protocol, "Aufbau des Bauteils als Text (Plan je Höhe, alle Teile, Andockpunkte) – zum Verschicken.");
+            buttons.Controls.AddRange(new Control[] { _use, _level, edit, protocol, save, add, _delete, folder, reload });
 
             split.Panel2.Controls.Add(_picture);
             split.Panel2.Controls.Add(_note);
@@ -169,7 +184,17 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 _piece = piece;
                 _name = name;
-                _parts = piece != null ? WfLibrary.Load(piece, out string error) : Center(WfMultis.Load(source, out error));
+                _source = source;
+                string error;
+                if (piece != null)
+                {
+                    (_parts, _anchors) = WfLibrary.LoadFull(piece, out error);
+                }
+                else
+                {
+                    _parts = Center(WfMultis.Load(source, out error));
+                    _anchors = new List<WfAnchor>();
+                }
                 _picture.Image?.Dispose();
                 _picture.Image = WfLibrary.Render(_parts);
                 _info.Text = name + "  ·  " + (_parts.Count > 0 ? WfLibrary.Describe(_parts) : "nicht lesbar: " + (error ?? "keine Teile"));
@@ -191,6 +216,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             int w = parts.Max(q => q.Dx) + 1, h = parts.Max(q => q.Dy) + 1;
             return parts.Select(q => new MultiPart { Id = q.Id, Dx = q.Dx - w / 2, Dy = q.Dy - h / 2, Dz = q.Dz, Hue = q.Hue, Visible = true }).ToList();
+        }
+
+        private void EditPiece()
+        {
+            if (_parts.Count == 0)
+            {
+                _host.Say?.Invoke("Erst ein Bauteil wählen.");
+                return;
+            }
+            var f = new WfPieceEditorForm(_name, _piece?.Category ?? (_source != null && _source.StartsWith("0x") ? "multi.mul" : "Allgemein"), _piece?.Note, _source, _parts, _anchors);
+            f.Saved = file => Fill(file);
+            f.Show(this);
         }
 
         private void UsePiece()

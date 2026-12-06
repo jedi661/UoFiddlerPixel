@@ -37,6 +37,58 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             };
             b.Click += (s, e) => ShowCgiLibrary();
             toolStripCgi.Items.Insert(0, b);
+            var castle = new ToolStripButton(L.T("🏰 Burg / Haus"))
+            {
+                ToolTipText = L.T("Burg (Mauern, Ecktürme – auch eigene aus dem Sammelkasten –, Torhaus, Bergfried, Graben) oder Haus erzeugen und in die Karte setzen"),
+                BackColor = Color.FromArgb(87, 83, 78),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold)
+            };
+            castle.Click += (s, e) => ShowBuildingForm();
+            toolStripCgi.Items.Insert(1, castle);
+        }
+
+        private WfBuildingForm _building;
+
+        private void ShowBuildingForm()
+        {
+            if (_building != null && !_building.IsDisposed)
+            {
+                _building.Activate();
+                return;
+            }
+            _building = new WfBuildingForm(new WfBuildingForm.Host
+            {
+                Area = () => isoView.Area,
+                Use = UsePieceInCgi,
+                PlaceAt = (parts, name, at) =>
+                {
+                    if (_cgiMap == null)
+                    {
+                        SetStatus(L.T("Erst eine CGI-Karte bauen oder laden."));
+                        return;
+                    }
+                    SelectCgiTool(IsoTool.Multi);
+                    isoView.PlacePieceAt(parts, name, at.X, at.Y);
+                },
+                Say = SetStatus,
+                Saved = file => _library?.Fill(file)
+            });
+            _building.Show(this);
+        }
+
+        /// <summary>Parts on the tool 'Multi setzen' of the CGI view.</summary>
+        private void UsePieceInCgi(List<MultiPart> parts, string name)
+        {
+            if (_cgiMap == null)
+            {
+                SetStatus(L.T("Erst eine CGI-Karte bauen oder laden."));
+                return;
+            }
+            SelectCgiTool(IsoTool.Multi);
+            isoView.SetPiece(parts, name);
+            isoView.Focus();
+            SetStatus($"'{name}': in die Karte klicken setzt das Bauteil (Mitte an der Maus). Esc / anderes Werkzeug beendet.");
         }
 
         private void ShowCgiLibrary()
@@ -103,6 +155,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
         {
             var root = new ToolStripMenuItem(L.T("Sammelkasten (Bauteile)"));
             root.DropDownItems.Add(L.T("Sammelkasten öffnen …"), null, (s, e) => ShowCgiLibrary());
+            root.DropDownItems.Add(L.T("Burg / Haus bauen …"), null, (s, e) => ShowBuildingForm());
             bool any = isoView.Selection.Count > 0 || !isoView.Area.IsEmpty;
             root.DropDownItems.Add(new ToolStripMenuItem(L.T("Auswahl / Bereich als Bauteil speichern …"), null, (s, e) =>
             {
