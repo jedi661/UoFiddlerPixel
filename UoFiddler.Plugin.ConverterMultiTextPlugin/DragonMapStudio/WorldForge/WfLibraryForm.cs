@@ -79,7 +79,18 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             _use.Click += (s, e) => UsePiece();
             var save = new Button { Text = "Auswahl der CGI-Ansicht speichern …", AutoSize = true, Height = 30 };
             save.Click += (s, e) => SaveSelection();
-            var add = new Button { Text = "Datei hinzufügen …", AutoSize = true, Height = 30 };
+            var add = new Button { Text = "Import …", AutoSize = true, Height = 30 };
+            var export = new Button { Text = "Export …", AutoSize = true, Height = 30 };
+            export.Click += (s, e) => ExportPieces();
+            var colour = new Button { Text = "🎨 Einfärben …", AutoSize = true, Height = 30 };
+            colour.Click += (s, e) => ColourPiece();
+            var unhide = new Button { Text = "Ausgeblendete zeigen", AutoSize = true, Height = 30 };
+            unhide.Click += (s, e) =>
+            {
+                int n = WfLibrary.UnhideAll();
+                Fill(_piece?.Source);
+                _host.Say?.Invoke(n == 0 ? "Es war nichts ausgeblendet." : $"{n} mitgelieferte(s) Bauteil(e) wieder sichtbar.");
+            };
             add.Click += (s, e) => AddFile();
             _delete.Click += (s, e) => DeletePiece();
             var folder = new Button { Text = "Ordner öffnen", AutoSize = true, Height = 30 };
@@ -92,7 +103,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             tips.SetToolTip(_use, "Das Bauteil kommt auf das Werkzeug 'Multi setzen': in die Karte klicken = die Mitte des Bauteils dort. Danach ist es ausgewählt (Pfeiltasten verschieben, Bild ↑/↓ Höhe). Strg+Z nimmt es zurück.");
             tips.SetToolTip(_level, "Die Felder, auf denen ein Teil am Boden steht, bekommen die Höhe der Klickstelle. Felder unter einer Brückenbahn bleiben, wie sie sind.");
             tips.SetToolTip(save, "Die ausgewählten Statics der CGI-Ansicht (oder alle Statics im markierten Bereich) als Bauteil speichern – z. B. eine runde Burgmauer, die du von Hand gebaut hast. Höhen relativ zum Boden darunter, Farbton bleibt.");
-            tips.SetToolTip(add, "Text-Multi (0xID x y z flag), Static-Export (XML), UOA oder CSV in den eigenen Sammelkasten kopieren.");
+            tips.SetToolTip(add, "Bauteil-Dateien (Text-Multi 0xID x y z flag, Static-Export XML, UOA, CSV) oder ein Sammelkasten-ZIP (Ordner = Kategorien) in den eigenen Sammelkasten holen.");
+            tips.SetToolTip(export, "Gewähltes Bauteil als Datei (XML mit Andockpunkten, Text-Multi, CSV) – oder, wenn eine Kategorie gewählt ist, die ganze Kategorie als ZIP; ohne Auswahl den ganzen Sammelkasten als ZIP.");
+            tips.SetToolTip(colour, "Das Bauteil mit einem Farbton (Hue) einfärben und als eigenes Bauteil speichern. Einzelne Teile färbst du im Editor (✎ Bearbeiten ▸ Einfärben).");
+            tips.SetToolTip(_delete, "Eigenes Bauteil löschen; ein mitgeliefertes wird ausgeblendet ('Ausgeblendete zeigen' holt es zurück). Ist eine Kategorie gewählt: alle Bauteile darin. Taste Entf.");
+            tips.SetToolTip(unhide, "Ausgeblendete mitgelieferte Bauteile wieder zeigen.");
             var edit = new Button { Text = "✎ Bearbeiten / ausrichten …", AutoSize = true, Height = 30 };
             edit.Click += (s, e) => EditPiece();
             var protocol = new Button { Text = "Protokoll kopieren", AutoSize = true, Height = 30 };
@@ -106,7 +121,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             };
             tips.SetToolTip(edit, "Die Teile des Bauteils einzeln verschieben, in der Höhe ändern, kopieren, löschen; Andockpunkte setzen; Protokoll für Rückfragen. Ein mitgeliefertes Bauteil wird als eigenes gespeichert.");
             tips.SetToolTip(protocol, "Aufbau des Bauteils als Text (Plan je Höhe, alle Teile, Andockpunkte) – zum Verschicken.");
-            buttons.Controls.AddRange(new Control[] { _use, _level, edit, protocol, save, add, _delete, folder, reload });
+            buttons.Controls.AddRange(new Control[] { _use, _level, edit, colour, protocol, save, add, export, _delete, unhide, folder, reload });
+            buttons.Height = 112;
+            _tree.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Delete)
+                {
+                    DeletePiece();
+                    e.Handled = true;
+                }
+            };
 
             split.Panel2.Controls.Add(_picture);
             split.Panel2.Controls.Add(_note);
@@ -200,7 +224,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 _info.Text = name + "  ·  " + (_parts.Count > 0 ? WfLibrary.Describe(_parts) : "nicht lesbar: " + (error ?? "keine Teile"));
                 _note.Text = (piece?.Note != null ? piece.Note + Environment.NewLine : string.Empty) + (piece != null ? (piece.Shipped ? "Mitgeliefert: " : "Eigenes Bauteil: ") + piece.Source : source);
                 _use.Enabled = _parts.Count > 0;
-                _delete.Enabled = piece != null && !piece.Shipped;
+                _delete.Enabled = piece != null;
+                _delete.Text = piece != null && piece.Shipped ? "Ausblenden" : "Löschen";
             }
             finally
             {
@@ -286,10 +311,41 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
         private void AddFile()
         {
-            using var open = new OpenFileDialog { Title = "Bauteil hinzufügen", Filter = "Bauteile (*.txt;*.xml;*.uoa;*.csv)|*.txt;*.xml;*.uoa;*.csv|Alle Dateien (*.*)|*.*", Multiselect = true };
+            using var open = new OpenFileDialog { Title = "Bauteile importieren", Filter = "Bauteile und Sammelkasten-ZIP (*.txt;*.xml;*.uoa;*.csv;*.zip)|*.txt;*.xml;*.uoa;*.csv;*.zip|Sammelkasten-ZIP (*.zip)|*.zip|Alle Dateien (*.*)|*.*", Multiselect = true };
             if (open.ShowDialog(this) != DialogResult.OK)
             {
                 return;
+            }
+            List<string> zips = open.FileNames.Where(f => f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)).ToList();
+            if (zips.Count > 0)
+            {
+                DialogResult ow = MessageBox.Show(this, "Gibt es ein Bauteil schon (gleiche Kategorie, gleicher Name): ersetzen?" + Environment.NewLine + "Ja = ersetzen, Nein = vorhandenes behalten.", "Import", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (ow == DialogResult.Cancel)
+                {
+                    return;
+                }
+                int added = 0, skipped = 0;
+                string lastZip = null;
+                foreach (string z in zips)
+                {
+                    try
+                    {
+                        (int a, int sk, string l) = WfLibrary.ImportZip(z, "Allgemein", ow == DialogResult.Yes);
+                        added += a;
+                        skipped += sk;
+                        lastZip = l ?? lastZip;
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(this, Path.GetFileName(z) + ": " + ex.Message, "Import", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
+                }
+                Fill(lastZip);
+                _host.Say?.Invoke($"Import: {added} Bauteil(e) übernommen" + (skipped > 0 ? $", {skipped} übersprungen (schon vorhanden)." : "."));
+                if (zips.Count == open.FileNames.Length)
+                {
+                    return;
+                }
             }
             string category = Microsoft.VisualBasic.Interaction.InputBox("Kategorie für die Bauteile (z. B. Brücken, Zelte, Brunnen, Burgmauern, Türme):", "Kategorie", _piece?.Category ?? "Allgemein");
             if (string.IsNullOrWhiteSpace(category))
@@ -298,7 +354,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             string last = null;
             var bad = new List<string>();
-            foreach (string f in open.FileNames)
+            foreach (string f in open.FileNames.Where(f => !f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)))
             {
                 try
                 {
@@ -322,26 +378,169 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
 
         private void DeletePiece()
         {
-            if (_piece == null || _piece.Shipped)
+            // a category node: everything in it
+            if (_tree.SelectedNode?.Tag == null && _tree.SelectedNode?.Parent == null && _tree.SelectedNode != null && _tree.SelectedNode.Text != WfLibrary.TemplateCategory)
+            {
+                string cat = _tree.SelectedNode.Text;
+                List<WfPiece> all = WfLibrary.Pieces().Where(p => p.Category == cat).ToList();
+                if (all.Count == 0)
+                {
+                    return;
+                }
+                int own = all.Count(p => !p.Shipped);
+                if (MessageBox.Show(this, $"Kategorie '{cat}': {own} eigene(s) Bauteil(e) löschen, {all.Count - own} mitgelieferte(s) ausblenden?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                {
+                    return;
+                }
+                RemoveAll(all);
+                return;
+            }
+            if (_piece == null)
             {
                 return;
             }
-            if (MessageBox.Show(this, $"Bauteil '{_piece.Name}' löschen?{Environment.NewLine}{_piece.Source}", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            string what = _piece.Shipped
+                ? $"Mitgeliefertes Bauteil '{_piece.Name}' ausblenden?{Environment.NewLine}(Die Datei bleibt; 'Ausgeblendete zeigen' holt es zurück.)"
+                : $"Bauteil '{_piece.Name}' löschen?{Environment.NewLine}{_piece.Source}";
+            if (MessageBox.Show(this, what, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+            RemoveAll(new List<WfPiece> { _piece });
+        }
+
+        private void RemoveAll(List<WfPiece> pieces)
+        {
+            var bad = new List<string>();
+            int deleted = 0, hidden = 0;
+            foreach (WfPiece p in pieces)
+            {
+                try
+                {
+                    if (WfLibrary.Remove(p) == "ausgeblendet")
+                    {
+                        hidden++;
+                    }
+                    else
+                    {
+                        deleted++;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    bad.Add(p.Name + ": " + ex.Message);
+                }
+            }
+            _piece = null;
+            _parts = new List<MultiPart>();
+            _anchors = new List<WfAnchor>();
+            _picture.Image?.Dispose();
+            _picture.Image = null;
+            Fill(null);
+            _host.Say?.Invoke($"Sammelkasten: {deleted} gelöscht, {hidden} ausgeblendet.");
+            if (bad.Count > 0)
+            {
+                MessageBox.Show(this, "Nicht gelöscht:" + Environment.NewLine + string.Join(Environment.NewLine, bad), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        /// <summary>Export: the chosen piece as a file, a chosen category or everything as a ZIP.</summary>
+        private void ExportPieces()
+        {
+            TreeNode node = _tree.SelectedNode;
+            if (node?.Tag is WfPiece piece)
+            {
+                using var dlg = new SaveFileDialog
+                {
+                    Title = "Bauteil exportieren",
+                    FileName = WfLibrary.SafeName(piece.Name),
+                    Filter = "Static-Export mit Andockpunkten (*.xml)|*.xml|Text-Multi für UoFiddler / MultiEditor (*.txt)|*.txt|CSV (*.csv)|*.csv|Als Sammelkasten-ZIP (*.zip)|*.zip"
+                };
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                try
+                {
+                    if (dlg.FileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                    {
+                        WfLibrary.ExportZip(new[] { piece }, dlg.FileName);
+                    }
+                    else
+                    {
+                        WfLibrary.ExportPiece(piece, dlg.FileName);
+                    }
+                    _host.Say?.Invoke($"'{piece.Name}' exportiert: {dlg.FileName}");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, "Nicht exportiert: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                return;
+            }
+            string cat = node != null && node.Parent == null && node.Tag == null && node.Text != WfLibrary.TemplateCategory ? node.Text : null;
+            List<WfPiece> list = WfLibrary.Pieces().Where(p => cat == null || p.Category == cat).ToList();
+            if (list.Count == 0)
+            {
+                _host.Say?.Invoke("Nichts zu exportieren.");
+                return;
+            }
+            bool ownOnly = false;
+            if (cat == null && list.Any(p => p.Shipped) && list.Any(p => !p.Shipped))
+            {
+                DialogResult r = MessageBox.Show(this, "Ganzen Sammelkasten als ZIP exportieren." + Environment.NewLine + "Ja = nur eigene Bauteile, Nein = auch die mitgelieferten.", "Export", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (r == DialogResult.Cancel)
+                {
+                    return;
+                }
+                ownOnly = r == DialogResult.Yes;
+            }
+            using var zipDlg = new SaveFileDialog { Title = "Sammelkasten exportieren", FileName = "Sammelkasten" + (cat != null ? "-" + WfLibrary.SafeName(cat) : string.Empty) + ".zip", Filter = "Sammelkasten-ZIP (*.zip)|*.zip" };
+            if (zipDlg.ShowDialog(this) != DialogResult.OK)
             {
                 return;
             }
             try
             {
-                File.Delete(_piece.Source);
-                _piece = null;
-                _parts = new List<MultiPart>();
-                _picture.Image?.Dispose();
-                _picture.Image = null;
-                Fill(null);
+                int n = WfLibrary.ExportZip(list.Where(p => !ownOnly || !p.Shipped), zipDlg.FileName);
+                _host.Say?.Invoke($"{n} Bauteil(e) exportiert: {zipDlg.FileName}");
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Nicht gelöscht: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "Nicht exportiert: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        /// <summary>Colours the whole piece with one hue and saves it as an own piece "Name (Farbe)".</summary>
+        private void ColourPiece()
+        {
+            if (_parts.Count == 0)
+            {
+                _host.Say?.Invoke("Erst ein Bauteil wählen.");
+                return;
+            }
+            using var pick = new UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs.HuePickerForm(_parts[0].Hue, new List<ushort>());
+            if (pick.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+            ushort hue = pick.Hue;
+            string suggest = $"{_name} ({(hue == 0 ? "ohne Farbe" : UoArtCache.HueName(hue) is { Length: > 0 } hn ? hn : "Farbe " + hue)})";
+            string name = Microsoft.VisualBasic.Interaction.InputBox("Name des eingefärbten Bauteils:", "Einfärben", suggest);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return;
+            }
+            try
+            {
+                string file = WfLibrary.SaveParts(_piece?.Category ?? "Allgemein", name.Trim(), _piece?.Note,
+                    _parts.Select(q => new MultiPart { Id = q.Id, Dx = q.Dx, Dy = q.Dy, Dz = q.Dz, Hue = hue, Visible = true }), _anchors);
+                Fill(file);
+                _host.Say?.Invoke($"Eingefärbt gespeichert: {file}");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Nicht gespeichert: " + ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 

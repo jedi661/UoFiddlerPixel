@@ -22,6 +22,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core;
@@ -82,12 +83,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         private static readonly string[] Extensions = { ".txt", ".xml", ".uoa", ".csv" };
 
         /// <summary>All file pieces, by category (an own piece with the same category and name wins over a shipped one).</summary>
-        public static List<WfPiece> Pieces()
+        public static List<WfPiece> Pieces() => Pieces(false);
+
+        /// <summary>All pieces; hidden shipped pieces only with 'withHidden'.</summary>
+        public static List<WfPiece> Pieces(bool withHidden)
         {
             var all = new Dictionary<string, WfPiece>(StringComparer.OrdinalIgnoreCase);
             Collect(ShippedFolder, true, all);
             Collect(OwnFolder, false, all);
-            return all.Values.OrderBy(p => p.Category, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            HashSet<string> hidden = withHidden ? new HashSet<string>() : Hidden();
+            return all.Values.Where(p => !(p.Shipped && hidden.Contains(Key(p)))).OrderBy(p => p.Category, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 
         private static void Collect(string root, bool shipped, Dictionary<string, WfPiece> into)
@@ -98,7 +103,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             foreach (string file in Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories))
             {
-                if (!Extensions.Contains(Path.GetExtension(file).ToLowerInvariant()) || Path.GetFileName(file).StartsWith("LIESMICH", StringComparison.OrdinalIgnoreCase))
+                if (!Extensions.Contains(Path.GetExtension(file).ToLowerInvariant()) || Path.GetFileName(file).StartsWith("LIESMICH", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(Path.GetFileName(file), "ausgeblendet.txt", StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -191,9 +197,16 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             {
                 throw new InvalidOperationException("keine Teile");
             }
-            int minX = list.Min(q => q.Dx), minY = list.Min(q => q.Dy);
             string file = OwnFile(category, name);
             Directory.CreateDirectory(Path.GetDirectoryName(file));
+            WriteXml(file, name, note, list, anchors);
+            return file;
+        }
+
+        /// <summary>Static export XML: smallest x / y of the parts = 0 (anchors move with them).</summary>
+        private static void WriteXml(string file, string name, string note, List<MultiPart> list, IEnumerable<WfAnchor> anchors)
+        {
+            int minX = list.Min(q => q.Dx), minY = list.Min(q => q.Dy);
             var sb = new StringBuilder();
             sb.AppendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
             sb.AppendLine($"<StaticExport Name=\"{Escape(name)}\" Version=\"1\">");
@@ -211,7 +224,6 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             sb.AppendLine("</StaticExport>");
             File.WriteAllText(file, sb.ToString(), new UTF8Encoding(false));
-            return file;
         }
 
         /// <summary>The anchors of a piece file (XML &lt;Anchor Kind X Y Z Dir /&gt;), in the coordinates of the file.</summary>
@@ -282,6 +294,187 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         }
 
         private static string Escape(string s) => (s ?? string.Empty).Replace("&", "&amp;").Replace("\"", "&quot;").Replace("<", "&lt;").Replace(">", "&gt;");
+
+        // ---------------- hide, delete, export, import ----------------
+
+        /// <summary>File with the shipped pieces that are hidden ("Kategorie/Name" per line) – shipped files are not deleted, an update would bring them back.</summary>
+        public static string HiddenFile => Path.Combine(OwnFolder, "ausgeblendet.txt");
+
+        private static string Key(WfPiece p) => p.Category + "/" + p.Name;
+
+        public static HashSet<string> Hidden()
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                if (File.Exists(HiddenFile))
+                {
+                    foreach (string line in File.ReadAllLines(HiddenFile))
+                    {
+                        if (line.Trim().Length > 0 && !line.TrimStart().StartsWith("#"))
+                        {
+                            set.Add(line.Trim());
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // unreadable: nothing hidden
+            }
+            return set;
+        }
+
+        private static void WriteHidden(HashSet<string> set)
+        {
+            Directory.CreateDirectory(OwnFolder);
+            File.WriteAllLines(HiddenFile, new[] { "# Ausgeblendete mitgelieferte Bauteile (Kategorie/Name) – Zeile löschen = wieder sichtbar" }
+                .Concat(set.OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase)), new UTF8Encoding(false));
+        }
+
+        /// <summary>Removes a piece: an own file is deleted; a shipped piece is hidden (it stays in DragonData). Returns what was done.</summary>
+        public static string Remove(WfPiece piece)
+        {
+            if (piece.Shipped)
+            {
+                HashSet<string> set = Hidden();
+                set.Add(Key(piece));
+                WriteHidden(set);
+                return "ausgeblendet";
+            }
+            File.Delete(piece.Source);
+            string dir = Path.GetDirectoryName(piece.Source);
+            if (!string.Equals(Path.GetFullPath(dir).TrimEnd('\\', '/'), Path.GetFullPath(OwnFolder).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase)
+                && Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+            {
+                Directory.Delete(dir);
+            }
+            // a shipped piece of the same name shows again: hide it as well, the user wanted it gone
+            if (Pieces(true).Any(p => p.Shipped && string.Equals(Key(p), Key(piece), StringComparison.OrdinalIgnoreCase)))
+            {
+                HashSet<string> set = Hidden();
+                set.Add(Key(piece));
+                WriteHidden(set);
+            }
+            return "gelöscht";
+        }
+
+        /// <summary>Shows all hidden shipped pieces again; returns how many.</summary>
+        public static int UnhideAll()
+        {
+            int n = Hidden().Count;
+            if (File.Exists(HiddenFile))
+            {
+                File.Delete(HiddenFile);
+            }
+            return n;
+        }
+
+        /// <summary>Writes one piece to 'file': .xml = static export with anchors, .txt = text multi (0xID x y z 1), .csv = ID;X;Y;Z;Hue.</summary>
+        public static void ExportPiece(WfPiece piece, string file)
+        {
+            List<MultiPart> parts = WfMultis.Load(piece.Source, out string error);
+            if (parts.Count == 0)
+            {
+                throw new InvalidOperationException(error ?? "keine Teile");
+            }
+            string ext = Path.GetExtension(file).ToLowerInvariant();
+            var sb = new StringBuilder();
+            if (ext == ".txt")
+            {
+                if (!string.IsNullOrWhiteSpace(piece.Note))
+                {
+                    sb.AppendLine("# Hinweis: " + piece.Note);
+                }
+                foreach (MultiPart q in parts)
+                {
+                    sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "0x{0:X4} {1} {2} {3} 1", q.Id, q.Dx, q.Dy, q.Dz));
+                }
+                File.WriteAllText(file, sb.ToString(), new UTF8Encoding(false));
+            }
+            else if (ext == ".csv")
+            {
+                sb.AppendLine("ID;X;Y;Z;Hue");
+                foreach (MultiPart q in parts)
+                {
+                    sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "0x{0:X4};{1};{2};{3};{4}", q.Id, q.Dx, q.Dy, q.Dz, q.Hue));
+                }
+                File.WriteAllText(file, sb.ToString(), new UTF8Encoding(false));
+            }
+            else if (piece.Source.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) && File.Exists(piece.Source))
+            {
+                File.Copy(piece.Source, file, true);
+            }
+            else
+            {
+                (int fx, int fy) = RawMin(piece.Source);
+                WriteXml(file, piece.Name, piece.Note, parts, ReadAnchors(piece.Source).Select(a => new WfAnchor { Kind = a.Kind, X = a.X - fx, Y = a.Y - fy, Z = a.Z, Dir = a.Dir }));
+            }
+        }
+
+        /// <summary>Packs pieces into a ZIP (folders = categories) – to pass on or as a backup. Returns how many.</summary>
+        public static int ExportZip(IEnumerable<WfPiece> pieces, string zipFile)
+        {
+            if (File.Exists(zipFile))
+            {
+                File.Delete(zipFile);
+            }
+            int n = 0;
+            using System.IO.Compression.ZipArchive zip = System.IO.Compression.ZipFile.Open(zipFile, System.IO.Compression.ZipArchiveMode.Create);
+            var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (WfPiece p in pieces)
+            {
+                if (p.Source == null || !File.Exists(p.Source))
+                {
+                    continue;
+                }
+                string entry = string.Join("/", p.Category.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(SafeName)) + "/" + Path.GetFileName(p.Source);
+                if (!used.Add(entry))
+                {
+                    continue;
+                }
+                zip.CreateEntryFromFile(p.Source, entry);
+                n++;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// Unpacks a Sammelkasten ZIP into the own Sammelkasten (folder in the ZIP = category; files at the top go to 'category').
+        /// Existing pieces are replaced only with 'overwrite'. Returns (added, skipped, last file).
+        /// </summary>
+        public static (int added, int skipped, string last) ImportZip(string zipFile, string category, bool overwrite)
+        {
+            int added = 0, skipped = 0;
+            string last = null;
+            string root = Path.GetFullPath(OwnFolder);
+            using System.IO.Compression.ZipArchive zip = System.IO.Compression.ZipFile.OpenRead(zipFile);
+            foreach (System.IO.Compression.ZipArchiveEntry e in zip.Entries)
+            {
+                if (string.IsNullOrEmpty(e.Name) || !Extensions.Contains(Path.GetExtension(e.Name).ToLowerInvariant()) || e.Name.StartsWith("LIESMICH", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                string[] dirs = e.FullName.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+                string cat = dirs.Length > 1 ? string.Join(Path.DirectorySeparatorChar.ToString(), dirs.Take(dirs.Length - 1).Select(SafeName)) : SafeName(string.IsNullOrWhiteSpace(category) ? "Allgemein" : category);
+                string target = Path.GetFullPath(Path.Combine(root, cat, SafeName(e.Name)));
+                if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase) || cat.Contains(".."))
+                {
+                    skipped++;
+                    continue;
+                }
+                if (File.Exists(target) && !overwrite)
+                {
+                    skipped++;
+                    continue;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                e.ExtractToFile(target, true);
+                added++;
+                last = target;
+            }
+            return (added, skipped, last);
+        }
 
         /// <summary>Copies a file (txt / xml / uoa / csv) into the own Sammelkasten.</summary>
         public static string Import(string file, string category)
