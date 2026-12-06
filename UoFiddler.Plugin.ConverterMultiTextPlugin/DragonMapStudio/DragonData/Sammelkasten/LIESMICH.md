@@ -14,8 +14,7 @@ Fertige Bauteile für die CGI-Ansicht und WorldForge: Brücken, Zelte, Brunnen, 
 * **Datei hinzufügen:** Text-Multi (`0xID x y z flag`, UoFiddler-Export), Static-Export (XML), UOA, CSV.
   Steht bei allen Teilen Flag 0 (neuere Multi-Formate), zählen alle Teile.
 * Dazu: jede Nummer aus multi.mul (oben „multi.mul 0x … Zeigen“) und die Vorlagen des MultiEditors.
-* Mitgeliefert (dieser Ordner): Holzbrücke (0x51), Zelt (0x70), Brunnen (0xB4) und ein **ungeprüfter** Versuch eines runden Turms aus
-  „jungle wall“ 0x253F–0x254D. Ein eigenes Bauteil mit gleicher Kategorie und gleichem Namen ersetzt das mitgelieferte.
+* Mitgeliefert (dieser Ordner): Holzbrücke (0x51), Zelt (0x70), Brunnen (0xB4). Ein eigenes Bauteil mit gleicher Kategorie und gleichem Namen ersetzt das mitgelieferte.
 * WorldForge: eine Bauteil-Datei kann als Quelle eines Multi-Elements eingetragen werden (Dateipfad).
 
 ## Bauteil bearbeiten und als Muster schicken

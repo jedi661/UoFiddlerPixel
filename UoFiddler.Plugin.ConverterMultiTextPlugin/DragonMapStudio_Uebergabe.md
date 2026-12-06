@@ -439,7 +439,7 @@
     * `WfMultis.FromText`: alle Flags 0 → alle Teile (Multi-Exporte neuer Formate); `FromXml` für Static-Export (`ItemID`/`Id`/`Graphic`, X, Y, Z, Hue). `MultiPart.Hue` neu, `PlaceMulti` setzt den Farbton.
     * `IsoMapView.SetPiece(parts, name)` legt das Bauteil auf das Werkzeug Multi (`_multiId = -2`); `PieceLevelGround`: Felder mit Teil Dz ≤ 2 auf die Klickhöhe, ein Undo-Schritt mit den Statics.
     * Speichern: Auswahl oder Statics im Bereich, Boden = `Workshop.GroundLevel`, XML mit Hinweis-Kommentar.
-    * Mitgeliefert: Holzbrücke 0x51, Zelt 0x70, Brunnen 0xB4 (Dateien des Besitzers), runder Dschungelturm (ungeprüft, 0x253F–0x254D).
+    * Mitgeliefert: Holzbrücke 0x51, Zelt 0x70, Brunnen 0xB4 (Dateien des Besitzers). Der runde Dschungelturm (0x253F–0x254D) war falsch und ist wieder entfernt (WorldForge 87).
     * Test: alle vier Bauteile lesbar (174 / 75 / 24 / 16 Teile), Speichern + Lesen mit Hue. UI unter Linux nicht durchgeklickt.
     * Fahrplan (vorgeschlagen): Burg-Generator in der CGI-Ansicht (Mauerstärke, Länge, Ecktürme aus Sammelkasten-Bauteilen), Andockpunkte an Bauteilen (Brücke an Fluss, Tor an Weg), Wegenetz zwischen Städten mit Weg-Stil und Bearbeiten per Klick, Bergpfad mit Serpentinen / Hängebrücke über Schlucht, Wasserfall an Fluss-Stufen, Zeltlager-Generator.
 76. **WorldForge 86** Bauteil-Editor, Burg / Haus, Wegenetz, Gelände-Bauten:
