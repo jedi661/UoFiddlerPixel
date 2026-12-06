@@ -442,6 +442,15 @@
     * Mitgeliefert: Holzbrücke 0x51, Zelt 0x70, Brunnen 0xB4 (Dateien des Besitzers), runder Dschungelturm (ungeprüft, 0x253F–0x254D).
     * Test: alle vier Bauteile lesbar (174 / 75 / 24 / 16 Teile), Speichern + Lesen mit Hue. UI unter Linux nicht durchgeklickt.
     * Fahrplan (vorgeschlagen): Burg-Generator in der CGI-Ansicht (Mauerstärke, Länge, Ecktürme aus Sammelkasten-Bauteilen), Andockpunkte an Bauteilen (Brücke an Fluss, Tor an Weg), Wegenetz zwischen Städten mit Weg-Stil und Bearbeiten per Klick, Bergpfad mit Serpentinen / Hängebrücke über Schlucht, Wasserfall an Fluss-Stufen, Zeltlager-Generator.
+76. **WorldForge 86** Bauteil-Editor, Burg / Haus, Wegenetz, Gelände-Bauten:
+    * `WfLibrary`: `WfAnchor` (Kind Ufer/Tor/Weg/Mauer, X, Y, Z, Dir) als `<Anchor …/>` im XML; `SaveParts` (min X/Y → 0), `LoadFull` (zentriert, Anker mitverschoben), `Protocol` (Legende, Plan je Z, Teile, Anker).
+    * `WfPieceEditorForm`: Iso-Bild mit Gitter, Auswahl, Tasten, Tabelle, Anker-Reiter, Speichern, Protokoll.
+    * `WfBuildingForm`: MultiEditor-Quellen verlinkt (`DragonMapStudio\Linked\…`: CastleBuilder, HouseGenerator, MultiFormats, HouseTemplate, EditorSettings, StructureBuilder; `MultiTileStub.cs`); Alias `ME` wegen `L.T`. Eckturm aus dem Sammelkasten: CornerTowers aus, Bauteil an die 4 Ecken, Mauer dort entfernt.
+    * `IsoMapView`: `IIsoEditLayer` (`EditLayer`, Maus + Paint), `CellPoly`, `CellMiddle`, `PlacePieceAt`.
+    * `WfRoadNet` / `WfRoadNetForm`: Netz als JSON, A*-Pfad (`FindPath`), Land über `CgiBrushes.Road` (Wasser geschützt), Wasser = Brücke (Bauteil mit 2 „Ufer“-Ankern oder `BridgeKit`), `BuiltAtUndo` für „Alles neu bauen“.
+    * `WfLandmarks` / `WfLandmarkForm`: `MountainPath` (Serpentinen über `Switchbacks`), `RailsInArea`, `RopeBridge` (negativer Bogen = Durchhang), `Waterfalls` (Fluss-Stufen, IDs per tiledata-Name), `Camp` (Teile + Anker). Bau über `ChangeCgiMap` = ein Undo-Schritt.
+    * WorldForge-Kontextmenü „Sammelkasten-Bauteil hier“ → `WfFeature` Multi mit `MultiSource` = Bauteil-Datei.
+    * Tests (Prüfprogramm): Bauteile 174/75/24/16 Teile, Anker hin und zurück; Burg 2568 / 2715 Teile; Wegenetz 2 Wege + 1 Brücke, Fluss bleibt; Bergpfad 3 Kehren (60 Z auf 32 Tiles), Wasserfall 4 Spalten, Hängebrücke Durchhang 4, Zeltlager 501 Teile; Undo nimmt alles zurück. UI unter Linux nicht durchgeklickt.
 
 ## Offen / als Nächstes
 

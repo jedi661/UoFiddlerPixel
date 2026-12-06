@@ -922,6 +922,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                 add.DropDownItems.Add(WfModelText.KindName(kind), null, (s, e) => AddFeature(kind, mp));
             }
             menu.Items.Add(add);
+            menu.Items.Add(LibraryMenu(mp));
             menu.Show(_preview, sp);
         }
 
@@ -1166,6 +1167,50 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             SelectFeature(feature, true);
             Changed();
             Log($"Multi '{name}' eingesetzt ({mw}×{mh}, {parts.Count} Teile) – mit der Maus an seinen Platz ziehen.");
+        }
+
+        /// <summary>Menu "Sammelkasten-Bauteil hier": every piece of the Sammelkasten as a multi element at 'at'.</summary>
+        private ToolStripMenuItem LibraryMenu(Point at)
+        {
+            var root = new ToolStripMenuItem("Sammelkasten-Bauteil hier");
+            List<WfPiece> pieces = WfLibrary.Pieces();
+            if (pieces.Count == 0)
+            {
+                root.DropDownItems.Add(new ToolStripMenuItem("(Sammelkasten leer – in der CGI-Ansicht ▦ Sammelkasten)") { Enabled = false });
+                return root;
+            }
+            foreach (IGrouping<string, WfPiece> cat in pieces.GroupBy(p => p.Category))
+            {
+                var c = new ToolStripMenuItem(cat.Key);
+                foreach (WfPiece p in cat)
+                {
+                    WfPiece piece = p;
+                    c.DropDownItems.Add(p.Name, null, (s, e) => AddLibraryPiece(piece, at));
+                }
+                root.DropDownItems.Add(c);
+            }
+            return root;
+        }
+
+        private void AddLibraryPiece(WfPiece piece, Point at)
+        {
+            List<MultiPart> parts = WfMultis.Load(piece.Source, out string error);
+            if (parts.Count == 0)
+            {
+                MessageBox.Show(this, "Bauteil nicht lesbar: " + (error ?? "keine Teile") + "\n" + piece.Source, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            int mw = parts.Max(q => q.Dx) + 1, mh = parts.Max(q => q.Dy) + 1;
+            var feature = new WfFeature
+            {
+                Kind = WfFeatureKind.Multi, Name = piece.Name, MultiSource = piece.Source, X = at.X, Y = at.Y,
+                RadiusX = Math.Max(2, mw / 2 + 1), RadiusY = Math.Max(2, mh / 2 + 1)
+            };
+            _project.Features.Add(feature);
+            RefreshList();
+            SelectFeature(feature, true);
+            Changed();
+            Log($"Sammelkasten-Bauteil '{piece.Name}' eingesetzt ({mw}×{mh}, {parts.Count} Teile) – wird bei jedem Generieren mitgebaut (Boden darunter eingeebnet).");
         }
 
         private void OpenMulMap()

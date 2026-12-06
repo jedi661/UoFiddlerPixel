@@ -55,6 +55,69 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             };
             roads.Click += (s, e) => ShowRoadNet();
             toolStripCgi.Items.Insert(2, roads);
+            var land = new ToolStripButton(L.T("⛰ Gelände-Bauten"))
+            {
+                ToolTipText = L.T("Bergpfad mit Serpentinen, Hängebrücke über Schluchten, Geländer an Abhängen, Wasserfälle an Flussstufen, Zeltlager"),
+                BackColor = Color.FromArgb(63, 98, 18),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 8.5f, FontStyle.Bold)
+            };
+            land.Click += (s, e) => ShowLandmarks();
+            toolStripCgi.Items.Insert(3, land);
+        }
+
+        private WfLandmarkForm _landmarks;
+
+        private void ShowLandmarks()
+        {
+            if (_cgiMap == null)
+            {
+                SetStatus(L.T("Erst eine CGI-Karte bauen oder laden."));
+                return;
+            }
+            if (_landmarks != null && !_landmarks.IsDisposed)
+            {
+                _landmarks.Activate();
+                return;
+            }
+            _landmarks = new WfLandmarkForm(new WfLandmarkForm.Host
+            {
+                View = isoView,
+                Change = ChangeCgiMap,
+                LandTiles = () => isoView.PlaceLandIds != null && isoView.PlaceLandIds.Length > 0 ? isoView.PlaceLandIds : new[] { isoView.PlaceLandId },
+                BridgePlan = () => isoView.CurrentBridgePlan(out _),
+                Use = UsePieceInCgi,
+                Say = SetStatus
+            });
+            _landmarks.Location = PointToScreen(new Point(Width - 660, 80));
+            _landmarks.Show(this);
+        }
+
+        /// <summary>One change of the CGI map as one undo step (statics included).</summary>
+        private void ChangeCgiMap(string name, System.Func<MapData, string> work)
+        {
+            MapData map = _cgiMap;
+            if (map == null)
+            {
+                SetStatus(L.T("Erst eine CGI-Karte bauen oder laden."));
+                return;
+            }
+            string report;
+            map.BeginLand();
+            try
+            {
+                report = work(map);
+            }
+            catch (System.Exception ex)
+            {
+                report = L.T("Fehler: ") + ex.Message;
+            }
+            finally
+            {
+                map.EndLand();
+            }
+            map.NameLastStep(name);
+            isoView.MapChangedOutside(name + ": " + report + L.T(" – Strg+Z nimmt es zurück."));
         }
 
         private WfRoadNetForm _roadNet;
@@ -236,6 +299,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
             root.DropDownItems.Add(L.T("Sammelkasten öffnen …"), null, (s, e) => ShowCgiLibrary());
             root.DropDownItems.Add(L.T("Burg / Haus bauen …"), null, (s, e) => ShowBuildingForm());
             root.DropDownItems.Add(L.T("Wegenetz …"), null, (s, e) => ShowRoadNet());
+            root.DropDownItems.Add(L.T("Gelände-Bauten (Bergpfad, Hängebrücke, Wasserfall, Zeltlager) …"), null, (s, e) => ShowLandmarks());
             bool any = isoView.Selection.Count > 0 || !isoView.Area.IsEmpty;
             root.DropDownItems.Add(new ToolStripMenuItem(L.T("Auswahl / Bereich als Bauteil speichern …"), null, (s, e) =>
             {

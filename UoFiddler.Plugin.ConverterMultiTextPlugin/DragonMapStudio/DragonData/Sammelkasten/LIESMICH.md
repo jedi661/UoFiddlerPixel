@@ -18,4 +18,14 @@ Fertige Bauteile für die CGI-Ansicht und WorldForge: Brücken, Zelte, Brunnen, 
   „jungle wall“ 0x253F–0x254D. Ein eigenes Bauteil mit gleicher Kategorie und gleichem Namen ersetzt das mitgelieferte.
 * WorldForge: eine Bauteil-Datei kann als Quelle eines Multi-Elements eingetragen werden (Dateipfad).
 
+## Bauteil bearbeiten und als Muster schicken
+
+* Sammelkasten ▸ **✎ Bearbeiten / ausrichten …**: Teile anklicken (Strg = mehrere), Pfeiltasten verschieben, Bild↑/Bild↓ heben/senken
+  (Umschalt = 5), Entf löscht, Strg+D kopiert, Strg+Z zurück; Werte auch in der Tabelle eintippen.
+* **Andockpunkte**: „Ufer“ (Brücke: zwei Stück, je ein Ende), „Tor“, „Weg“, „Mauer“ mit Richtung. Das Wegenetz legt eine Brücke mit
+  zwei Ufer-Punkten genau zwischen die Ufer.
+* **Protokoll kopieren**: Plan je Höhe und alle Teile als Text – einfach in den Chat kopieren, dann sehe ich, wie das Bauteil aufgebaut ist
+  (z. B. eine Burgmauer, die dann in andere Burgen eingebaut werden kann).
+* Neue Kategorien entstehen von selbst: Burgen, Häuser, Zeltlager (aus „Burg / Haus“ und „Gelände-Bauten“).
+
 Eine Zeile `# Hinweis: …` (Text) bzw. `<!-- Hinweis: … -->` (XML) wird im Sammelkasten als Erklärung gezeigt.
