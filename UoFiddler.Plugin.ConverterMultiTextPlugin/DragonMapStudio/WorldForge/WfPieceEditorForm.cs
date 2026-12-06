@@ -90,6 +90,8 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             Btn("Alle", "Alles auswählen (Strg+A)", () => { _sel.Clear(); _sel.UnionWith(_parts); SyncGrid(); _view.Invalidate(); });
             Btn("Gleiche Art", "Alle Teile mit der ID der Auswahl auswählen", () => { var ids = _sel.Select(p => p.Id).ToHashSet(); _sel.UnionWith(_parts.Where(p => ids.Contains(p.Id))); SyncGrid(); _view.Invalidate(); });
             Btn("Kopieren", "Auswahl kopieren, die Kopie liegt 1 Feld weiter östlich (Strg+D)", () => Duplicate());
+            Btn("🎨 Einfärben", "Farbton (Hue) für die Auswahl – oder alle Teile – wählen; 'keine' = Originalfarbe", () => Colour());
+            Btn("Stockwerk +", "Die Auswahl (oder alles) noch einmal darüber setzen – z. B. ein zweites Stockwerk +20 Z. Fragt nach Höhe und Anzahl.", () => AddStorey());
             Btn("Löschen", "Auswahl löschen (Entf)", () => Delete());
             Btn("+ Teil", "Ein Teil mit einer Item-ID hinzufügen (an der Auswahl oder bei 0,0)", () => AddPart());
             Btn("ID ändern", "Die Item-ID der Auswahl ändern", () => ChangeId());
@@ -465,6 +467,67 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
             PushUndo();
             var copies = _sel.Select(p => new Part { Id = p.Id, X = p.X + 1, Y = p.Y, Z = p.Z, Hue = p.Hue }).ToList();
+            _parts.AddRange(copies);
+            _sel.Clear();
+            _sel.UnionWith(copies);
+            Changed();
+            SyncGrid();
+        }
+
+        private void Colour()
+        {
+            List<Part> target = Targets().ToList();
+            if (target.Count == 0)
+            {
+                return;
+            }
+            using var pick = new UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Dialogs.HuePickerForm(target[0].Hue, _parts.Select(p => p.Hue).Where(h => h != 0).Distinct().ToList());
+            if (pick.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+            PushUndo();
+            foreach (Part p in target)
+            {
+                p.Hue = pick.Hue;
+            }
+            Changed();
+            SyncGrid();
+        }
+
+        /// <summary>Copies the selection (or all parts) upwards: 'count' times, each 'height' Z higher – a tower gets more storeys.</summary>
+        private void AddStorey()
+        {
+            List<Part> source = Targets().ToList();
+            if (source.Count == 0)
+            {
+                return;
+            }
+            int bottom = source.Min(p => p.Z);
+            int top = source.Max(p => p.Z + UoArtCache.ItemHeight(p.Id));
+            int suggest = Math.Max(1, top - bottom);
+            string t = Microsoft.VisualBasic.Interaction.InputBox(
+                $"{(_sel.Count > 0 ? _sel.Count + " ausgewählte Teile" : "Alle " + source.Count + " Teile")} noch einmal darüber setzen.\n\n" +
+                "Höhe je Stockwerk (Z) und Anzahl, z. B. „20“ oder „20 2“ (= zwei Stockwerke dazu).\n" +
+                $"Vorschlag: {suggest} (Höhe der Teile).",
+                "Stockwerk aufsetzen", suggest.ToString());
+            string[] w = t.Split(new[] { ' ', ',', ';', 'x', '×' }, StringSplitOptions.RemoveEmptyEntries);
+            if (w.Length == 0 || !int.TryParse(w[0], out int height) || height == 0)
+            {
+                return;
+            }
+            int count = w.Length > 1 && int.TryParse(w[1], out int c) ? Math.Clamp(c, 1, 10) : 1;
+            if (source.Max(p => p.Z) + height * count > 127 || source.Min(p => p.Z) + height * count < -128)
+            {
+                MessageBox.Show(this, "So hoch geht es nicht – Z muss zwischen −128 und 127 bleiben.", "Stockwerk aufsetzen", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            PushUndo();
+            var copies = new List<Part>();
+            for (int k = 1; k <= count; k++)
+            {
+                copies.AddRange(source.Select(p => new Part { Id = p.Id, X = p.X, Y = p.Y, Z = p.Z + height * k, Hue = p.Hue }));
+            }
             _parts.AddRange(copies);
             _sel.Clear();
             _sel.UnionWith(copies);

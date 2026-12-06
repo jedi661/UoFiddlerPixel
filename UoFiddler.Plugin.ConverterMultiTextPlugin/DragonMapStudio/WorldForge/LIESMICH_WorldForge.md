@@ -77,6 +77,10 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
   verschieben, Bild↑/Bild↓ heben/senken (Umschalt = 5), Entf löscht, Strg+D kopiert, Strg+Z zurück. Tabelle zum Eintippen,
   Knöpfe Boden = 0, Mitte = 0,0, Spiegeln, Z-Schnitt. Reiter **Andockpunkte**: Ufer, Tor, Weg, Mauer (mit Richtung).
   **Protokoll kopieren / speichern**: Plan je Höhe und alle Teile – zum Schicken als Muster (z. B. eine Burgmauer).
+* Sammelkasten: **Löschen** (eigene; mitgelieferte werden ausgeblendet, „Ausgeblendete zeigen“ holt sie zurück; Kategorie gewählt = alle darin; Taste Entf),
+  **Import …** (Bauteil-Dateien oder Sammelkasten-ZIP), **Export …** (Bauteil als XML / Text-Multi / CSV, Kategorie oder alles als ZIP),
+  **🎨 Einfärben …** (ganzes Bauteil, als eigenes gespeichert). Im Editor: **🎨 Einfärben** (Auswahl) und **Stockwerk +** (Auswahl oder alles
+  noch einmal darüber, z. B. „20“ = +20 Z, „20 2“ = zwei Stockwerke).
 * CGI-Ansicht ▸ **🏰 Burg / Haus**: Burg (Mauern, Ecktürme – auch ein eigener Turm aus dem Sammelkasten –, Torhaus, Bergfried, Graben)
   oder Haus; Stil aus einem Sammelkasten-Bauteil lernen; „In CGI setzen“ (Klick), „In markierten Bereich“, „In den Sammelkasten“.
   Tore werden Andockpunkte „Tor“.

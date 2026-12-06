@@ -66,6 +66,9 @@ Version : 4.12.32 #XG1
   path finding over the terrain, bridges over rivers (own bridge pieces with bank anchors), lamps; change by click and build again.
 - "Gelände-Bauten" in the CGI view: mountain path with switchbacks and railings, rope bridge over a gorge, railings along drops,
   waterfalls at river steps, camp generator (tents, fire, palisade with gate). Every build is one undo step.
+- Sammelkasten: delete (own pieces; shipped ones are hidden and can be shown again, a whole category at once, key Del),
+  import (piece files or a Sammelkasten ZIP, folders = categories), export (one piece as XML / text multi / CSV, a category or everything as ZIP),
+  colour a piece with a hue (saved as an own piece). Piece editor: colour the selection, "Stockwerk +" puts the selection (or all) again on top (e.g. +20 Z, several times).
 - WorldForge: right click in the map ▸ "Sammelkasten-Bauteil hier" adds a piece as a multi element.
 - Ring profiles (coast wedge, rings around mountains, old OSI coasts in drawn regions).
 - Quick bar with symbols, even brushes, pipette, examples; lighting and textures in the CGI view like CentrED#; water see-through switch.

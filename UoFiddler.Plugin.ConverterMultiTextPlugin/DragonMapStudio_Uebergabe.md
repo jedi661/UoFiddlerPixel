@@ -451,6 +451,11 @@
     * `WfLandmarks` / `WfLandmarkForm`: `MountainPath` (Serpentinen über `Switchbacks`), `RailsInArea`, `RopeBridge` (negativer Bogen = Durchhang), `Waterfalls` (Fluss-Stufen, IDs per tiledata-Name), `Camp` (Teile + Anker). Bau über `ChangeCgiMap` = ein Undo-Schritt.
     * WorldForge-Kontextmenü „Sammelkasten-Bauteil hier“ → `WfFeature` Multi mit `MultiSource` = Bauteil-Datei.
     * Tests (Prüfprogramm): Bauteile 174/75/24/16 Teile, Anker hin und zurück; Burg 2568 / 2715 Teile; Wegenetz 2 Wege + 1 Brücke, Fluss bleibt; Bergpfad 3 Kehren (60 Z auf 32 Tiles), Wasserfall 4 Spalten, Hängebrücke Durchhang 4, Zeltlager 501 Teile; Undo nimmt alles zurück. UI unter Linux nicht durchgeklickt.
+77. **WorldForge 87** Sammelkasten verwalten:
+    * `WfLibrary`: `Pieces(withHidden)`, `Hidden()` / `ausgeblendet.txt` (mitgelieferte nur ausblenden, Datei wird beim Einlesen übersprungen), `Remove` (eigene löschen, leeren Ordner weg; gleichnamiges mitgeliefertes wird mit ausgeblendet), `UnhideAll`, `ExportPiece` (.xml / .txt / .csv), `ExportZip`, `ImportZip` (Ordner = Kategorie, Pfade gegen `..` geprüft), `WriteXml` aus `SaveParts` herausgezogen.
+    * `WfLibraryForm`: Import (Dateien + ZIP), Export, Einfärben (HuePickerForm, als eigenes Bauteil), Löschen / Ausblenden auch für ganze Kategorien, Entf.
+    * `WfPieceEditorForm`: „🎨 Einfärben“ (Auswahl), „Stockwerk +“ (Höhe und Anzahl, Z-Grenzen geprüft).
+    * Test: Export txt/csv/zip, Löschen, Import + zweiter Import (übersprungen), Ausblenden 5 → 4 → 5.
 
 ## Offen / als Nächstes
 

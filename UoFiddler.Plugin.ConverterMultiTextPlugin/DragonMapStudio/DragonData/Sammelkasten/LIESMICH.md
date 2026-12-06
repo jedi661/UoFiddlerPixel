@@ -26,6 +26,19 @@ Fertige Bauteile für die CGI-Ansicht und WorldForge: Brücken, Zelte, Brunnen, 
   zwei Ufer-Punkten genau zwischen die Ufer.
 * **Protokoll kopieren**: Plan je Höhe und alle Teile als Text – einfach in den Chat kopieren, dann sehe ich, wie das Bauteil aufgebaut ist
   (z. B. eine Burgmauer, die dann in andere Burgen eingebaut werden kann).
+* **Stockwerk +** (Editor): die Auswahl – oder alles – noch einmal darüber setzen. Eingabe „20“ = ein Stockwerk +20 Z,
+  „20 2“ = zwei Stockwerke. So wird aus einer Turm-Lage ein zweistöckiger Turm.
+* **🎨 Einfärben**: im Editor die Auswahl (oder alles), im Sammelkasten das ganze Bauteil (wird als eigenes Bauteil gespeichert).
+
+## Löschen, Import, Export
+
+* **Löschen** (Taste Entf): eigene Bauteile werden gelöscht. Mitgelieferte werden nur **ausgeblendet** (Liste
+  `WorldForge\Sammelkasten\ausgeblendet.txt`), „Ausgeblendete zeigen“ holt sie zurück. Ist eine Kategorie gewählt: alle Bauteile darin.
+* **Import …**: Bauteil-Dateien (Text-Multi, XML, UOA, CSV) – fragt nach der Kategorie – oder ein **Sammelkasten-ZIP**
+  (Ordner im ZIP = Kategorien; vorhandene ersetzen oder behalten).
+* **Export …**: Bauteil gewählt → Datei als XML (mit Andockpunkten), Text-Multi (für UoFiddler / MultiEditor) oder CSV.
+  Kategorie gewählt → ZIP der Kategorie. Nichts gewählt → ganzer Sammelkasten als ZIP (nur eigene oder alle). Gut zum Weitergeben und als Sicherung.
+
 * Neue Kategorien entstehen von selbst: Burgen, Häuser, Zeltlager (aus „Burg / Haus“ und „Gelände-Bauten“).
 
 Eine Zeile `# Hinweis: …` (Text) bzw. `<!-- Hinweis: … -->` (XML) wird im Sammelkasten als Erklärung gezeigt.
