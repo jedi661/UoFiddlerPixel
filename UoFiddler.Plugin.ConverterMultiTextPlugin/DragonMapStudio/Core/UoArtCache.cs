@@ -26,6 +26,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Core
         public int Dy;
         public int Dz;
         public bool Visible;
+        public ushort Hue;
     }
 
     /// <summary>

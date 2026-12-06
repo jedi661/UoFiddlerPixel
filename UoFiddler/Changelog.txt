@@ -55,6 +55,18 @@ Version : 4.12.32 #XG1
 - Coast styles in the context menu everywhere (WorldForge, Karten-Editor, CGI view): mark an area ▸ right click ▸ "Küste" ▸ style.
   The Dragon build and WorldForge now use the coast regions too (also in cut-outs); Karten-Editor stores them as `<map>.kuesten-bereiche.txt`.
 - New button "Küste / Test-Insel" (Karten-Editor and WorldForge): look at the coast styles and draw the test island with a coast region into the map.
+- "Sammelkasten" in the CGI view: ready pieces (bridges, tents, wells, castle walls, towers …) by category with picture and size;
+  place them with a click (middle at the mouse, ground levelled if wanted), save own pieces from the selection, add text multis / static export XML / UOA / CSV.
+- Fixed: text multis whose parts all have flag 0 (newer multi exports) were read as empty. Static export XML can be a WorldForge multi source.
+- Piece editor in the Sammelkasten: move, raise, copy, delete and mirror the statics of a piece by click and keys, edit them in a table,
+  set docking points (bank, gate, road, wall), save, and copy a protocol (plan per height, all parts) to send as an example.
+- "Burg / Haus" in the CGI view: castle generator (walls, corner towers – also own towers from the Sammelkasten –, gatehouse, keep, moat)
+  and house generator; learn a style from a piece; place by click, into the marked area, or save to the Sammelkasten.
+- "Wegenetz" in the CGI view: click points, connect them, pick a road style (dirt road, paving, path, boardwalk, own styles);
+  path finding over the terrain, bridges over rivers (own bridge pieces with bank anchors), lamps; change by click and build again.
+- "Gelände-Bauten" in the CGI view: mountain path with switchbacks and railings, rope bridge over a gorge, railings along drops,
+  waterfalls at river steps, camp generator (tents, fire, palisade with gate). Every build is one undo step.
+- WorldForge: right click in the map ▸ "Sammelkasten-Bauteil hier" adds a piece as a multi element.
 - Ring profiles (coast wedge, rings around mountains, old OSI coasts in drawn regions).
 - Quick bar with symbols, even brushes, pipette, examples; lighting and textures in the CGI view like CentrED#; water see-through switch.
 - World recipe (islands, themes, mountains, rivers, towns, dungeons, sketch) and "My sets" (own stamps, templates and scatter sets placed by click).

@@ -741,6 +741,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio
                 {
                     items.Add(coastMenu);
                 }
+                items.Add(CgiLibraryMenu());
                 if (!isoView.Area.IsEmpty)
                 {
                     items.Add(L.T("WorldForge: Bereich als Vorlage speichern (Muster) …"), null, (s, a) => SaveAreaAsWorldForgeTemplate(isoView.Area));

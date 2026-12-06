@@ -126,7 +126,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     }
                     else
                     {
-                        parts = FromText(file);
+                        parts = file.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) ? FromXml(file) : FromText(file);
                         _cache[file] = (stamp, parts);
                     }
                 }
@@ -145,7 +145,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
             }
 
             int minX = parts.Min(q => q.Dx), minY = parts.Min(q => q.Dy);
-            return parts.Select(q => new MultiPart { Id = q.Id, Dx = q.Dx - minX, Dy = q.Dy - minY, Dz = q.Dz, Visible = true }).ToList();
+            return parts.Select(q => new MultiPart { Id = q.Id, Dx = q.Dx - minX, Dy = q.Dy - minY, Dz = q.Dz, Hue = q.Hue, Visible = true }).ToList();
         }
 
         private static bool TryId(string s, out int id)
@@ -174,6 +174,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
         private static List<MultiPart> FromText(string file)
         {
             var parts = new List<MultiPart>();
+            var hidden = new List<MultiPart>();
             string[] lines = File.ReadAllLines(file);
             bool uoa = lines.Length > 0 && lines[0].Trim().EndsWith("version", StringComparison.OrdinalIgnoreCase);
             bool anyHex = lines.Any(l => l.TrimStart().StartsWith("0x", StringComparison.OrdinalIgnoreCase));
@@ -207,13 +208,39 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.WorldForge
                     flag = f;
                 }
 
-                if (flag != 0)
-                {
-                    parts.Add(new MultiPart { Id = (ushort)id, Dx = x, Dy = y, Dz = z, Visible = true });
-                }
+                (flag != 0 ? parts : hidden).Add(new MultiPart { Id = (ushort)id, Dx = x, Dy = y, Dz = z, Visible = true });
             }
 
+            // some exports write flag 0 for every part (newer multi formats): then all parts count
+            return parts.Any(q => q.Id > 1) ? parts : hidden;
+        }
+
+        /// <summary>Static export (XML): &lt;Static ItemID="0x2547" X="-2" Y="-2" Z="0" Hue="0" /&gt; (also the attributes Id / Graphic).</summary>
+        private static List<MultiPart> FromXml(string file)
+        {
+            var parts = new List<MultiPart>();
+            System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Load(file);
+            foreach (System.Xml.Linq.XElement e in doc.Descendants().Where(e => e.Attribute("X") != null && e.Attribute("Y") != null))
+            {
+                string idText = (string)e.Attribute("ItemID") ?? (string)e.Attribute("Id") ?? (string)e.Attribute("ID") ?? (string)e.Attribute("Graphic");
+                if (!TryNumber(idText, out int id) || !TryNumber((string)e.Attribute("X"), out int x) || !TryNumber((string)e.Attribute("Y"), out int y))
+                {
+                    continue;
+                }
+                TryNumber((string)e.Attribute("Z"), out int z);
+                TryNumber((string)e.Attribute("Hue"), out int hue);
+                parts.Add(new MultiPart { Id = (ushort)id, Dx = x, Dy = y, Dz = z, Hue = (ushort)hue, Visible = true });
+            }
             return parts;
+        }
+
+        private static bool TryNumber(string s, out int value)
+        {
+            value = 0;
+            s = (s ?? string.Empty).Trim();
+            return s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                ? int.TryParse(s.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out value)
+                : int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
         }
 
         /// <summary>Houses for the towns from the chosen source (sizes 3–26 like the multi.mul houses)</summary>

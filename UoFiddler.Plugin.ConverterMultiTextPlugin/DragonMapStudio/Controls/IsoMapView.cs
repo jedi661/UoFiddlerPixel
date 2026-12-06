@@ -530,6 +530,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 {
                     _multiId = value;
                     _multiParts = value >= 0 ? UoArtCache.Multi(value) : new List<MultiPart>();
+                    _pieceName = null;
                 }
             }
         }
@@ -1355,6 +1356,7 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             DrawCoordLines(g);
             DrawToolOverlay(g);
             DrawRegionOverlay(g);
+            EditLayer?.Paint(g, this, (float)(1 / Math.Max(0.01, _zoom)));
             DrawAutoMarks(g);
             if (_areaPaste && _areaClip != null && _map.InBounds(_hover.X, _hover.Y))
             {
@@ -1591,6 +1593,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 return;
             }
             Point tile = TileAt(e.Location);
+            if (EditLayer != null && EditLayer.MouseDown(tile, e))
+            {
+                Invalidate();
+                return;
+            }
             StaticItem hit = HitStatic(e.Location);
 
             if (e.Button == MouseButtons.Right)
@@ -1763,6 +1770,12 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
                 return;
             }
             Point t = TileAt(e.Location);
+            if (EditLayer != null && EditLayer.MouseMove(t, e))
+            {
+                _hover = t;
+                Invalidate();
+                return;
+            }
             if (_map.InBounds(t.X, t.Y))
             {
                 _lastTile = t;
@@ -1795,6 +1808,11 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             {
                 _panning = false;
                 Cursor = Cursors.Default;
+            }
+            if (EditLayer != null && _map != null && EditLayer.MouseUp(TileAt(e.Location), e))
+            {
+                Invalidate();
+                return;
             }
             if (ToolMouseUp(e))
             {
@@ -2215,17 +2233,29 @@ namespace UoFiddler.Plugin.ConverterMultiTextPlugin.DragonMapStudio.Controls
             }
             int baseZ = GroundAt(x, y) + ZOffset;
             var changes = new List<StaticChange>();
+            List<LandChange> land = _pieceName != null && PieceLevelGround && !_layerMode ? PieceGround(x, y, baseZ) : null;
             _selection.Clear();
             foreach (MultiPart m in _multiParts.Where(m => m.Visible || MultiInvisibleParts))
             {
-                var c = new StaticItem { Id = m.Id, X = x + m.Dx, Y = y + m.Dy, Z = Math.Clamp(baseZ + m.Dz, -128, 127) };
+                var c = new StaticItem { Id = m.Id, X = x + m.Dx, Y = y + m.Dy, Z = Math.Clamp(baseZ + m.Dz, -128, 127), Hue = m.Hue };
                 if (_map.InBounds(c.X, c.Y))
                 {
                     changes.Add(MapData.Add(c));
                     _selection.Add(c);
                 }
             }
-            Edit(changes, $"Multi {_multiId} gesetzt ({changes.Count} Teile) – als Statics ausgewählt, mit den Pfeiltasten verschiebbar.");
+            string what = _pieceName != null ? $"'{_pieceName}'" : $"Multi {_multiId}";
+            if (land != null && land.Count > 0 && changes.Count > 0)
+            {
+                _map.Apply(changes, land);
+                Refresh(true);
+                MapChanged?.Invoke(this, EventArgs.Empty);
+                Message?.Invoke(this, $"{what} gesetzt ({changes.Count} Teile, Boden geebnet auf Z {baseZ}) – als Statics ausgewählt, mit den Pfeiltasten verschiebbar. Strg+Z nimmt alles zurück.");
+            }
+            else
+            {
+                Edit(changes, $"{what} gesetzt ({changes.Count} Teile) – als Statics ausgewählt, mit den Pfeiltasten verschiebbar.");
+            }
             SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
 

@@ -71,6 +71,40 @@ Die Vorschau rechnet dieselbe Welt nur kleiner und ohne Statics. Bei eingeschalt
    * unsichtbare Höhleneingänge (2×2, Gruppe 1d) an Berghängen nach Süden oder Osten
    * Dungeons im Dungeon-Bereich (`Builders.Plan`, Räume + Gänge)
 
+## Neu in „WorldForge 86“: Bauteil-Editor, Burg / Haus, Wegenetz, Gelände-Bauten
+
+* **Bauteil-Editor** (Sammelkasten ▸ „✎ Bearbeiten / ausrichten …“): Teile anklicken (Strg = mehrere, Strg+A alle), Pfeiltasten
+  verschieben, Bild↑/Bild↓ heben/senken (Umschalt = 5), Entf löscht, Strg+D kopiert, Strg+Z zurück. Tabelle zum Eintippen,
+  Knöpfe Boden = 0, Mitte = 0,0, Spiegeln, Z-Schnitt. Reiter **Andockpunkte**: Ufer, Tor, Weg, Mauer (mit Richtung).
+  **Protokoll kopieren / speichern**: Plan je Höhe und alle Teile – zum Schicken als Muster (z. B. eine Burgmauer).
+* CGI-Ansicht ▸ **🏰 Burg / Haus**: Burg (Mauern, Ecktürme – auch ein eigener Turm aus dem Sammelkasten –, Torhaus, Bergfried, Graben)
+  oder Haus; Stil aus einem Sammelkasten-Bauteil lernen; „In CGI setzen“ (Klick), „In markierten Bereich“, „In den Sammelkasten“.
+  Tore werden Andockpunkte „Tor“.
+* CGI-Ansicht ▸ **🛤 Wegenetz**: Klick setzt einen Punkt (verbunden mit dem gewählten), Umschalt+Klick verbindet, Ziehen verschiebt,
+  Rechtsklick auf Punkt löscht, Rechtsklick auf Weg gibt ihm den aktuellen Stil, Strg+Rechtsklick löscht den Weg.
+  Stile: Erdweg, Pflaster, Pfad (schmal), Holzsteg, eigene (Kacheln, Breite, Randkacheln, Laternen, Brücken-Bauteil).
+  Bauen sucht den Weg übers Gelände; über Wasser kommt eine Brücke (eigenes Bauteil mit zwei Andockpunkten „Ufer“ oder der Brücken-Plan).
+  „Alles neu bauen“ nimmt den letzten Bau zurück und baut neu. Gespeichert neben der Karte (`map<N>.wegenetz.json`).
+* CGI-Ansicht ▸ **⛰ Gelände-Bauten**: Punkte A / B mit „A wählen“ / „B wählen“ und Klick in die Karte, Bereich = markierter Bereich.
+  * Bergpfad: von A nach B in Serpentinen, nie steiler als „Steigung“, Geländer, wo es daneben abfällt.
+  * Hängebrücke: von A nach B ohne Pfeiler, hängt in der Mitte durch, Pfosten an den Enden (Teile aus dem Brücken-Plan).
+  * Geländer: an allen Abhängen im Bereich.
+  * Wasserfall: an jeder Fluss-Stufe im Bereich (Wasserfall-Statics, Gischt, Becken). IDs werden über den tiledata-Namen
+    „waterfall“ gesucht – oder selbst eintragen.
+  * Zeltlager: Zelte (Multi 0x70 oder eigenes Bauteil), Feuer, Deko, Palisade mit Tor; setzen oder in den Sammelkasten.
+  Jeder Bau ist ein Undo-Schritt (Strg+Z).
+* WorldForge: Rechtsklick in die Karte ▸ **Sammelkasten-Bauteil hier** legt ein Bauteil als Multi-Element an (wird bei jedem Generieren mitgebaut).
+
+## Neu in „WorldForge 85“: Sammelkasten (Bauteile)
+
+* CGI-Ansicht ▸ **▦ Sammelkasten** (oder Rechtsklick ▸ Sammelkasten): fertige Bauteile nach Kategorien (Brücken, Zelte, Brunnen,
+  Burgmauern, Türme …) mit Bild, Größe und Höhe. „In die CGI-Karte setzen“ / Doppelklick → Klick in die Karte setzt die Mitte
+  des Bauteils, auf Wunsch mit geebnetem Boden. Strg+Z nimmt es zurück.
+* Eigene Bauteile: Statics auswählen oder Bereich markieren ▸ „Auswahl … speichern“ (z. B. eine selbst gebaute runde Burgmauer).
+  Dateien hinzufügen: Text-Multi, Static-Export (XML), UOA, CSV. Dazu multi.mul-Nummern und MultiEditor-Vorlagen.
+* Multi-Dateien mit Flag 0 bei allen Teilen werden jetzt ganz gelesen (vorher leer); Static-Export (XML) als Multi-Quelle in WorldForge.
+* Näheres: `DragonData\Sammelkasten\LIESMICH.md`.
+
 ## Neu in „WorldForge 84“: Küsten-Stil im Kontextmenü, Test-Insel-Knopf
 
 * Rechtsklick ▸ **Küste (Küsten-Stil)** in WorldForge, im Karten-Editor und in der CGI-Ansicht: Stil für die Markierung, Bereich entfernen,

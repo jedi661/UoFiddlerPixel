@@ -434,6 +434,23 @@
     * WorldForge: `WfProject.CoastRegions` (`WfCoastRegion`), `WfPreviewControl.RegionOverlay`, nur bei `WfCoastMode.Osi`; Übernahme schreibt die Datei neben die Karte. Test-Insel = Element Insel (Radius 18/15, ohne Berge/Flüsse/Städte).
     * CGI: `WfQuickBar.PlaceTestIsland` schreibt die rohe Insel, entfernt Statics im Block, baut die Küste – ein Undo-Schritt.
     * Test: Compiler gemischt (OSI-Kacheln nur in der rechten Insel), Ausschnitt mit Ursprung, Prüfen ok; Einzelstil / kb / rg / mix unverändert. UI unter Linux nicht durchgeklickt.
+75. **WorldForge 85** Sammelkasten (`WorldForge/WfLibrary.cs`, `WfLibraryForm.cs`, `Controls/IsoMapView.Library.cs`, `DragonMapStudioForm.Library.cs`):
+    * Bauteile = Dateien in `DragonData\Sammelkasten\<Kategorie>` (mitgeliefert) und `WorldForge\Sammelkasten\<Kategorie>` (eigene, gewinnen bei gleichem Namen). Laden über `WfMultis.Load`, zentriert (Klick = Mitte).
+    * `WfMultis.FromText`: alle Flags 0 → alle Teile (Multi-Exporte neuer Formate); `FromXml` für Static-Export (`ItemID`/`Id`/`Graphic`, X, Y, Z, Hue). `MultiPart.Hue` neu, `PlaceMulti` setzt den Farbton.
+    * `IsoMapView.SetPiece(parts, name)` legt das Bauteil auf das Werkzeug Multi (`_multiId = -2`); `PieceLevelGround`: Felder mit Teil Dz ≤ 2 auf die Klickhöhe, ein Undo-Schritt mit den Statics.
+    * Speichern: Auswahl oder Statics im Bereich, Boden = `Workshop.GroundLevel`, XML mit Hinweis-Kommentar.
+    * Mitgeliefert: Holzbrücke 0x51, Zelt 0x70, Brunnen 0xB4 (Dateien des Besitzers), runder Dschungelturm (ungeprüft, 0x253F–0x254D).
+    * Test: alle vier Bauteile lesbar (174 / 75 / 24 / 16 Teile), Speichern + Lesen mit Hue. UI unter Linux nicht durchgeklickt.
+    * Fahrplan (vorgeschlagen): Burg-Generator in der CGI-Ansicht (Mauerstärke, Länge, Ecktürme aus Sammelkasten-Bauteilen), Andockpunkte an Bauteilen (Brücke an Fluss, Tor an Weg), Wegenetz zwischen Städten mit Weg-Stil und Bearbeiten per Klick, Bergpfad mit Serpentinen / Hängebrücke über Schlucht, Wasserfall an Fluss-Stufen, Zeltlager-Generator.
+76. **WorldForge 86** Bauteil-Editor, Burg / Haus, Wegenetz, Gelände-Bauten:
+    * `WfLibrary`: `WfAnchor` (Kind Ufer/Tor/Weg/Mauer, X, Y, Z, Dir) als `<Anchor …/>` im XML; `SaveParts` (min X/Y → 0), `LoadFull` (zentriert, Anker mitverschoben), `Protocol` (Legende, Plan je Z, Teile, Anker).
+    * `WfPieceEditorForm`: Iso-Bild mit Gitter, Auswahl, Tasten, Tabelle, Anker-Reiter, Speichern, Protokoll.
+    * `WfBuildingForm`: MultiEditor-Quellen verlinkt (`DragonMapStudio\Linked\…`: CastleBuilder, HouseGenerator, MultiFormats, HouseTemplate, EditorSettings, StructureBuilder; `MultiTileStub.cs`); Alias `ME` wegen `L.T`. Eckturm aus dem Sammelkasten: CornerTowers aus, Bauteil an die 4 Ecken, Mauer dort entfernt.
+    * `IsoMapView`: `IIsoEditLayer` (`EditLayer`, Maus + Paint), `CellPoly`, `CellMiddle`, `PlacePieceAt`.
+    * `WfRoadNet` / `WfRoadNetForm`: Netz als JSON, A*-Pfad (`FindPath`), Land über `CgiBrushes.Road` (Wasser geschützt), Wasser = Brücke (Bauteil mit 2 „Ufer“-Ankern oder `BridgeKit`), `BuiltAtUndo` für „Alles neu bauen“.
+    * `WfLandmarks` / `WfLandmarkForm`: `MountainPath` (Serpentinen über `Switchbacks`), `RailsInArea`, `RopeBridge` (negativer Bogen = Durchhang), `Waterfalls` (Fluss-Stufen, IDs per tiledata-Name), `Camp` (Teile + Anker). Bau über `ChangeCgiMap` = ein Undo-Schritt.
+    * WorldForge-Kontextmenü „Sammelkasten-Bauteil hier“ → `WfFeature` Multi mit `MultiSource` = Bauteil-Datei.
+    * Tests (Prüfprogramm): Bauteile 174/75/24/16 Teile, Anker hin und zurück; Burg 2568 / 2715 Teile; Wegenetz 2 Wege + 1 Brücke, Fluss bleibt; Bergpfad 3 Kehren (60 Z auf 32 Tiles), Wasserfall 4 Spalten, Hängebrücke Durchhang 4, Zeltlager 501 Teile; Undo nimmt alles zurück. UI unter Linux nicht durchgeklickt.
 
 ## Offen / als Nächstes
 

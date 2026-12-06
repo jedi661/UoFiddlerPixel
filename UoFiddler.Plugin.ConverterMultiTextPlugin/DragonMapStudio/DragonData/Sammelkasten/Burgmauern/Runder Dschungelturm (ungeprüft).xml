@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<StaticExport Name="RoundJungleTower" Version="1">
+  <!-- Hinweis: Versuch eines runden Turms aus 'jungle wall' 0x253F–0x254D (Höhe 20). Die Lage der Teile ist nicht geprüft – in der CGI-Ansicht setzen, von Hand richten und als eigenes Bauteil speichern. -->
+  <Static ItemID="0x2547" X="-2" Y="-2" Z="0" Hue="0" />
+  <Static ItemID="0x2548" X="-1" Y="-2" Z="0" Hue="0" />
+  <Static ItemID="0x2549" X="0" Y="-2" Z="0" Hue="0" />
+  <Static ItemID="0x254A" X="1" Y="-2" Z="0" Hue="0" />
+  <Static ItemID="0x254B" X="2" Y="-2" Z="0" Hue="0" />
+  <Static ItemID="0x2543" X="2" Y="-1" Z="0" Hue="0" />
+  <Static ItemID="0x2544" X="2" Y="0" Z="0" Hue="0" />
+  <Static ItemID="0x2545" X="2" Y="1" Z="0" Hue="0" />
+  <Static ItemID="0x253F" X="2" Y="2" Z="0" Hue="0" />
+  <Static ItemID="0x2540" X="1" Y="2" Z="0" Hue="0" />
+  <Static ItemID="0x2541" X="0" Y="2" Z="0" Hue="0" />
+  <Static ItemID="0x254C" X="-1" Y="2" Z="0" Hue="0" />
+  <Static ItemID="0x254D" X="-2" Y="2" Z="0" Hue="0" />
+  <Static ItemID="0x2543" X="-2" Y="1" Z="0" Hue="0" />
+  <Static ItemID="0x2544" X="-2" Y="0" Z="0" Hue="0" />
+  <Static ItemID="0x2545" X="-2" Y="-1" Z="0" Hue="0" />
+</StaticExport>
